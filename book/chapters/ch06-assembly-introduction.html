@@ -1,0 +1,141 @@
+<div class="sect1">
+<h2 id="_assembly_chapter">فصل ۶: زیرِ C، شیرجه در اسمبلی</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><em>زیرِ C، زیرِ C</em></p>
+</div>
+<div class="paragraph">
+<p><em>نمی‌دانی چقدر بهتر است</em></p>
+</div>
+<div class="paragraph">
+<p><em>که با ثبات‌ها سروکار داشته باشی</em></p>
+</div>
+<div class="paragraph">
+<p><em>و اسمبلی؟</em></p>
+</div>
+<div class="paragraph">
+<p>— سباستین، احتمالاً <span class="tr-note">یادداشت مترجم: این چند سطر بازی با کلمات یکی از ترانه‌های انیمیشن «پری دریایی کوچولو» است که در آن «زیرِ دریا» به «زیرِ C» تبدیل شده است.</span></p>
+</div>
+<div class="paragraph">
+<p>پیش از اختراع کامپایلر در روزهای آغازین رایانش، بسیاری از برنامه‌نویسان به <strong>زبان اسمبلی</strong> کد می‌نوشتند؛ زبانی که مستقیماً مجموعه دستورالعمل‌هایی را که کامپیوتر هنگام اجرا دنبال می‌کند مشخص می‌کند. زبان اسمبلی نزدیک‌ترین جایی است که برنامه‌نویس بدون نوشتن مستقیم کد با ۱ها و ۰ها می‌تواند در سطح ماشین کد بنویسد، و صورتی خوانا از <strong>کد ماشین</strong> (<span dir="ltr">machine code</span>) است. برنامه‌نویس برای نوشتن کد اسمبلی کارا باید با کارکرد معماری ماشین زیرین از نزدیک آشنا باشد.</p>
+</div>
+<div class="paragraph">
+<p>اختراع کامپایلر شیوهٔ کدنویسی برنامه‌نویسان را از ریشه دگرگون کرد. <strong>کامپایلر</strong> (<span dir="ltr">compiler</span>) زبان برنامه‌نویسیِ خوانا برای انسان (که معمولاً با کلمه‌های انگلیسی نوشته می‌شود) را به زبانی ترجمه می‌کند که کامپیوتر می‌فهمد (یعنی کد ماشین). کامپایلرها این ترجمه را بر پایهٔ قواعد زبان برنامه‌نویسی، مشخصات سیستم‌عامل و مجموعه‌دستورهای ماشین انجام می‌دهند و در همین فرایند مقداری خطایابی و بررسی نوع (<span dir="ltr">type checking</span>) هم عرضه می‌کنند. بیشتر کامپایلرهای امروزی کد اسمبلی‌ای تولید می‌کنند که به کارایی کد اسمبلی دست‌نویس روزگار گذشته است.</p>
+</div>
+<h4 class="discrete" id="_the_benefits_of_learning_assembly">فایده‌های یادگیری اسمبلی</h4>
+<div class="paragraph">
+<p>با وجود همهٔ مزیت‌های کامپایلرها، شاید روشن نباشد که چرا یادگرفتن اسمبلی سودمند است. اما دلایل قانع‌کننده‌ای برای یادگیری و فهم کد اسمبلی وجود دارد. در ادامه چند نمونه را می‌بینید.</p>
+</div>
+<h5 class="discrete" id="_1_higher_level_abstraction_hides_valuable_program_details">۱. انتزاع سطح بالاتر جزئیات ارزشمند برنامه را پنهان می‌کند</h5>
+<div class="paragraph">
+<p>انتزاعی که زبان‌های برنامه‌نویسی سطح بالا فراهم می‌کنند، برای کاستن از پیچیدگی برنامه‌نویسی نعمتی است. در عین حال، همین سادگی کار را برای برنامه‌نویس آسان می‌کند که بدون فهمیدن کامل پیامدهای انتخاب‌هایش در سطح ماشین، تصمیم‌های طراحی بگیرد. ندانستن اسمبلی اغلب مانع می‌شود برنامه‌نویس اطلاعات ارزشمندی را دربارهٔ چگونگی اجرای برنامه دریابد، و توانایی او را برای فهم اینکه کدش واقعاً چه می‌کند محدود می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>برای نمونه، به برنامهٔ زیر نگاه کنید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">&lt;stdio.h&gt;</span>
+
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-nf">adder</span><span class="tok-p">()</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">a</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-n">a</span><span class="tok-w"> </span><span class="tok-o">+</span><span class="tok-w"> </span><span class="tok-mi">2</span><span class="tok-p">;</span>
+<span class="tok-p">}</span>
+
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-nf">assign</span><span class="tok-p">()</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">y</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">40</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-n">y</span><span class="tok-p">;</span>
+<span class="tok-p">}</span>
+
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-nf">main</span><span class="tok-p">(</span><span class="tok-kt">void</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-n">assign</span><span class="tok-p">();</span>
+<span class="tok-w">    </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">adder</span><span class="tok-p">();</span>
+<span class="tok-w">    </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"x is: %d</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>خروجی این برنامه چیست؟ در نگاه اول به نظر می‌رسد تابع <code>assign</code> هیچ اثری ندارد، چون مقدار بازگشتی‌اش در هیچ متغیری در <code>main</code> ذخیره نمی‌شود. تابع <code>adder</code> مقدار <code>a + 2</code> را برمی‌گرداند، هرچند متغیر <code>a</code> مقداردهی اولیه نشده است (البته روی برخی ماشین‌ها کامپایلر <code>a</code> را با ۰ مقداردهی اولیه می‌کند). چاپ <code>x</code> باید مقداری تعریف‌نشده بدهد. با این حال، کامپایل و اجرای آن روی بیشتر ماشین‌های ۶۴ بیتی پیوسته پاسخ <code>42</code> را می‌دهد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ gcc -o example example.c
+$ ./example
+x is: 42</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>خروجی این برنامه در نگاه اول بی‌معنا به نظر می‌رسد، چون توابع <code>adder</code> و <code>assign</code> بی‌ارتباط با هم به نظر می‌آیند. فهمیدن قاب‌های پشته و چگونگی اجرای توابع در پشت صحنه به شما کمک می‌کند بفهمید چرا پاسخ <code>42</code> است. در فصل‌های پیش رو دوباره به این مثال برمی‌گردیم.</p>
+</div>
+<h5 class="discrete" id="_2_some_computing_systems_are_too_resource_constrained_for_compilers">۲. برخی سیستم‌های رایانشی آن‌قدر منابع محدودی دارند که کامپایلر برایشان ممکن نیست</h5>
+<div class="paragraph">
+<p>رایج‌ترین انواع «کامپیوتر» همان‌هایی‌اند که به‌آسانی کامپیوتر بودنشان را تشخیص نمی‌دهیم. این دستگاه‌ها همه‌جا هستند، از خودروها و قهوه‌سازها گرفته تا ماشین‌های لباسشویی و ساعت‌های هوشمند. حسگرها (<span dir="ltr">sensor</span>)، میکروکنترلرها و دیگر پردازنده‌های نهفته (<span dir="ltr">embedded processor</span>) نقشی روزبه‌روز پررنگ‌تر در زندگی ما دارند و همه به نرم‌افزار برای کار کردن نیاز دارند. اما پردازنده‌های این دستگاه‌ها اغلب چنان کوچک‌اند که نمی‌توانند کد کامپایل‌شدهٔ نوشته‌شده با زبان‌های برنامه‌نویسی سطح بالاتر را اجرا کنند. در بسیاری از موارد، این دستگاه‌ها به برنامه‌های اسمبلی مستقلی نیاز دارند که به کتابخانه‌های زمان اجرا (<span dir="ltr">runtime library</span>) مورد نیاز زبان‌های برنامه‌نویسی رایج وابسته نباشند.</p>
+</div>
+<h5 class="discrete" id="_3_vulnerability_analysis">۳. تحلیل آسیب‌پذیری</h5>
+<div class="paragraph">
+<p>گروهی از متخصصان امنیت روزهایشان را صرف یافتن آسیب‌پذیری‌ها در انواع سیستم‌های کامپیوتری می‌کنند. بسیاری از راه‌های حمله به یک برنامه به شیوهٔ ذخیرهٔ اطلاعات زمان اجرای آن برنامه مربوط است. یادگیری اسمبلی متخصصان امنیت را قادر می‌کند بفهمند آسیب‌پذیری‌ها چگونه پدید می‌آیند و چگونه می‌توان از آن‌ها سوءاستفاده کرد.</p>
+</div>
+<div class="paragraph">
+<p>متخصصان امنیت دیگری وقت خود را صرف «مهندسی معکوس» (<span dir="ltr">reverse engineering</span>) کد مخرب در بدافزارها (<span dir="ltr">malware</span>) و دیگر نرم‌افزارهای مخرب می‌کنند. آشنایی کاربردی با اسمبلی برای این مهندسان نرم‌افزار ضروری است تا بتوانند به‌سرعت راهکارهای مقابله‌ای بسازند و سیستم‌ها را در برابر حمله محافظت کنند. و سرانجام، توسعه‌دهندگانی که نمی‌دانند کدی که می‌نویسند چگونه به اسمبلی ترجمه می‌شود، ممکن است ناخواسته کد آسیب‌پذیر بنویسند.</p>
+</div>
+<h5 class="discrete" id="_4_critical_code_sequences_in_system_level_software">۴. دنباله‌های کد حساس در نرم‌افزار سطح سیستم</h5>
+<div class="paragraph">
+<p>سرانجام، برخی اجزای سیستم کامپیوتری هستند که کامپایلرها نمی‌توانند آن‌ها را به‌اندازهٔ کافی بهینه کنند و به کد اسمبلی دست‌نویس نیاز دارند. در برخی لایه‌های سیستم، در جاهایی که بهینه‌سازی‌های دقیق و وابسته به ماشین برای عملکرد حیاتی است، کد اسمبلی دست‌نویس به کار رفته است. برای مثال، توالی راه‌اندازی (<span dir="ltr">boot sequence</span>) در همهٔ کامپیوترها به اسمبلی نوشته می‌شود. سیستم‌عامل‌ها هم اغلب برای تعویض زمینهٔ (<span dir="ltr">context switch</span>) نخ‌ها یا فرایندها کد اسمبلی دست‌نویس دارند. انسان‌ها برای این دنباله‌های کوتاه و حساس به عملکرد اغلب می‌توانند کد اسمبلی بهینه‌تری از کامپایلرها تولید کنند.</p>
+</div>
+<h4 class="discrete" id="_what_you_will_learn_in_the_coming_chapters">در فصل‌های پیش رو چه یاد خواهید گرفت</h4>
+<div class="paragraph">
+<p>سه فصل بعدی سه گونهٔ مختلف از اسمبلی را پوشش می‌دهند.
+<a href="#_x64_assembly_chapter">فصل ۷</a> و
+<a href="#_IA32_assembly_chapter">فصل ۸</a> به x86_64 و صورت پیشین آن، IA32، می‌پردازند. <a href="#_a64_assembly_chapter">فصل ۹</a> اسمبلی ARMv8-A را پوشش می‌دهد؛ ISAیی که در بیشتر دستگاه‌های امروزی ARM یافت می‌شود، از جمله کامپیوترهای تک‌برد مانند Raspberry Pi.
+<a href="#_assembly_summary">فصل ۱۰</a> جمع‌بندی و چند نکتهٔ کلیدی برای یادگیری اسمبلی را در بر دارد.</p>
+</div>
+<div class="paragraph">
+<p>هر یک از این گونه‌های اسمبلی یک معماری مجموعه‌دستورها (ISA) متفاوت را پیاده می‌کند. به یاد بیاورید که
+ <a href="#_what_von_neumann_knew_computer_architecture">ISA</a>
+مجموعهٔ دستورالعمل‌ها و کدگذاری دودویی آن‌ها، مجموعهٔ ثبات‌های CPU، و اثر اجرای دستورالعمل‌ها بر وضعیت CPU و حافظه را تعریف می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>در سه فصل بعد، شباهت‌های کلی میان همهٔ ISAها را خواهید دید؛ از جمله اینکه ثبات‌های CPU عملوند بسیاری از دستورالعمل‌ها هستند، و هر ISA انواع مشابهی از دستورالعمل‌ها را فراهم می‌کند:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>دستورالعمل‌هایی برای محاسبهٔ عمل‌های حسابی و منطقی، مانند جمع یا AND بیتی</p>
+</li>
+<li>
+<p>دستورالعمل‌های جریان کنترل که برای پیاده‌سازی انشعاب‌هایی مانند <span dir="ltr">if-else</span>، حلقه‌ها، و فراخوانی و بازگشت از تابع به کار می‌روند</p>
+</li>
+<li>
+<p>دستورالعمل‌های جابه‌جایی داده که مقدارها را میان ثبات‌های CPU و حافظه بار و ذخیره می‌کنند</p>
+</li>
+<li>
+<p>دستورالعمل‌هایی برای گذاشتن مقدارها روی پشته و برداشتن آن‌ها از آن. این دستورالعمل‌ها برای پیاده‌سازی پشتهٔ فراخوانی اجرا به کار می‌روند: هنگام فراخوانی تابع، یک قاب تازه از حافظهٔ پشته (که متغیرهای محلی و پارامترهای تابع در حال اجرا را نگه می‌دارد) به بالای پشته اضافه می‌شود، و هنگام بازگشت از تابع، یک قاب از بالای پشته برداشته می‌شود.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>کامپایلر C کد منبع C را به مجموعه‌دستورهای یک ISA مشخص ترجمه می‌کند. کامپایلر جمله‌های C، از جمله حلقه‌ها، <code>if</code>-<code>else</code>، فراخوانی توابع و دسترسی به متغیرها را به مجموعهٔ مشخصی از دستورالعمل‌ها ترجمه می‌کند که ISA آن‌ها را تعریف کرده است و CPUیی که برای اجرای دستورالعمل‌های همان ISA طراحی شده آن‌ها را پیاده می‌کند. برای مثال، کامپایلر برای اجرا روی پردازندهٔ Intel x86، C را به دستورالعمل‌های x86 ترجمه می‌کند، یا برای اجرا روی پردازندهٔ ARM، C را به دستورالعمل‌های ARM.</p>
+</div>
+<div class="paragraph">
+<p>هنگام خواندن فصل‌های بخش اسمبلی کتاب ممکن است ببینید برخی اصطلاحات کلیدی دوباره تعریف شده‌اند و برخی شکل‌ها تکرار شده‌اند. برای کمک به دیگر مدرسان علوم کامپیوتر، هر فصل را طوری طراحی کرده‌ایم که در برخی کالج‌ها و دانشگاه‌ها مستقل از بقیه قابل استفاده باشد. بیشتر مطالب هر فصل منحصربه‌فرد است، اما امیدواریم اشتراک‌های میان فصل‌ها شباهت‌های میان گونه‌های مختلف اسمبلی را در ذهن خوانندگان تقویت کند.</p>
+</div>
+<div class="paragraph">
+<p>آماده‌اید اسمبلی یاد بگیرید؟ بیایید یکراست شیرجه بزنیم! برای رفتن به فصل مورد علاقه‌تان از پیوندهای زیر استفاده کنید:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="#_x64_assembly_chapter">اسمبلی x86-64</a></p>
+</li>
+<li>
+<p><a href="#_IA32_assembly_chapter">اسمبلی IA32</a></p>
+</li>
+<li>
+<p><a href="#_a64_assembly_chapter">اسمبلی ARMv8-A</a></p>
+</li>
+</ul>
+</div>
+</div>
+</div>

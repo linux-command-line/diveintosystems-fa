@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "اگر از این ترجمه استفاده می‌کنید، لطفاً به‌صورت زیر ارجاع دهید. If you use this translation, please cite it as below."
+title: "شیرجه در سیستم‌ها (Dive into Systems) — ترجمهٔ فارسی"
+version: 1.0.0
+date-released: 2026-12-06
+license: CC-BY-NC-ND-4.0
+url: "https://diveintosystems.ir/"
+repository-code: "https://github.com/linux-command-line/diveintosystems-fa"
+abstract: "ترجمهٔ فارسی کتاب Dive into Systems: A Gentle Introduction to Computer Systems با مجوز رسمی نویسندگان. Persian translation of the open textbook on C programming, computer architecture, assembly, memory, operating systems and parallel programming."
+keywords:
+  - Dive into Systems
+  - Persian translation
+  - computer systems
+  - computer architecture
+  - assembly language
+  - C programming
+authors:
+  - family-names: Mehdinejad
+    given-names: Mohammad
+    website: "https://mehdinejad.id.ir"
+preferred-citation:
+  type: book
+  title: "Dive into Systems: A Gentle Introduction to Computer Systems (Persian edition)"
+  authors:
+    - family-names: Matthews
+      given-names: Suzanne J.
+    - family-names: Newhall
+      given-names: Tia
+    - family-names: Webb
+      given-names: Kevin C.
+  translators:
+    - family-names: Mehdinejad
+      given-names: Mohammad
+  year: 2026
+  languages:
+    - fas
+  url: "https://diveintosystems.ir/"
+  notes: "Translated with the permission of the authors. Original: https://diveintosystems.org/"

@@ -1,0 +1,30 @@
+{
+ "chapters": {
+  "_about_persian_edition": "about-translation",
+  "_translator_preface": "translator-preface",
+  "_authors": "authors",
+  "_copyright": "copyright",
+  "_acknowledgements": "acknowledgements",
+  "_preface": "preface",
+  "_0_introduction": "ch00-introduction",
+  "_by_the_c_by_the_c_by_the_beautiful_c": "ch01-c-programming",
+  "_a_deeper_dive_into_c_programming": "ch02-deeper-dive-into-c",
+  "_c_debugging_tools": "ch03-c-debugging-tools",
+  "_binary_and_data_representation": "ch04-binary-and-data-representation",
+  "_what_von_neumann_knew_computer_architecture": "ch05-computer-architecture",
+  "_assembly_chapter": "ch06-assembly-introduction",
+  "_x64_assembly_chapter": "ch07-x86-64-assembly",
+  "_IA32_assembly_chapter": "ch08-ia32-assembly",
+  "_a64_assembly_chapter": "ch09-arm-assembly",
+  "_assembly_summary": "ch10-assembly-key-points",
+  "_storage_and_the_memory_hierarchy": "ch11-storage-memory-hierarchy",
+  "_code_optimization": "ch12-code-optimization",
+  "_the_operating_system": "ch13-operating-system",
+  "_leveraging_shared_memory_in_the_multicore_era": "ch14-shared-memory-multicore",
+  "_looking_ahead_other_parallel_systems_and_parallel_programming_models": "ch15-parallel-systems-and-models",
+  "_appendix_1_chapter_1_for_java_programmers": "appendix1-c-for-java-programmers",
+  "_appendix_2_using_unix": "appendix2-using-unix"
+ },
+ "rule": "slug بخش = شناسهٔ asciidoc بدون «_» آغازین و پسوند _N، «_»←«-»؛ در برخورد درون یک فصل پسوند عددی نگه داشته شود",
+ "url": "/read/<chapter-slug>/<section-slug>/"
+}

@@ -1,0 +1,29 @@
+name: مشکل در سایت یا فایل PDF
+description: صفحه باز نمی‌شود، تصویر نمی‌آید، PDF ایراد دارد یا چیدمان به‌هم ریخته است
+title: "[سایت/PDF] "
+labels: ["site", "pdf"]
+body:
+  - type: dropdown
+    id: where
+    attributes:
+      label: مشکل کجاست؟
+      options:
+        - تارنمای diveintosystems.ir
+        - PDF کم‌حجم
+        - PDF بالاترین کیفیت
+        - جلد گسترده
+        - تصویرهای کتاب
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: چه اتفاقی افتاد؟
+      description: صفحه یا شمارهٔ صفحهٔ PDF، و آنچه انتظار داشتید ببینید
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: دستگاه و مرورگر یا برنامهٔ PDF
+      description: مثلاً اندروید ۱۴، Chrome ۱۲۰ یا Okular

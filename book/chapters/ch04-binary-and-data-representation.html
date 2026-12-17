@@ -1,0 +1,2455 @@
+<div class="sect1">
+<h2 id="_binary_and_data_representation">فصل ۴: نمایش دودویی و نمایش داده‌ها</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>از الواح سادهٔ سنگی و نقاشی‌های غار گرفته تا کلمه‌های نوشته‌شده و شیارهای صفحهٔ گرامافون، انسان همواره در پی ثبت و ذخیرهٔ اطلاعات بوده است. در این فصل توضیح می‌دهیم که تازه‌ترین جهش بزرگ بشر در ذخیره‌سازی، یعنی محاسبات دیجیتال، اطلاعات را چگونه نمایش می‌دهد. همچنین نشان می‌دهیم که چگونه می‌توان از داده‌های دیجیتال معنا استخراج کرد.</p>
+</div>
+<div class="paragraph">
+<p>کامپیوترهای امروزی برای ذخیرهٔ اطلاعات از رسانه‌های گوناگونی بهره می‌برند (مثلاً دیسک‌های مغناطیسی، دیسک‌های نوری، حافظهٔ فلش، نوارها و مدارهای الکتریکی ساده). دستگاه‌های ذخیره‌سازی (<span dir="ltr">storage device</span>) را بعدتر در <a href="#_storage_devices">فصل ۱۱</a> بررسی می‌کنیم؛ اما برای بحث کنونی، رسانه تا حد زیادی اهمیتی ندارد — چه لیزری سطح یک دی‌وی‌دی را بروبد و چه هد دیسک روی صفحهٔ مغناطیسی بلغزد، خروجی دستگاه ذخیره‌سازی در نهایت دنباله‌ای از سیگنال‌های الکتریکی است. برای ساده‌ترشدن مدارها، هر سیگنال <strong>دودویی</strong> (<span dir="ltr">binary</span>) است، یعنی فقط یکی از دو حالت را می‌پذیرد: نبودِ ولتاژ (که صفر تعبیر می‌شود) و وجودِ ولتاژ (که یک تعبیر می‌شود). این فصل بررسی می‌کند که سیستم‌ها، فارغ از رسانهٔ ذخیره‌سازیِ اصلی، چگونه اطلاعات را به دودویی کدگذاری (<span dir="ltr">encode</span>) می‌کنند.</p>
+</div>
+<div class="paragraph">
+<p>در دودویی، هر سیگنال با یک <strong>بیت</strong> (<span dir="ltr">bit</span>، مخفف <span dir="ltr">binary digit</span>) اطلاعات متناظر است: یک صفر یا یک یک. شاید شگفت‌انگیز باشد که می‌توان همهٔ داده‌ها را تنها با صفر و یک نمایش داد. البته هرچه اطلاعات پیچیده‌تر شود، شمار بیت‌های لازم برای نمایش آن هم بیشتر می‌شود. خوشبختانه با افزودن هر بیت به یک دنبالهٔ بیتی، تعداد مقدارهای یکتا دو برابر می‌شود؛ بنابراین دنباله‌ای از <em>N</em> بیت می‌تواند ۲<sup><em>N</em></sup> مقدار یکتا را نمایش دهد.</p>
+</div>
+<div class="paragraph">
+<p><a href="#FigNumberOfBitsValues">شکل ۲۹</a> نشان می‌دهد با بلندترشدن دنبالهٔ بیتی، تعداد مقدارهای قابل نمایش چگونه رشد می‌کند. یک بیت می‌تواند <em>دو</em> مقدار را نمایش دهد: 0 و 1. دو بیت می‌توانند <em>چهار</em> مقدار را نمایش دهند: هر دو مقدار یک‌بیتی با یک 0 در ابتدا (00 و 01)، و هر دو مقدار یک‌بیتی با یک 1 در ابتدا (10 و 11). همین الگو برای هر بیت اضافه‌ای که دنباله‌ای موجود را گسترش دهد صادق است: بیت تازه می‌تواند 0 یا 1 باشد، و در هر دو حالت، بیت‌های باقی‌مانده همان گسترهٔ مقدارهایی را نمایش می‌دهند که پیش از افزودن بیت تازه داشتند. بنابراین، افزودن بیت‌های بیشتر تعداد مقدارهایی را که دنبالهٔ جدید می‌تواند نمایش دهد به‌صورت نمایی افزایش می‌دهد.</p>
+</div>
+<div class="imageblock" id="FigNumberOfBitsValues">
+<div class="content">
+<img alt="با یک بیت می‌توانیم دو مقدار را نمایش دهیم. دو بیت چهار مقدار می‌دهد و با سه بیت می‌توانیم هشت مقدار را نمایش دهیم. چهار بیت ۱۶ مقدار یکتا به دست می‌دهد. به‌طور کلی با N بیت می‌توانیم 2^N^ مقدار را نمایش دهیم." src="images/NumberOfBitsValues.png"/>
+</div>
+<div class="title">شکل ۲۹. مقدارهایی که با یک تا چهار بیت قابل نمایش‌اند. بیت‌های زیرخط‌دار با پیشوندِ آمده از سطر بالاتر متناظرند.</div>
+</div>
+<div class="paragraph">
+<p>از آنجا که یک بیت به‌تنهایی اطلاعات چندانی را نمایش نمی‌دهد، سیستم‌های ذخیره‌سازی معمولاً بیت‌ها را در دنباله‌های بلندتر گروه‌بندی می‌کنند تا مقدارهای جالب‌تری ذخیره شود. فراگیرترین گروه‌بندی <strong>بایت</strong> (<span dir="ltr">byte</span>) است که مجموعه‌ای از هشت بیت است. یک بایت ۲<sup>۸</sup> = ۲۵۶ مقدار یکتا (۰ تا ۲۵۵) را نمایش می‌دهد — که برای برشمردن حروف و نمادهای نگارشی رایج زبان انگلیسی کافی است. بایت‌ها کوچک‌ترین یکای حافظهٔ نشانی‌پذیر در یک سیستم کامپیوتری‌اند؛ یعنی برنامه نمی‌تواند برای ذخیرهٔ یک متغیر کمتر از هشت بیت درخواست کند.</p>
+</div>
+<div class="paragraph">
+<p>واحدهای پردازش مرکزی (<span dir="ltr">CPU</span>) امروزی معمولاً <strong>کلمه</strong> (<span dir="ltr">word</span>) را نیز، بسته به طراحی سخت‌افزار، ۳۲ بیت یا ۶۴ بیت تعریف می‌کنند. اندازهٔ کلمه «اندازهٔ پیش‌فرض» انتقال داده را در سخت‌افزار سیستم تعیین می‌کند، یعنی هنگام انتقال داده از یک مؤلفه به مؤلفهٔ دیگر (مثلاً میان حافظه و ثبات‌ها). این دنباله‌های بلندتر برای ذخیرهٔ عددها ضروری‌اند، چون برنامه‌ها اغلب باید از ۲۵۶ بیشتر بشمارند!</p>
+</div>
+<div class="paragraph">
+<p>اگر در C برنامه‌نویسی کرده باشید، می‌دانید که هر متغیر را <a href="#_variables_and_c_numeric_types">باید پیش از استفاده اعلان کنید</a>. این اعلان‌ها دو ویژگی مهم از نمایش دودویی متغیر را به کامپایلر C می‌شناسانند: تعداد بیت‌هایی که باید برای آن تخصیص داده شود، و شیوه‌ای که برنامه قصد دارد آن بیت‌ها را با آن تفسیر کند. از نظر مفهومی، تعداد بیت‌ها سر راست است، چون کامپایلر فقط <a href="#_c_numeric_types">می‌بیند چند بیت به نوع اعلان‌شده مربوط است</a> (مثلاً <code>char</code> یک بایت است) و همان مقدار حافظه را به متغیر اختصاص می‌دهد. تفسیر یک دنبالهٔ بیتی از نظر مفهومی بسیار جذاب‌تر است. همهٔ داده‌ها در حافظهٔ کامپیوتر به‌صورت بیت ذخیره می‌شوند، اما بیت‌ها هیچ معنای <em>ذاتی</em> ندارند. برای مثال، حتی با یک بیت هم می‌توانید دو مقدار آن را به شیوه‌های گوناگون تفسیر کنید: بالا و پایین، سیاه و سفید، بله و خیر، روشن و خاموش، و مانند آن.</p>
+</div>
+<div class="paragraph">
+<p>بلندترشدن دنبالهٔ بیتی دامنهٔ تفسیرهای آن را گسترش می‌دهد. برای مثال، متغیر <code>char</code> از استاندارد کدگذاری «کد استاندارد آمریکایی برای تبادل اطلاعات» (<span dir="ltr">ASCII</span>) استفاده می‌کند که مشخص می‌کند یک مقدار دودویی هشت‌بیتی چگونه با حروف و نمادهای نگارشی انگلیسی متناظر می‌شود. <a href="#TabAscii">جدول ۱۳</a> زیرمجموعهٔ کوچکی از استاندارد ASCII را نشان می‌دهد (برای مرجع کامل، در خط فرمان <code>man ascii</code> را اجرا کنید). دلیل خاصی ندارد که نویسهٔ <code>'X'</code> باید با 01011000 متناظر باشد، پس زحمت حفظ‌کردن جدول را به خود ندهید. مهم این است که همهٔ برنامه‌هایی که حروف را ذخیره می‌کنند بر سر تفسیر دنبالهٔ بیتی آن‌ها توافق داشته باشند؛ به همین دلیل ASCII را یک کمیتهٔ استانداردسازی تعریف کرده است.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch" id="TabAscii">
+<caption class="title">جدول ۱۳. گوشه‌ای کوچک از استاندارد کدگذاری هشت‌بیتی نویسه‌های ASCII</caption>
+<colgroup>
+<col style="width: 25%;"/>
+<col style="width: 25%;"/>
+<col style="width: 25%;"/>
+<col style="width: 25%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">مقدار دودویی</th>
+<th class="tableblock halign-left valign-top">نویسهٔ متناظر</th>
+<th class="tableblock halign-left valign-top">مقدار دودویی</th>
+<th class="tableblock halign-left valign-top">نویسهٔ متناظر</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">01010111</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">W</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">00100000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">فاصله</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">01011000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">X</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">00100001</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">!</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">01011001</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Y</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">00100010</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">"</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">01011010</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Z</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">00100011</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">#</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>هر اطلاعاتی را می‌توان به دودویی کدگذاری کرد، از جمله داده‌های غنی‌ای مثل گرافیک و صدا. برای مثال، فرض کنید یک طرح کدگذاری تصویر، 00، 01، 10 و 11 را به‌ترتیب با رنگ‌های سفید، نارنجی، آبی و سیاه متناظر کرده است. <a href="#FigImageRepresentation">شکل ۳۰</a> نشان می‌دهد چگونه می‌توانیم با همین راهبرد سادهٔ دوبیتی، فقط با ۱۲ بایت تصویری خام از یک ماهی بکشیم. در بخش «الف»، هر خانهٔ تصویر با یک دنبالهٔ دوبیتی برابر است. بخش‌های «ب» و «پ» کدگذاری دودویی متناظر را به‌ترتیب به‌صورت دنباله‌های دوبیتی و بایتی نشان می‌دهند. هرچند این طرح کدگذاری برای مقاصد آموزشی ساده شده است، ایدهٔ کلی آن شبیه آن چیزی است که سیستم‌های گرافیکی واقعی به کار می‌برند، البته با بیت‌های بسیار بیشتر برای گسترهٔ وسیع‌تری از رنگ‌ها.</p>
+</div>
+<div class="imageblock" id="FigImageRepresentation">
+<div class="content">
+<img alt="تصویری از یک ماهی با پس‌زمینهٔ آبی (10)، چشم سفید (00)، مردمک سیاه (11) و بدن نارنجی (01)." src="images/ImageRepresentation.png"/>
+</div>
+<div class="title">شکل ۳۰. (الف) نمایش تصویری، (ب) نمایش خانه‌های دوبیتی، و (پ) نمایش بایتیِ تصویری ساده از یک ماهی.</div>
+</div>
+<div class="paragraph">
+<p>اکنون که دو طرح کدگذاری معرفی کردیم، همان دنبالهٔ بیتی 01011010 ممکن است برای یک ویرایشگر متن نویسهٔ <code>'Z'</code> معنا بدهد، در حالی که یک برنامهٔ گرافیکی ممکن است آن را بخشی از بالهٔ دم ماهی تفسیر کند. درستیِ هر تفسیر به بافت بستگی دارد. با اینکه بیت‌های زیربنایی یکی هستند، انسان‌ها اغلب برخی تفسیرها را بسیار آسان‌تر از بقیه درک می‌کنند (مثلاً دیدن ماهی به‌صورت خانه‌های رنگی به‌جای جدولی از بایت‌ها).</p>
+</div>
+<div class="paragraph">
+<p>بخش عمدهٔ ادامهٔ این فصل به نمایش و دست‌کاری عددهای دودویی می‌پردازد، اما نکتهٔ کلی ارزش تکرار دارد: همهٔ اطلاعات در حافظهٔ کامپیوتر به‌صورت 0 و 1 ذخیره می‌شوند و برنامه‌ها، یا افرادی که آن‌ها را اجرا می‌کنند، معنای این بیت‌ها را تفسیر می‌کنند.</p>
+</div>
+<div class="sect2">
+<h3 id="_number_bases_and_unsigned_integers">۴.۱ مبنای عددی و عددهای صحیح بدون علامت</h3>
+<div class="paragraph">
+<p>اکنون که دیدیم <a href="#_binary_and_data_representation">دنباله‌های دودویی را می‌توان به انواع شیوه‌های غیرعددی تفسیر کرد</a>، توجه‌مان را به عددها معطوف می‌کنیم. به‌طور مشخص، از عددهای <strong>بدون علامت</strong> (<span dir="ltr">unsigned</span>) شروع می‌کنیم؛ عددهایی که صفر یا مثبت تعبیر می‌شوند و هرگز منفی نمی‌شوند (<em>علامت</em> ندارند).</p>
+</div>
+<div class="sect3">
+<h4 id="_decimal_numbers">۴.۱.۱ عددهای دهدهی</h4>
+<div class="paragraph">
+<p>به‌جای آنکه از دودویی شروع کنیم، نخست دستگاه اعدادی را بررسی می‌کنیم که پیش‌تر با آن راحت هستیم: <strong>دستگاه اعداد دهدهی</strong> (<span dir="ltr">decimal number system</span>) که <em>مبنای</em> آن ۱۰ است. <em>مبنای ۱۰</em> دو ویژگی مهم برای تفسیر و نمایش مقدارهای دهدهی در بر دارد.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>هر رقم منفرد در یک عدد مبنای ۱۰ یکی از ۱۰ مقدار یکتا (۰ تا ۹) را نگه می‌دارد. برای ذخیرهٔ مقداری بزرگ‌تر از ۹، مقدار باید به رقمی اضافه در سمت چپ <strong>نقلی</strong> (<span dir="ltr">carry</span>) بدهد. برای مثال، اگر رقمی از بیشینهٔ مقدار خود (۹) شروع کند و ۱ به آن اضافه کنیم، نتیجه به دو رقم نیاز دارد (<span dir="ltr">۹ + ۱ = ۱۰</span>). همین الگو برای هر رقمی، فارغ از جایگاه آن در عدد، برقرار است (مثلاً <span dir="ltr">۵۰<strong>۸</strong>۰ + <strong>۲</strong>۰ = ۵<strong>۱۰</strong>۰</span>).</p>
+</li>
+<li>
+<p>جایگاه هر رقم در عدد تعیین می‌کند آن رقم چقدر در مقدار کلی عدد اهمیت دارد. اگر رقم‌ها را <em>از راست به چپ</em> با d<sub>0</sub>، d<sub>1</sub>، d<sub>2</sub> و مانند آن برچسب بزنیم، سهم هر رقم پیاپی <em>ده</em> برابر رقم بعدی است. برای نمونه مقدار ۸۴۲۵ را در نظر بگیرید (<a href="#FigBaseTen">شکل ۳۱</a>).</p>
+</li>
+</ol>
+</div>
+<div class="imageblock text-center" id="FigBaseTen">
+<div class="content">
+<img "hundreds="" "tens="" "thousands="" 1="" 2="" 2,="" 3="" 4,="" 8,="" alt="در عدد ۸۴۲۵، رقم ۰ همان ۵ است که در جایگاه «یکان» قرار دارد. رقم ۱ همان ۲ است که در جایگاه «دهگان» است. رقم ۲ همان ۴ است که در جایگاه «صدگان» است و سرانجام رقم ۳ همان ۸ است که در جایگاه «هزارگان» است." digit="" finally,="" in="" is="" ones="" place".="" place"."="" src="images/BaseTen.png" the="" which="" width="680"/>
+</div>
+<div class="title">شکل ۳۱. اهمیت هر رقم در یک عدد مبنای ۱۰، با نام‌هایی که شاید در دوران دبستان برای هر رقم به کار می‌بردید.</div>
+</div>
+<div class="paragraph">
+<p>در عدد نمونهٔ ۸۴۲۵، رقم ۵ در جایگاه «یکان» سهم ۵ را دارد (<span dir="ltr">۵ × ۱۰<sup>۰</sup></span>). رقم ۲ در جایگاه «دهگان» سهم ۲۰ را دارد (<span dir="ltr">۲ × ۱۰<sup>۱</sup></span>). رقم ۴ در جایگاه «صدگان» سهم ۴۰۰ را دارد (<span dir="ltr">۴ × ۱۰<sup>۲</sup></span>) و سرانجام رقم ۸ در جایگاه «هزارگان» سهم ۸۰۰۰ را دارد (<span dir="ltr">۸ × ۱۰<sup>۳</sup></span>). به‌صورتی دقیق‌تر، می‌توان ۸۴۲۵ را چنین بیان کرد:</p>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="paragraph lead">
+<p><span dir="ltr">(8 × 10<sup>3</sup>)    +    (4 × 10<sup>2</sup>)    +    (2 × 10<sup>1</sup>)    +    (5 × 10<sup>0</sup>)</span></p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>همین الگوی توان‌های فزایندهٔ مبنای ۱۰ است که دلیل نام‌گذاری آن به «دستگاه اعداد <em>مبنای ۱۰</em>» است. شماره‌گذاری جایگاه رقم‌ها از راست به چپ، با شروع از d<sub>0</sub>، یعنی هر رقم d<sub>i</sub> سهم <span dir="ltr">10<sup>i</sup></span> را در مقدار کلی دارد. بنابراین مقدار کلی هر عدد دهدهی <em>N</em> رقمی را می‌توان چنین نوشت:</p>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="paragraph lead">
+<p><span dir="ltr">(d<sub>N-1</sub> × 10<sup>N-1</sup>)    +    (d<sub>N-2</sub> × 10<sup>N-2</sup>)    +    …​    +    (d<sub>2</sub> × 10<sup>2</sup>)    +    (d<sub>1</sub> × 10<sup>1</sup>)    +    (d<sub>0</sub> × 10<sup>0</sup>)</span></p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>خوشبختانه، چنان که به‌زودی می‌بینیم، الگویی بسیار مشابه برای دستگاه‌های اعداد دیگر هم برقرار است.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-note" title="نکته"></i>
+</td>
+<td class="content">
+<div class="title">تشخیص مبنای عددها</div>
+<div class="paragraph">
+<p>اکنون که می‌خواهیم دستگاه اعداد دومی را معرفی کنیم، یک مشکل احتمالی این است که معلوم نباشد یک عدد را چگونه باید تفسیر کرد. برای مثال، مقدار ۱۰۰۰ را در نظر بگیرید. در نگاه اول روشن نیست که آن را مقداری دهدهی (یعنی هزار) تفسیر کنید یا مقداری دودویی (یعنی هشت، به دلیل‌هایی که به‌زودی توضیح می‌دهیم). برای روشن‌شدن موضوع، در ادامهٔ این فصل پیشوندی صریح را به همهٔ عددهای غیردهدهی می‌افزاییم. به‌زودی دودویی را معرفی می‌کنیم که پیشوند آن <strong>0b</strong> است، و هگزادسیمال که پیشوندش <strong>0x</strong> است.</p>
+</div>
+<div class="paragraph">
+<p>بنابراین اگر ۱۰۰۰ را دیدید، باید آن را «هزار» دهدهی فرض کنید، و اگر 0b1000 را دیدید، باید آن را عددی دودویی تفسیر کنید که در اینجا مقدار «هشت» است.</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_unsigned_binary_numbers">۴.۱.۲ عددهای دودویی بدون علامت</h4>
+<div class="paragraph">
+<p>شاید هرگز به فرمول مشخصی که عددهای دهدهی را به‌صورت توان‌های ۱۰ توصیف می‌کند فکر نکرده باشید، اما مفهوم جایگاه‌های { <em>یکان</em>، <em>دهگان</em>، <em>صدگان</em> و مانند آن } باید برایتان آشنا باشد. خوشبختانه اصطلاح‌های مشابهی برای دستگاه‌های اعداد دیگر، مانند دودویی، هم به کار می‌رود. البته مبنا در دستگاه‌های اعداد دیگر فرق می‌کند، بنابراین هر جایگاه رقمی سهم متفاوتی در مقدار عددی خود دارد.</p>
+</div>
+<div class="paragraph">
+<p><strong>دستگاه اعداد دودویی</strong> (<span dir="ltr">binary number system</span>) به‌جای ۱۰ در دهدهی، مبنای ۲ را به کار می‌برد. تحلیل آن به همان شیوه‌ای که برای دهدهی انجام دادیم چند شباهت را آشکار می‌کند (با جایگزینی ۲ به‌جای ۱۰):</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="1">
+<li>
+<p>هر بیت منفرد در یک عدد مبنای ۲ یکی از دو مقدار یکتا (۰ یا ۱) را نگه می‌دارد. برای ذخیرهٔ مقداری بزرگ‌تر از ۱، کدگذاری دودویی باید به بیتی اضافه در سمت چپ <strong>نقلی</strong> بدهد. برای مثال، اگر بیتی از بیشینهٔ مقدار خود (۱) شروع کند و ۱ به آن اضافه کنیم، نتیجه به دو بیت نیاز دارد (<span dir="ltr">۱ + ۱ = 0b10</span>). همین الگو برای هر بیتی، فارغ از جایگاه آن در عدد، برقرار است (مثلاً <span dir="ltr">0b100<strong>1</strong>00 + 0b<strong>1</strong>00 = 0b10<strong>10</strong>00</span>).</p>
+</li>
+</ol>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="2">
+<li>
+<p>جایگاه هر بیت در عدد تعیین می‌کند آن بیت چقدر در مقدار عددی عدد اهمیت دارد. اگر رقم‌ها را <em>از راست به چپ</em> با d<sub>0</sub>، d<sub>1</sub>، d<sub>2</sub> و مانند آن برچسب بزنیم، سهم هر بیت پیاپی <em>دو</em> برابر بیت بعدی است.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>نکتهٔ نخست نشان می‌دهد که شمارش در دودویی از همان الگوی دهدهی پیروی می‌کند: با برشمردن سادهٔ مقدارها و افزودن رقم‌ها (بیت‌ها). چون این بخش بر عددهای <em>بدون علامت</em> (فقط صفر و مثبت‌ها) تمرکز دارد، طبیعی است که شمارش را از صفر آغاز کنیم. <a href="#TabBinaryCounting">جدول ۱۴</a> نشان می‌دهد چگونه چند عدد طبیعی نخست را در دودویی بشماریم. چنان که از جدول پیداست، شمارش در دودویی به‌سرعت تعداد رقم‌ها را زیاد می‌کند. از نظر شهودی این رشد معقول است، چون هر رقم دودویی (با دو مقدار ممکن) اطلاعات کمتری از یک رقم دهدهی (با ۱۰ مقدار ممکن) نمایش می‌دهد.</p>
+</div>
+<table class="tableblock frame-all grid-all" id="TabBinaryCounting" style="width: 50%;">
+<caption class="title">جدول ۱۴. مقایسهٔ شمارش در دودویی و دهدهی</caption>
+<colgroup>
+<col style="width: 50%;"/>
+<col style="width: 50%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top">مقدار دودویی</th>
+<th class="tableblock halign-center valign-top">مقدار دهدهی</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۰</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۱</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">10</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۲</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">11</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۳</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">100</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۴</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">101</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۵</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">…​</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">…​</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>نکتهٔ دوم دربارهٔ برچسب‌گذاری رقم‌ها بسیار آشناست! در واقع آن‌قدر به دهدهی شبیه است که به فرمولی تقریباً یکسان برای تفسیر یک عدد دودویی می‌انجامد. کافی است ۱۰ را در پایهٔ هر توان با ۲ عوض کنید:</p>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="paragraph lead">
+<p><span dir="ltr">(d<sub>N-1</sub> × 2<sup>N-1</sup>)    +    (d<sub>N-2</sub> × 2<sup>N-2</sup>)    +    …​    +    (d<sub>2</sub> × 2<sup>2</sup>)    +    (d<sub>1</sub> × 2<sup>1</sup>)    +    (d<sub>0</sub> × 2<sup>0</sup>)</span></p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>به‌کاربردن این فرمول، تفسیر <em>بدون علامت</em> هر عدد دودویی را به دست می‌دهد. برای نمونه 0b1000 را در نظر بگیرید:</p>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="paragraph lead">
+<p><span dir="ltr">(1 × 2<sup>3</sup>)    +    (0 × 2<sup>2</sup>)    +    (0 × 2<sup>1</sup>)    +    (0 × 2<sup>0</sup>)</span></p>
+</div>
+<div class="paragraph lead">
+<p><span dir="ltr">  =    8 + 0 + 0 + 0    =    8</span></p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>در اینجا مثالی بلندتر، یک‌بایتی، آمده است: 0b10110100:</p>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="paragraph lead">
+<p><span dir="ltr">(1 × 2<sup>7</sup>)    +    (0 × 2<sup>6</sup>)    +    (1 × 2<sup>5</sup>)    +    (1 × 2<sup>4</sup>)    +    (0 × 2<sup>3</sup>)    +    (1 × 2<sup>2</sup>)    +    (0 × 2<sup>1</sup>)    +    (0 × 2<sup>0</sup>)</span></p>
+</div>
+<div class="paragraph lead">
+<p><span dir="ltr">  =    128 + 0 + 32 + 16 + 0 + 4 + 0 + 0    =    180</span></p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_hexadecimal">۴.۱.۳ هگزادسیمال</h4>
+<div class="paragraph">
+<p>تاکنون دو دستگاه اعداد را بررسی کرده‌ایم: دهدهی و دودویی. دهدهی به‌دلیل راحتی برای انسان‌ها شایان توجه است، در حالی که دودویی با شیوهٔ ذخیرهٔ داده در سخت‌افزار جور است. باید توجه داشت که این دو از نظر توان بیان (<span dir="ltr">expressive power</span>) هم‌ارزند. یعنی هیچ عددی نیست که بتوانید در یکی از دو دستگاه نمایش دهید و در دیگری نتوانید. با توجه به این هم‌ارزی، شاید شگفت‌زده شوید که قصد داریم یک دستگاه اعداد دیگر را هم بررسی کنیم: دستگاه <strong>هگزادسیمال</strong> (<span dir="ltr">hexadecimal</span>) با مبنای ۱۶.</p>
+</div>
+<div class="paragraph">
+<p>با وجود دو دستگاه اعداد کاملاً کارآمد، شاید بپرسید چرا به دستگاه سومی نیاز داریم. پاسخ عمدتاً راحتی است. همان‌طور که در <a href="#TabBinaryCounting">جدول ۱۴</a> دیده شد، دنباله‌های بیتیِ دودویی به‌سرعت به تعداد زیادی رقم می‌رسند. فهم دنباله‌های بلندی که فقط از 0 و 1 تشکیل شده‌اند برای انسان‌ها معمولاً دشوار است. و هرچند دهدهی فشرده‌تر است، مبنای ۱۰ آن با مبنای ۲ دودویی جور نیست.</p>
+</div>
+<div class="paragraph">
+<p>دهدهی گسترهٔ قابل‌بیان با تعداد ثابتی از بیت‌ها را به‌سادگی نشان نمی‌دهد. برای مثال، فرض کنید یک کامپیوتر قدیمی از نشانی‌های حافظهٔ ۱۶ بیتی استفاده می‌کند. نشانی‌های معتبر آن از 0b0000000000000000 تا 0b1111111111111111 است. نمایش دهدهی این نشانی‌ها از ۰ تا ۶۵۵۳۵ است. روشن است که نمایش‌های دهدهی از دنباله‌های بلند دودویی فشرده‌ترند، ولی اگر تبدیل‌های آن‌ها را حفظ نکرده باشید، استدلال دربارهٔ عددهای دهدهی دشوارتر است. هر دو مشکل در دستگاه‌های امروزی که نشانی‌های ۳۲ یا ۶۴ بیتی به کار می‌برند فقط بدتر می‌شود!</p>
+</div>
+<div class="paragraph">
+<p>مبنای ۱۶ هگزادسیمال دقیقاً در همین دنباله‌های بیتیِ بلند می‌درخشد. مبنای بزرگ باعث می‌شود هر رقم آن‌قدر اطلاعات نمایش دهد که عددهای هگزادسیمال فشرده شوند. افزون بر این، چون خود مبنا توانی از دو است (<span dir="ltr">۲<sup>۴</sup> = ۱۶</span>)، نگاشت هگزادسیمال به دودویی و برعکس آسان است. برای کامل‌بودن بحث، بیایید هگزادسیمال را هم به همان شیوهٔ دهدهی و دودویی تحلیل کنیم:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>هر رقم منفرد در یک عدد مبنای ۱۶ یکی از ۱۶ مقدار یکتا را نگه می‌دارد. داشتن بیش از ۱۰ مقدار چالشی تازه برای هگزادسیمال پدید می‌آورد — رقم‌های سنتی مبنای ۱۰ در بیشینهٔ مقدار ۹ متوقف می‌شوند. طبق قرارداد، هگزادسیمال برای نمایش مقدارهای بزرگ‌تر از ۹ از حرف‌ها استفاده می‌کند: A برای ۱۰، B برای ۱۱ و همین‌طور تا F برای ۱۵. مانند دستگاه‌های دیگر، برای ذخیرهٔ مقداری بزرگ‌تر از ۱۵، عدد باید به رقمی اضافه در سمت چپ <strong>نقلی</strong> بدهد. برای مثال، اگر رقمی از بیشینهٔ مقدار خود (F) شروع کند و ۱ به آن اضافه کنیم، نتیجه به دو رقم نیاز دارد (<span dir="ltr">0xF + 0x1 = 0x10</span>؛ توجه کنید که از 0x برای نشان‌دادن عددهای هگزادسیمال استفاده می‌کنیم).</p>
+</li>
+<li>
+<p>جایگاه هر رقم در عدد تعیین می‌کند آن رقم چقدر در مقدار عددی عدد اهمیت دارد. اگر رقم‌ها را <em>از راست به چپ</em> با d<sub>0</sub>، d<sub>1</sub>، d<sub>2</sub> و مانند آن برچسب بزنیم، سهم هر رقم پیاپی ۱۶ برابر رقم بعدی است.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>بی‌شک همان فرمول مطمئن تفسیر عدد برای هگزادسیمال هم، با ۱۶ به‌عنوان مبنا، به کار می‌رود:</p>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="paragraph lead">
+<p><span dir="ltr">(d<sub>N-1</sub> × 16<sup>N-1</sup>)    +    (d<sub>N-2</sub> × 16<sup>N-2</sup>)    +    …​    +    (d<sub>2</sub> × 16<sup>2</sup>)    +    (d<sub>1</sub> × 16<sup>1</sup>)    +    (d<sub>0</sub> × 16<sup>0</sup>)</span></p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>برای نمونه، برای تعیین مقدار دهدهی 0x23C8:</p>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="paragraph lead">
+<p><span dir="ltr">        (2 × 16<sup>3</sup>)    +    (3 × 16<sup>2</sup>)    +    (C × 16<sup>1</sup>)    +    (8 × 16<sup>0</sup>)</span></p>
+</div>
+<div class="paragraph lead">
+<p><span dir="ltr">  =    (2 × 16<sup>3</sup>)    +    (3 × 16<sup>2</sup>)    +    (12 × 16<sup>1</sup>)    +    (8 × 16<sup>0</sup>)</span></p>
+</div>
+<div class="paragraph lead">
+<p><span dir="ltr">  =    (2 × 4096)    +    (3 × 256)    +    (12 × 16)    +    (8 × 1)</span></p>
+</div>
+<div class="paragraph lead">
+<p><span dir="ltr">  =    8192 + 768 + 192 + 8    =    9160</span></p>
+</div>
+</div>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-warning" title="هشدار"></i>
+</td>
+<td class="content">
+<div class="title">تصور نادرست دربارهٔ هگزادسیمال</div>
+<div class="paragraph">
+<p>وقتی تازه با برنامه‌نویسی سیستمی آشنا می‌شوید، شاید زیاد با عددهای هگزادسیمال روبه‌رو نشوید. در واقع تنها زمینه‌ای که احتمالاً آن‌ها را می‌یابید نمایش نشانی‌های حافظه است. برای مثال، اگر نشانی یک متغیر را با کد قالب <code>%p</code> (اشاره‌گر) در <code>printf</code> چاپ کنید، خروجی هگزادسیمال می‌گیرید.</p>
+</div>
+<div class="paragraph">
+<p>بسیاری از دانشجویان اغلب شروع می‌کنند نشانی‌های حافظه (مثلاً متغیرهای اشاره‌گر C) را با هگزادسیمال یکی بگیرند. شاید به دیدن نشانی‌ها در آن قالب عادت کنید، اما به یاد داشته باشید که <em>این نشانی‌ها هم در سخت‌افزار با دودویی ذخیره می‌شوند</em>، درست مثل همهٔ داده‌های دیگر!</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_storage_limitations">۴.۱.۴ محدودیت‌های ذخیره‌سازی</h4>
+<div class="paragraph">
+<p>از نظر مفهومی، بی‌نهایت عدد صحیح بدون علامت وجود دارد. اما در عمل، برنامه‌نویس به چند دلیل باید <em>پیش از ذخیرهٔ</em> یک متغیر تعیین کند چند بیت به آن اختصاص دهد:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>برنامه باید پیش از ذخیرهٔ یک مقدار، فضای ذخیره‌سازی‌ای برای آن تخصیص دهد. در C، اعلان یک متغیر به کامپایلر می‌گوید بر اساس نوع آن به <a href="#_c_numeric_types">چه مقدار حافظه</a> نیاز دارد.</p>
+</li>
+<li>
+<p>دستگاه‌های ذخیره‌سازی سخت‌افزاری ظرفیتی محدود دارند. حافظهٔ اصلی سیستم معمولاً بزرگ است و بعید است عاملی محدودکننده باشد، اما مکان‌های ذخیره‌سازی درون پردازندهٔ مرکزی که به‌عنوان «فضای خام» موقت به کار می‌روند (یعنی <a href="#_cpu_register">ثبات‌ها</a>) محدودتر هستند. پردازندهٔ مرکزی ثبات‌هایی را به کار می‌برد که به اندازهٔ کلمهٔ آن محدودند (معمولاً ۳۲ یا ۶۴ بیت، بسته به معماری پردازنده).</p>
+</li>
+<li>
+<p>برنامه‌ها اغلب داده را از یک دستگاه ذخیره‌سازی به دستگاه دیگر منتقل می‌کنند (مثلاً میان ثبات‌های پردازندهٔ مرکزی و حافظهٔ اصلی). هرچه مقدارها بزرگ‌تر شوند، دستگاه‌های ذخیره‌سازی برای انتقال سیگنال میان خود به سیم‌های بیشتری نیاز دارند. بنابراین گسترش ذخیره‌سازی پیچیدگی سخت‌افزار را بیشتر می‌کند و فضای فیزیکی کمتری برای مؤلفه‌های دیگر باقی می‌گذارد.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>تعداد بیت‌هایی که برای ذخیرهٔ یک عدد صحیح به کار می‌رود، گسترهٔ مقدارهای قابل نمایش آن را تعیین می‌کند. <a href="#FigUnsignedLine">شکل ۳۲</a> نشان می‌دهد چگونه می‌توانیم فضاهای ذخیره‌سازی نامتناهی و متناهی عدد صحیح بدون علامت را در ذهن مجسم کنیم.</p>
+</div>
+<div class="imageblock text-center" id="FigUnsignedLine">
+<div class="content">
+<img alt="محور اعداد بدون علامتِ نامتناهی از صفر آغاز می‌شود و بی‌نهایت ادامه می‌یابد. محور اعداد بدون علامتِ متناهی از ۰ آغاز می‌شود و به یک مقدار بیشینه ختم می‌شود. اگر بخواهیم از یک سر آن فراتر برویم، به سر دیگر برمی‌گردیم." src="images/UnsignedLine.png" width="700"/>
+</div>
+<div class="title">شکل ۳۲. تصویر (الف) یک محور اعداد بدون علامتِ نامتناهی و (ب) یک محور اعداد بدون علامتِ متناهی. محور دوم در هر دو انتها «دور می‌زند» (سرریز).</div>
+</div>
+<div class="paragraph">
+<p>تلاش برای ذخیرهٔ مقداری بزرگ‌تر از آنچه اندازهٔ متغیر اجازه می‌دهد <strong>سرریز عدد صحیح</strong> (<span dir="ltr">integer overflow</span>) نام دارد. این فصل جزئیات سرریز را به <a href="#_integer_overflow">بخشی بعدی</a> وامی‌گذارد. فعلاً آن را مانند کیلومترشمار خودرو تصور کنید که اگر بخواهد از بیشینهٔ مقدار خود فراتر برود، دوباره به صفر «برمی‌گردد». به‌همین‌ترتیب، کم‌کردن یک واحد از صفر، مقدار بیشینه را به دست می‌دهد.</p>
+</div>
+<div class="paragraph">
+<p>در این مرحله، پرسشی طبیعی دربارهٔ دودویی بدون علامت این است: «<em>بزرگ‌ترین مقدار مثبتی که N بیت می‌تواند ذخیره کند چیست؟</em>» به عبارت دیگر، اگر دنباله‌ای از <em>N</em> بیت داشته باشیم که همه ۱ باشند، این دنباله چه مقداری را نمایش می‌دهد؟ با استدلالی غیررسمی دربارهٔ این پرسش، تحلیل <a href="#_binary_and_data_representation">بخش پیشین</a> نشان می‌دهد که <em>N</em> بیت <span dir="ltr">2<sup>N</sup></span> دنبالهٔ بیتی یکتا پدید می‌آورد. چون یکی از این دنباله‌ها باید عدد ۰ را نمایش دهد، <span dir="ltr">2<sup>N</sup> - 1</span> مقدار مثبت باقی می‌ماند که از ۱ تا <span dir="ltr">2<sup>N</sup> - 1</span> است. بنابراین بیشینهٔ مقدار یک عدد دودویی بدون علامت <em>N</em> بیتی باید <span dir="ltr">2<sup>N</sup> - 1</span> باشد.</p>
+</div>
+<div class="paragraph">
+<p>برای مثال، ۸ بیت <span dir="ltr">۲<sup>۸</sup> = ۲۵۶</span> دنبالهٔ یکتا فراهم می‌کند. یکی از این دنباله‌ها، 0b00000000، برای ۰ کنار گذاشته می‌شود و ۲۵۵ دنباله برای ذخیرهٔ مقدارهای مثبت می‌ماند. بنابراین یک متغیر ۸ بیتی مقدارهای مثبت ۱ تا ۲۵۵ را نمایش می‌دهد که بزرگ‌ترینشان ۲۵۵ است.</p>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_converting_between_bases">۴.۲ تبدیل میان مبناها</h3>
+<div class="paragraph">
+<p>احتمالاً هر یک از سه مبنایی را که در این فصل معرفی کردیم در بافت‌های گوناگون خواهید دید و گاهی لازم می‌شود عددی را از یک مبنا به مبنای دیگر تبدیل کنید. این بخش با تبدیل میان دودویی و هگزادسیمال شروع می‌شود، چون این دو به‌آسانی به یکدیگر نگاشت می‌شوند. پس از آن، تبدیل از دهدهی و به دهدهی را بررسی می‌کنیم.</p>
+</div>
+<div class="sect3">
+<h4 id="_converting_between_binary_and_hexadecimal">۴.۲.۱ تبدیل میان دودویی و هگزادسیمال</h4>
+<div class="paragraph">
+<p>چون مبنای هر دو دستگاه دودویی و هگزادسیمال توانی از ۲ است، تبدیل میان آن‌ها نسبتاً ساده است. به‌طور مشخص، هر رقم هگزادسیمال یکی از ۱۶ مقدار یکتا را نگه می‌دارد و چهار بیت نیز <span dir="ltr">۲<sup>۴</sup> = ۱۶</span> مقدار یکتا را نمایش می‌دهد؛ پس توان بیان آن‌ها برابر است. <a href="#TabHexBinary">جدول ۱۵</a> نگاشت یک‌به‌یک میان هر دنبالهٔ چهاربیتی و هر رقم هگزادسیمال را فهرست می‌کند.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch" id="TabHexBinary">
+<caption class="title">جدول ۱۵. تناظر میان همهٔ دنباله‌های چهاربیتی و عددهای تک‌رقمی هگزادسیمال</caption>
+<colgroup>
+<col style="width: 24%;"/>
+<col style="width: 24%;"/>
+<col style="width: 4%;"/>
+<col style="width: 24%;"/>
+<col style="width: 24%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">دودویی</th>
+<th class="tableblock halign-left valign-top">هگزادسیمال</th>
+<th class="tableblock halign-left valign-top"></th>
+<th class="tableblock halign-left valign-top">دودویی</th>
+<th class="tableblock halign-left valign-top">هگزادسیمال</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1000</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">8</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0001</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1001</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">9</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0010</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1010</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0011</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">3</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1011</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">B</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0100</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">4</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1100</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">C</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0101</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">5</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1101</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">D</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0110</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1110</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">E</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">0111</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">7</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">1111</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">F</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>توجه کنید که محتوای <a href="#TabHexBinary">جدول ۱۵</a> همان شمردن از ۰ تا ۱۵ در هر دو دستگاه اعداد است؛ پس لازم نیست آن را حفظ کنید. با در دست داشتن این نگاشت، می‌توانید هر تعداد بیت یا رقم هگزادسیمالِ متوالی را در هر دو جهت تبدیل کنید:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>برای تبدیل 0xB491 به دودویی، کافی است به‌جای هر رقم هگزادسیمال مقدار دودویی متناظر آن را بگذارید:</p>
+<div class="listingblock">
+<div class="content">
+<pre>  B    4    9    1
+1011 0100 1001 0001  -&gt;  0b1011010010010001</pre>
+</div>
+</div>
+</li>
+<li>
+<p>برای تبدیل 0b1111011001 به هگزادسیمال، نخست بیت‌ها را <em>از راست به چپ</em> به دسته‌های چهارتایی تقسیم کنید. اگر دستهٔ سمت چپ چهار بیت نداشت، می‌توانید با صفرهای پیشین آن را کامل کنید. سپس مقدارهای هگزادسیمال متناظر را جایگزین کنید:</p>
+<div class="listingblock">
+<div class="content">
+<pre>1111011001  -&gt;  11 1101 1001  -&gt;  0011 1101 1001
+                                  ^ padding
+
+0011 1101 1001
+  3    D    9  -&gt;  0x3D9</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_converting_to_decimal">۴.۲.۲ تبدیل به دهدهی</h4>
+<div class="paragraph">
+<p>خوشبختانه تبدیل مقدارها به دهدهی همان کاری است که در <a href="#_unsigned_binary_numbers">بخش‌های پیشین این فصل</a> انجام می‌دادیم. اگر عددی در <em>هر</em> مبنای <strong>B</strong> داشته باشیم و رقم‌ها را از <em>راست به چپ</em> با d<sub>0</sub>، d<sub>1</sub>، d<sub>2</sub> و مانند آن شماره‌گذاری کنیم، فرمولی کلی برای تبدیل مقدارها به دهدهی به دست می‌آید:</p>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="paragraph lead">
+<p><span dir="ltr">(d<sub>N-1</sub> × <strong>B</strong><sup>N-1</sup>)    +    (d<sub>N-2</sub> × <strong>B</strong><sup>N-2</sup>)    +    …​    +    (d<sub>2</sub> × <strong>B</strong><sup>2</sup>)    +    (d<sub>1</sub> × <strong>B</strong><sup>1</sup>)    +    (d<sub>0</sub> × <strong>B</strong><sup>0</sup>)</span></p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_converting_from_decimal">۴.۲.۳ تبدیل از دهدهی</h4>
+<div class="paragraph">
+<p>تبدیل از دهدهی به دستگاه‌های دیگر کمی کار بیشتری می‌خواهد. به‌طور غیررسمی، هدف این است که عکس فرمول پیشین را انجام دهیم: مقدار هر رقم را چنان تعیین کنیم که با توجه به جایگاه رقم، جمع همهٔ جمله‌ها همان عدد دهدهیِ مبدأ را بدهد. شاید کمک کند که هر رقم در دستگاه مبنای مقصد را همان‌گونه در نظر بگیرید که جایگاه‌ها را برای دهدهی توصیف کردیم (جایگاه «یکان»، جایگاه «دهگان» و مانند آن). برای نمونه، تبدیل از دهدهی به هگزادسیمال را در نظر بگیرید. هر رقم یک عدد هگزادسیمال با توانی فزاینده از ۱۶ متناظر است و <a href="#TabPowersSixteen">جدول ۱۶</a> چند توان نخست را فهرست می‌کند.</p>
+</div>
+<table class="tableblock frame-all grid-all fit-content" id="TabPowersSixteen">
+<caption class="title">جدول ۱۶. توان‌های ۱۶</caption>
+<colgroup>
+<col/>
+<col/>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top">۱۶<sup>۴</sup></th>
+<th class="tableblock halign-center valign-top">۱۶<sup>۳</sup></th>
+<th class="tableblock halign-center valign-top">۱۶<sup>۲</sup></th>
+<th class="tableblock halign-center valign-top">۱۶<sup>۱</sup></th>
+<th class="tableblock halign-center valign-top">۱۶<sup>۰</sup></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۶۵۵۳۶</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۴۰۹۶</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۲۵۶</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۱۶</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۱</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>برای مثال، برای تبدیل <strong>۹۷۴۲</strong> به هگزادسیمال، این پرسش‌ها را در نظر بگیرید:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><em>چند مضرب از ۶۵۵۳۶ در ۹۷۴۲ جا می‌گیرد؟ (به‌عبارت دیگر، مقدار جایگاه «۶۵۵۳۶» چیست؟)</em></p>
+<div class="paragraph">
+<p>مقدار هگزادسیمالِ حاصل به هیچ مضربی از ۶۵۵۳۶ نیاز ندارد، چون مقدار ما (۹۷۴۲) از ۶۵۵۳۶ کوچک‌تر است؛ پس d<sub>4</sub> باید ۰ باشد. توجه کنید که با همین منطق، همهٔ رقم‌های با شمارهٔ بزرگ‌تر نیز ۰ خواهند بود، چون هر یک از آن‌ها سهمی حتی بزرگ‌تر از ۶۵۵۳۶ می‌داد. تا اینجا نتیجه فقط این را دارد:</p>
+</div>
+<table class="tableblock frame-all grid-cols stripes-all fit-content">
+<colgroup>
+<col/>
+<col/>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"></td>
+<td class="tableblock halign-center valign-top"></td>
+<td class="tableblock halign-center valign-top"></td>
+<td class="tableblock halign-center valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>4</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>3</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>2</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>1</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>0</sub></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><em>چند مضرب از ۴۰۹۶ در ۹۷۴۲ جا می‌گیرد؟ (به‌عبارت دیگر، مقدار جایگاه «۴۰۹۶» چیست؟)</em></p>
+<div class="paragraph">
+<p>۴۰۹۶ دو بار در ۹۷۴۲ جا می‌گیرد (<span dir="ltr">۲ × ۴۰۹۶ = ۸۱۹۲</span>)، پس مقدار d<sub>3</sub> باید ۲ باشد. بنابراین d<sub>3</sub> سهم ۸۱۹۲ را در مقدار کلی دارد و نتیجه هنوز باید <span dir="ltr">۹۷۴۲ - ۸۱۹۲ = ۱۵۵۰</span> را پوشش دهد.</p>
+</div>
+<table class="tableblock frame-all grid-cols stripes-all fit-content">
+<colgroup>
+<col/>
+<col/>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-center valign-top"></td>
+<td class="tableblock halign-center valign-top"></td>
+<td class="tableblock halign-center valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>4</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>3</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>2</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>1</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>0</sub></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><em>چند مضرب از ۲۵۶ در ۱۵۵۰ جا می‌گیرد؟ (به‌عبارت دیگر، مقدار جایگاه «۲۵۶» چیست؟)</em></p>
+<div class="paragraph">
+<p>۲۵۶ شش بار در ۱۵۵۰ جا می‌گیرد (<span dir="ltr">۶ × ۲۵۶ = ۱۵۳۶</span>)، پس مقدار d<sub>2</sub> باید ۶ باشد و <span dir="ltr">۱۵۵۰ - ۱۵۳۶ = ۱۴</span> باقی می‌ماند.</p>
+</div>
+<table class="tableblock frame-all grid-cols stripes-all fit-content">
+<colgroup>
+<col/>
+<col/>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-center valign-top"></td>
+<td class="tableblock halign-center valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>4</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>3</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>2</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>1</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>0</sub></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><em>چند مضرب از ۱۶ در ۱۴ جا می‌گیرد؟ (به‌عبارت دیگر، مقدار جایگاه «۱۶» چیست؟)</em></p>
+<div class="paragraph">
+<p>هیچ، پس d<sub>1</sub> باید ۰ باشد.</p>
+</div>
+<table class="tableblock frame-all grid-cols stripes-all fit-content">
+<colgroup>
+<col/>
+<col/>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>4</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>3</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>2</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>1</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>0</sub></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p><em>سرانجام، چند مضرب از ۱ در ۱۴ جا می‌گیرد؟ (به‌عبارت دیگر، مقدار جایگاه «یکان» چیست؟)</em></p>
+<div class="paragraph">
+<p>پاسخ، طبیعتاً، ۱۴ است که هگزادسیمال آن را با رقم <code>E</code> نمایش می‌دهد.</p>
+</div>
+<table class="tableblock frame-all grid-cols stripes-all fit-content">
+<colgroup>
+<col/>
+<col/>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">2</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">6</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">E</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>4</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>3</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>2</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>1</sub></p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">d<sub>0</sub></p></td>
+</tr>
+</tbody>
+</table>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>بنابراین عدد دهدهی ۹۷۴۲ با 0x260E متناظر است.</p>
+</div>
+<div class="sect4">
+<h5 id="_decimal_to_binary_powers_of_two">دهدهی به دودویی: توان‌های دو</h5>
+<div class="paragraph">
+<p>همین روش برای دودویی (و هر دستگاه اعداد دیگر) نیز کار می‌کند، به شرط آنکه توان‌های مبنای مناسب را به کار ببرید. <a href="#TabPowersTwo">جدول ۱۷</a> چند توان نخست عدد ۲ را فهرست می‌کند که در تبدیل مقدار دهدهیِ نمونهٔ <strong>۴۲۲</strong> به دودویی کمک می‌کنند.</p>
+</div>
+<table class="tableblock frame-all grid-all fit-content" id="TabPowersTwo">
+<caption class="title">جدول ۱۷. توان‌های دو</caption>
+<colgroup>
+<col/>
+<col/>
+<col/>
+<col/>
+<col/>
+<col/>
+<col/>
+<col/>
+<col/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top">۲<sup>۸</sup></th>
+<th class="tableblock halign-center valign-top">۲<sup>۷</sup></th>
+<th class="tableblock halign-center valign-top">۲<sup>۶</sup></th>
+<th class="tableblock halign-center valign-top">۲<sup>۵</sup></th>
+<th class="tableblock halign-center valign-top">۲<sup>۴</sup></th>
+<th class="tableblock halign-center valign-top">۲<sup>۳</sup></th>
+<th class="tableblock halign-center valign-top">۲<sup>۲</sup></th>
+<th class="tableblock halign-center valign-top">۲<sup>۱</sup></th>
+<th class="tableblock halign-center valign-top">۲<sup>۰</sup></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۲۵۶</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۱۲۸</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۶۴</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۳۲</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۱۶</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۸</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۴</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۲</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">۱</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>چون هر بیت فقط می‌تواند ۰ یا ۱ را ذخیره کند، در تبدیل به دودویی دیگر پرسش این نیست که <em>«چند مضرب از هر توان در یک مقدار جا می‌گیرد؟»</em> در عوض، پرسشی ساده‌تر بپرسید: <em>«آیا توان بعدیِ دو جا می‌گیرد؟»</em> برای نمونه، در تبدیل ۴۲۲:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>۲۵۶ در ۴۲۲ جا می‌گیرد، پس d<sub>8</sub> باید ۱ باشد. باقی‌مانده <span dir="ltr">۴۲۲ - ۲۵۶ = ۱۶۶</span> است.</p>
+</li>
+<li>
+<p>۱۲۸ در ۱۶۶ جا می‌گیرد، پس d<sub>7</sub> باید ۱ باشد. باقی‌مانده <span dir="ltr">۱۶۶ - ۱۲۸ = ۳۸</span> است.</p>
+</li>
+<li>
+<p>۶۴ در ۳۸ جا نمی‌گیرد، پس d<sub>6</sub> باید ۰ باشد.</p>
+</li>
+<li>
+<p>۳۲ در ۳۸ جا می‌گیرد، پس d<sub>5</sub> باید ۱ باشد. باقی‌مانده <span dir="ltr">۳۸ - ۳۲ = ۶</span> است.</p>
+</li>
+<li>
+<p>۱۶ در ۶ جا نمی‌گیرد، پس d<sub>4</sub> باید ۰ باشد.</p>
+</li>
+<li>
+<p>۸ در ۶ جا نمی‌گیرد، پس d<sub>3</sub> باید ۰ باشد.</p>
+</li>
+<li>
+<p>۴ در ۶ جا می‌گیرد، پس d<sub>2</sub> باید ۱ باشد. باقی‌مانده <span dir="ltr">۶ - ۴ = ۲</span> است.</p>
+</li>
+<li>
+<p>۲ در ۲ جا می‌گیرد، پس d<sub>1</sub> باید ۱ باشد. باقی‌مانده <span dir="ltr">۲ - ۲ = ۰</span> است. (توجه: وقتی به ۰ می‌رسیم، همهٔ رقم‌های باقی‌مانده همیشه ۰ خواهند بود.)</p>
+</li>
+<li>
+<p>۱ در ۰ جا نمی‌گیرد، پس d<sub>0</sub> باید ۰ باشد.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>بنابراین عدد دهدهی ۴۲۲ با 0b110100110 متناظر است.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_decimal_to_binary_repeated_division">دهدهی به دودویی: تقسیم مکرر</h5>
+<div class="paragraph">
+<p>روشی که همین حالا توصیف کردیم معمولاً برای دانشجویانی که با توان‌های دوی مربوط آشنا هستند خوب کار می‌کند (مثلاً برای ۴۲۲، تبدیل‌کننده باید بداند که از d<sub>8</sub> شروع کند، چون <span dir="ltr">۲<sup>۹</sup> = ۵۱۲</span> بیش‌ازحد بزرگ است).</p>
+</div>
+<div class="paragraph">
+<p>روشی جایگزین نیازی به دانستن توان‌های دو ندارد. در عوض، این روش نتیجهٔ دودویی را با بررسی زوج یا فرد بودن یک عدد دهدهی و تقسیم مکرر آن بر دو (با گرد کردن به پایین) می‌سازد تا هر بیت پیاپی تعیین شود. توجه کنید که دنبالهٔ بیتیِ حاصل را <em>از راست به چپ</em> می‌سازد. اگر مقدار دهدهی زوج باشد، بیت بعدی باید صفر باشد؛ اگر فرد باشد، بیت بعدی باید یک باشد. وقتی تقسیم به صفر برسد، تبدیل کامل است.</p>
+</div>
+<div class="paragraph">
+<p>برای مثال، در تبدیل ۴۲۲:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>۴۲۲ زوج است، پس d<sub>0</sub> باید ۰ باشد. (این بیت سمت راست است.)</p>
+</li>
+<li>
+<p><span dir="ltr">۴۲۲ / ۲ = ۲۱۱</span> که فرد است، پس d<sub>1</sub> باید ۱ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۲۱۱ / ۲ = ۱۰۵</span> که فرد است، پس d<sub>2</sub> باید ۱ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۱۰۵ / ۲ = ۵۲</span> که زوج است، پس d<sub>3</sub> باید ۰ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۵۲ / ۲ = ۲۶</span> که زوج است، پس d<sub>4</sub> باید ۰ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۲۶ / ۲ = ۱۳</span> که فرد است، پس d<sub>5</sub> باید ۱ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۱۳ / ۲ = ۶</span> که زوج است، پس d<sub>6</sub> باید ۰ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۶ / ۲ = ۳</span> که فرد است، پس d<sub>7</sub> باید ۱ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۳ / ۲ = ۱</span> که فرد است، پس d<sub>8</sub> باید ۱ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۱ / ۲ = ۰،</span> پس هر رقمی که شمارهٔ آن نه یا بیشتر باشد ۰ خواهد بود و الگوریتم پایان می‌یابد.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>همان‌طور که انتظار می‌رفت، این روش همان دنبالهٔ دودویی را تولید می‌کند: 0b110100110.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_signed_binary_integers">۴.۳ عددهای صحیح دودویی علامت‌دار</h3>
+<div class="paragraph">
+<p>تا اینجا بحث دربارهٔ عددهای دودویی را به عددهای صحیح <em>بدون علامت</em> (صرفاً نامنفی؛ <span dir="ltr">non-negative</span>) محدود کرده‌ایم. این بخش تفسیری دیگر از دودویی را معرفی می‌کند که عددهای منفی را هم در بر می‌گیرد. از آنجا که یک متغیر فضای ذخیره‌سازی متناهی دارد، کدگذاری دودویی علامت‌دار (<span dir="ltr">signed</span>) باید میان مقدارهای منفی، صفر و مقدارهای مثبت تمایز بگذارد. کار با عددهای علامت‌دار افزون بر این به روشی برای منفی کردن یک عدد نیاز دارد.</p>
+</div>
+<div class="paragraph">
+<p>کدگذاری دودویی علامت‌دار باید دنباله‌های بیتی را میان مقدارهای منفی و نامنفی تقسیم کند. در عمل، طراحان سیستم‌ها سیستم‌هایی <em>همه‌منظوره</em> می‌سازند و بنابراین تقسیم ۵۰٪ به ۵۰٪ انتخابی میانه و معقول است. از این رو کدگذاری‌های عدد علامت‌دار که این فصل ارائه می‌کند، تعداد برابری مقدار منفی و نامنفی را نمایش می‌دهند.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-note" title="نکته"></i>
+</td>
+<td class="content">
+<div class="title">نامنفی در برابر مثبت</div>
+<div class="paragraph">
+<p>توجه کنید که میان <em>نامنفی</em> و <em>مثبت</em> تفاوتی ظریف اما مهم وجود دارد. مجموعهٔ مقدارهای اکیداً مثبت صفر را شامل نمی‌شود، در حالی که مجموعهٔ نامنفی‌ها صفر را دربر می‌گیرد. حتی پس از تقسیم ۵۰٪ به ۵۰٪ دنباله‌های بیتیِ موجود میان مقدارهای منفی و نامنفی، یکی از مقدارهای نامنفی باید برای صفر کنار گذاشته شود. بنابراین با تعداد بیت ثابت، ممکن است دستگاه اعداد در نهایت مقدارهای منفی بیشتری از مقدارهای مثبت نمایش دهد (مثلاً در دستگاه مکمل دو).</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+<div class="paragraph">
+<p>کدگذاری‌های عدد علامت‌دار از یک بیت برای تمایز میان مجموعهٔ عددهای <em>منفی</em> و <em>نامنفی</em> استفاده می‌کنند. طبق قرارداد، سمت‌چپ‌ترین بیت نشان می‌دهد که عدد منفی است (۱) یا نامنفی (۰). این بیت سمت چپ <strong>پرارزش‌ترین بیت</strong> (<span dir="ltr">most significant bit</span>) یا <strong>بیت مرتبهٔ بالا</strong> (<span dir="ltr">high-order bit</span>) نام دارد.</p>
+</div>
+<div class="paragraph">
+<p>این فصل دو کدگذاری دودویی علامت‌دارِ ممکن را معرفی می‌کند — <em>علامت و اندازه</em> (<span dir="ltr">signed magnitude</span>) و <em>مکمل دو</em> (<span dir="ltr">two’s complement</span>). هرچند در عمل فقط یکی از این دو (مکمل دو) هنوز به کار می‌رود، مقایسهٔ آن‌ها به روشن‌شدن ویژگی‌های مهمشان کمک می‌کند.</p>
+</div>
+<div class="sect3">
+<h4 id="_signed_magnitude">۴.۳.۱ علامت و اندازه</h4>
+<div class="paragraph">
+<p>نمایش <strong>علامت و اندازه</strong> بیت مرتبهٔ بالا را منحصراً بیت علامت می‌داند. یعنی ۰ یا ۱ بودن بیت مرتبهٔ بالا بر قدر مطلق عدد اثری ندارد و <em>فقط</em> تعیین می‌کند که مقدار مثبت است (بیت مرتبهٔ بالای ۰) یا منفی (بیت مرتبهٔ بالای ۱). در مقایسه با مکمل دو، علامت و اندازه روش‌های تبدیل به دهدهی و منفی کردن را نسبتاً ساده می‌کند:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>برای محاسبهٔ مقدار دهدهی یک دنبالهٔ <em>N</em> بیتیِ علامت و اندازه، مقدار رقم‌های d<sub>0</sub> تا d<sub>N-2</sub> را با <a href="#_unsigned_binary_numbers">روش آشنای بدون علامت</a> حساب کنید. سپس پرارزش‌ترین بیت، یعنی d<sub>N-1</sub>، را بررسی کنید: اگر ۱ باشد مقدار منفی است و در غیر این صورت منفی نیست.</p>
+</li>
+<li>
+<p>برای منفی کردن یک مقدار، کافی است پرارزش‌ترین بیت را وارونه کنید تا علامتش عوض شود.</p>
+</li>
+</ul>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-warning" title="هشدار"></i>
+</td>
+<td class="content">
+<div class="title">تصور نادرست دربارهٔ منفی کردن</div>
+<div class="paragraph">
+<p>علامت و اندازه صرفاً به‌منظور آموزشی ارائه شده است. هرچند در گذشته برخی ماشین‌ها از آن استفاده می‌کردند (مثلاً <a href="https://en.wikipedia.org/wiki/IBM_7090">IBM 7090</a> در دهٔ ۱۹۶۰)، هیچ سیستم امروزی برای نمایش عددهای صحیح از علامت و اندازه استفاده نمی‌کند (هرچند سازوکاری مشابه <em>بخشی</em> از استاندارد ذخیرهٔ <a href="https://en.wikipedia.org/wiki/Single-precision_floating-point_format">مقدارهای ممیز شناور</a> است).</p>
+</div>
+<div class="paragraph">
+<p>مگر آنکه صراحتاً از شما خواسته شود علامت و اندازه را در نظر بگیرید، <em>نباید</em> فرض کنید که وارونه‌کردن بیت نخست یک عدد دودویی در یک سیستم امروزی مقدار آن عدد را منفی می‌کند.</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+<div class="paragraph">
+<p><a href="#FigSignedMagnitude">شکل ۳۳</a> نشان می‌دهد دنباله‌های چهاربیتیِ علامت و اندازه چگونه با مقدارهای دهدهی متناظر می‌شوند. در نگاه اول، علامت و اندازه به‌خاطر سادگی‌اش جذاب به نظر می‌رسد. افسوس که دو عیب بزرگ دارد که آن را نامطلوب می‌کند. نخست اینکه برای صفر <em>دو</em> نمایش دارد. برای نمونه، با چهار بیت، علامت و اندازه هم <em>صفر</em> (0b0000) و هم <em>صفر منفی</em> (0b1000) را نمایش می‌دهد. در نتیجه برای طراحان سخت‌افزار چالش‌برانگیز است، چون سخت‌افزار باید دو دنبالهٔ دودویی را در نظر بگیرد که با وجود مقدارهای بیتی متفاوت از نظر عددی برابرند. کار طراح سخت‌افزار با یک شیوهٔ واحد برای نمایش چنین عدد مهمی بسیار آسان‌تر است.</p>
+</div>
+<div class="imageblock text-center" id="FigSignedMagnitude">
+<div class="content">
+<img alt="دایره‌ای که در یک سمت آن مقدارهای نامنفی از 0b0000 (مقدار ۰) تا 0b0111 (مقدار ۷) قرار دارد. سمت دیگر از 0b1000 (مقدار ۰-) تا 0b1111 (مقدار ۷-) را دربر می‌گیرد." src="images/SignedMagnitude.png" width="680"/>
+</div>
+<div class="title">شکل ۳۳. چینش منطقیِ مقدارهای علامت و اندازه برای دنباله‌های بیتی به طول چهار.</div>
+</div>
+<div class="paragraph">
+<p>عیب دیگر علامت و اندازه این است که میان مقدارهای منفی و صفر ناپیوستگیِ نامناسبی دارد. هرچند <a href="#_integer_overflow">سرریز</a> را بعداً با جزئیات بیشتری بررسی می‌کنیم، افزودن ۱ به دنبالهٔ چهاربیتی 0b1111 آن را به 0b0000 «برمی‌گرداند». در علامت و اندازه، این اثر یعنی ممکن است <span dir="ltr">0b1111 (-۷) + ۱</span> به‌جای <span dir="ltr">-۶</span> مورد انتظار، با ۰ اشتباه گرفته شود. این مشکل قابل‌حل است، اما راه‌حل دوباره طراحی سخت‌افزار را پیچیده می‌کند و در واقع هر گذار میان عددهای صحیح منفی و نامنفی را به حالتی ویژه تبدیل می‌کند که دقت بیشتری می‌طلبد.</p>
+</div>
+<div class="paragraph">
+<p>به این دلایل، علامت و اندازه در عمل تا حد زیادی از میدان خارج شده و مکمل دو یکه‌تاز است.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_twos_complement">۴.۳.۲ مکمل دو</h4>
+<div class="paragraph">
+<p>کدگذاری <strong>مکمل دو</strong> مشکلات علامت و اندازه را به‌شکلی ظریف حل می‌کند. مانند علامت و اندازه، بیت مرتبهٔ بالای یک عدد مکمل دو نشان می‌دهد که آیا مقدار باید منفی تفسیر شود یا نه. اما برخلاف آن، بیت مرتبهٔ بالا بر مقدار عدد نیز اثر می‌گذارد. پس چگونه می‌تواند هر دو کار را انجام دهد؟</p>
+</div>
+<div class="paragraph">
+<p>محاسبهٔ مقدار دهدهی یک عدد <em>N</em> بیتیِ مکمل دو شبیه <a href="#_unsigned_binary_numbers">روش آشنای بدون علامت</a> است، با این تفاوت که سهم بیت مرتبهٔ بالا در مقدار کلی منفی می‌شود. یعنی در یک دنبالهٔ <em>N</em> بیتیِ مکمل دو، به‌جای اینکه بیت نخست سهم <span dir="ltr">d<sub>N-1</sub> × 2<sup>N-1</sup></span> را به مجموع بدهد، سهم <span dir="ltr"><strong>-d<sub>N-1</sub></strong> × 2<sup>N-1</sup></span> را می‌دهد (به علامت منفی توجه کنید). بنابراین اگر پرارزش‌ترین بیت ۱ باشد، مقدار کلی منفی خواهد بود، چون آن بیت نخست بزرگ‌ترین قدر مطلق را به مجموع می‌افزاید. در غیر این صورت بیت نخست چیزی به مجموع نمی‌افزاید و نتیجه نامنفی است. فرمول کامل چنین است:</p>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="paragraph lead">
+<p><span dir="ltr"><strong>-</strong> (d<sub>N-1</sub> × 2<sup>N-1</sup>)    +    (d<sub>N-2</sub> × 2<sup>N-2</sup>)    +    …​    +    (d<sub>2</sub> × 2<sup>2</sup>)    +    (d<sub>1</sub> × 2<sup>1</sup>)    +    (d<sub>0</sub> × 2<sup>0</sup>)</span></p>
+</div>
+<div class="paragraph">
+<p>^ به علامت منفیِ ابتدایی فقط برای جملهٔ نخست توجه کنید!</p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p><a href="#FigTwosComplement">شکل ۳۴</a> چینش دنباله‌های چهاربیتی را در مکمل دو نشان می‌دهد. این تعریف فقط یک نمایش برای صفر دارد — دنباله‌ای از بیت‌هایی که همه ۰ هستند. با داشتن تنها یک دنبالهٔ <em>صفر</em>، مکمل دو یک مقدار منفی بیشتر از مقدارهای مثبت نمایش می‌دهد. با دنباله‌های چهاربیتی به‌عنوان نمونه، مکمل دو کمینه‌ای برابر <span dir="ltr">0b1000 (-۸)</span> ولی بیشینه‌ای فقط برابر <span dir="ltr">0b0111 (۷)</span> را نمایش می‌دهد. خوشبختانه این ویژگی عجیب مانعی برای طراحی سخت‌افزار نیست و به‌ندرت برای برنامه‌ها مشکل می‌آفریند.</p>
+</div>
+<div class="imageblock text-center" id="FigTwosComplement">
+<div class="content">
+<img alt="دایره‌ای که در یک سمت آن مقدارهای نامنفی از 0b0000 (مقدار ۰) تا 0b0111 (مقدار ۷) قرار دارد. سمت دیگر از 0b1111 (مقدار ۱-) تا 0b1000 (مقدار ۸-) را دربر می‌گیرد." src="images/TwosComplement.png" width="680"/>
+</div>
+<div class="title">شکل ۳۴. چینش منطقیِ مقدارهای مکمل دو برای دنباله‌های بیتی به طول چهار.</div>
+</div>
+<div class="paragraph">
+<p>در مقایسه با علامت و اندازه، مکمل دو گذار میان عددهای منفی و صفر را نیز ساده‌تر می‌کند. فارغ از تعداد بیت‌هایی که برای ذخیرهٔ آن به کار می‌رود، عدد مکمل دویی که همهٔ بیت‌هایش ۱ باشد همیشه مقدار <span dir="ltr">-۱</span> را دارد. افزودن ۱ به دنباله‌ای که همهٔ بیت‌هایش ۱ است آن را به صفر «برمی‌گرداند»، که مکمل دو را مناسب می‌کند، چون <span dir="ltr">-۱ + ۱</span> <em>باید</em> صفر بدهد.</p>
+</div>
+<div class="sect4">
+<h5 id="_negation">منفی کردن</h5>
+<div class="paragraph">
+<p>منفی کردن یک عدد مکمل دو اندکی دشوارتر از منفی کردن یک مقدار علامت و اندازه است. برای منفی کردن یک مقدار <em>N</em> بیتی، <strong>مکمل</strong> (<span dir="ltr">complement</span>) آن را نسبت به <span dir="ltr">۲<sup>N</sup></span> تعیین کنید (نام این کدگذاری از همین‌جا می‌آید). به عبارت دیگر، برای منفی کردن مقدار <em>N</em> بیتیِ <em>X</em>، دنبالهٔ بیتیِ <em>Y</em> (مکمل <em>X</em>) را چنان بیابید که <span dir="ltr"><em>X</em> + <em>Y</em> = ۲<sup>N</sup></span> شود.</p>
+</div>
+<div class="paragraph">
+<p>خوشبختانه در عمل میان‌بری سریع برای منفی کردن یک عدد مکمل دو وجود دارد: همهٔ بیت‌ها را وارونه کنید و یک واحد اضافه کنید. برای مثال، برای منفی کردن مقدار هشت‌بیتیِ ۱۳، نخست <a href="#_converting_from_decimal">مقدار دودویی ۱۳ را تعیین کنید</a>. چون ۱۳ مجموع ۸، ۴ و ۱ است، بیت‌های جایگاه‌های ۳، ۲ و ۰ را برابر ۱ قرار دهید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>00001101  (decimal 13)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>سپس «بیت‌ها را وارونه کنید» (همهٔ صفرها را به یک و همهٔ یک‌ها را به صفر تبدیل کنید):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>11110010</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>سرانجام، افزودن یک 0b11110011 را به دست می‌دهد. همان‌طور که انتظار می‌رود، به‌کار بردن فرمول تفسیر یک دنبالهٔ بیتیِ مکمل دو نشان می‌دهد که مقدار آن <span dir="ltr">-۱۳</span> است:</p>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="paragraph lead">
+<p><span dir="ltr">-(1 × 2<sup>7</sup>)    +    (1 × 2<sup>6</sup>)    +    (1 × 2<sup>5</sup>)    +    (1 × 2<sup>4</sup>)    +    (0 × 2<sup>3</sup>)    +    (0 × 2<sup>2</sup>)    +    (1 × 2<sup>1</sup>)    +    (1 × 2<sup>0</sup>)</span></p>
+</div>
+<div class="paragraph lead">
+<p><span dir="ltr">  =    -128 + 64 + 32 + 16 + 0 + 0 + 2 + 1    =    -13</span></p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>اگر کنجکاوید که چرا این میان‌بر به‌ظاهر جادویی کار می‌کند، منفی‌کردن هشت‌بیتیِ ۱۳ را رسمی‌تر بررسی کنید. برای یافتن مکمل ۱۳، معادلهٔ <span dir="ltr">0b00001101 (۱۳) + <em>Y</em> = 0b100000000</span> را حل کنید (<span dir="ltr">۲<sup>۸</sup></span> که برای نمایش به یک بیت اضافه نیاز دارد). این معادله را می‌توان به‌صورت <span dir="ltr"><em>Y</em> = 0b100000000 - 0b00001101</span> بازنویسی کرد. اکنون این به‌روشنی یک مسئلهٔ تفریق است:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre> 100000000  (256)
+- 00001101   (13)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>هرچند چنین تفریقی ممکن است دلهره‌آور به نظر برسد، می‌توانیم آن را به شکلی بیان کنیم که محاسبه‌اش ساده‌تر باشد: <span dir="ltr">(0b011111111 + 1) - 0b00001101</span>. توجه کنید که این تغییر صرفاً <span dir="ltr">۲<sup>۸</sup></span> (یعنی ۲۵۶) را به‌صورت <span dir="ltr">(۲۵۵ + ۱)</span> بیان می‌کند. پس از این تغییر، محاسبه چنین می‌شود:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre> 011111111  (255)  + 00000001  (1)
+- 00001101   (13)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>معلوم می‌شود که برای <em>هر</em> مقدار بیتیِ <em>b</em>، حاصل <span dir="ltr">۱ - <em>b</em></span> با «وارونه‌کردن» آن بیت برابر است. بنابراین کل تفریق در مثال پیشین را می‌توان به وارونه‌کردن همهٔ بیت‌های عدد پایینی کاهش داد. تنها چیزی که می‌ماند افزودن <span dir="ltr">۱+</span> باقی‌مانده از بیان ۲۵۶ به‌صورت <span dir="ltr">۲۵۵ + ۱</span> است. با کنار هم گذاشتن همهٔ این‌ها، می‌توانیم برای محاسبهٔ مکمل یک مقدار به‌سادگی بیت‌های آن را وارونه کنیم و یک واحد اضافه کنیم!</p>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-warning" title="هشدار"></i>
+</td>
+<td class="content">
+<div class="title">برنامه‌نویسی C با عددهای صحیح علامت‌دار در برابر بدون علامت</div>
+<div class="paragraph">
+<p>افزون بر تخصیص فضا، اعلان متغیرها در C به کامپایلر می‌گوید که می‌خواهید متغیر چگونه تفسیر شود. وقتی یک <code>int</code> اعلان می‌کنید، کامپایلر متغیر را عدد صحیح علامت‌دارِ مکمل دو تفسیر می‌کند. برای تخصیص یک مقدار بدون علامت، یک <code>unsigned int</code> اعلان کنید.</p>
+</div>
+<div class="paragraph">
+<p>این تمایز در جاهای دیگر C نیز اهمیت دارد، مانند تابع <code>printf</code>. همان‌طور که این فصل پیوسته بر آن تأکید کرده است، یک دنبالهٔ بیتی را می‌توان به شیوه‌های گوناگون تفسیر کرد! در <code>printf</code>، تفسیر به جانگهدار قالب‌بندی‌ای که به کار می‌برید بستگی دارد. برای مثال:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">&lt;stdio.h&gt;</span>
+
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-nf">main</span><span class="tok-p">(</span><span class="tok-kt">void</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">example</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">-100</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Print example int using both signed and unsigned placeholders. */</span>
+<span class="tok-w">    </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"%d  %u</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">example</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">example</span><span class="tok-p">);</span>
+
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>با آنکه این کد یک متغیر یکسان (<code>example</code>) را دو بار به <code>printf</code> می‌دهد، خروجی آن <code>-100  4294967196</code> است. مراقب باشید که مقدارهایتان را درست تفسیر کنید!</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_sign_extension">گسترش علامت</h5>
+<div class="paragraph">
+<p>گاهی ممکن است بخواهید عملی حسابی را روی دو عددی انجام دهید که با تعداد بیت‌های متفاوت ذخیره شده‌اند. برای نمونه، در C ممکن است بخواهید یک <code>int</code> ۳۲ بیتی را با یک <code>short</code> ۱۶ بیتی جمع کنید. در چنین مواردی، عدد کوچک‌تر باید <strong>گسترش علامت</strong> (<span dir="ltr">sign extended</span>) شود؛ تعبیری پرزرق‌وبرق برای این گفته که پرارزش‌ترین بیت آن به‌اندازهٔ لازم تکرار می‌شود تا طول دنبالهٔ بیتی به طول مقصد برسد. هرچند در C کامپایلر کار سروکله‌زدن با بیت‌ها را برای شما انجام می‌دهد، فهمیدن اینکه این فرایند چگونه کار می‌کند همچنان مفید است.</p>
+</div>
+<div class="paragraph">
+<p>برای مثال، برای گسترش دنبالهٔ چهاربیتیِ <span dir="ltr">0b0110 (۶)</span> به یک دنبالهٔ هشت‌بیتی، بیت مرتبهٔ بالا (۰) را بردارید و چهار بار در ابتدای آن بیفزایید تا مقدار گسترش‌یافته به دست آید: <span dir="ltr">0b<strong>0000</strong>0110 (همچنان ۶)</span>. گسترش <span dir="ltr">0b1011 (-۵)</span> به یک دنبالهٔ هشت‌بیتی نیز به‌همین‌ترتیب بیت مرتبهٔ بالا (این بار ۱) را برمی‌دارد و چهار بار در ابتدای مقدار گسترش‌یافته می‌افزاید: <span dir="ltr">0b<strong>1111</strong>1011 (همچنان -۵)</span>. برای بررسی درستی، ببینید که مقدار پس از افزودن هر بیت تازه چگونه تغییر می‌کند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>    0b1011 =                       -8 + 0 + 2 + 1  =  -5
+   0b11011 =                  -16 + 8 + 0 + 2 + 1  =  -5
+  0b111011 =             -32 + 16 + 8 + 0 + 2 + 1  =  -5
+ 0b1111011 =        -64 + 32 + 16 + 8 + 0 + 2 + 1  =  -5
+0b11111011 =  -128 + 64 + 32 + 16 + 8 + 0 + 2 + 1  =  -5</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>همان‌طور که مثال‌ها نشان می‌دهند، عددهای نامنفی (با بیت مرتبهٔ بالای صفر) پس از افزودن صفر به ابتدای آن‌ها نامنفی می‌مانند. به‌همین‌ترتیب، عددهای منفی (با بیت مرتبهٔ بالای یک) پس از افزودن یک به ابتدای مقدارهای گسترش‌یافته منفی می‌مانند.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-note" title="نکته"></i>
+</td>
+<td class="content">
+<div class="title">گسترش با صفر برای عددهای بدون علامت</div>
+<div class="paragraph">
+<p>برای یک مقدار بدون علامت (مثلاً متغیری در C که صراحتاً با توصیف‌گر <code>unsigned</code> اعلان شده است)، گسترش آن به دنباله‌ای بلندتر در عوض به <strong>گسترش با صفر</strong> (<span dir="ltr">zero extension</span>) نیاز دارد، چون توصیف‌گر <code>unsigned</code> مانع از آن می‌شود که مقدار هرگز منفی تفسیر شود. گسترش با صفر صرفاً صفرها را به بیت‌های مرتبهٔ بالای دنبالهٔ بیتیِ گسترش‌یافته می‌افزاید. برای مثال، <span dir="ltr">0b1110 (در تفسیر بدون علامت ۱۴!)</span> با وجود ۱ آغازینِ اصلی به <span dir="ltr">0b<strong>0000</strong>1110</span> گسترش می‌یابد.</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_binary_integer_arithmetic">۴.۴ محاسبات عدد صحیح دودویی</h3>
+<div class="paragraph">
+<p>اکنون که نمایش دودویی عددهای صحیح <a href="#_unsigned_binary_numbers">بدون علامت</a> و <a href="#_signed_binary_integers">علامت‌دار</a> را معرفی کردیم، آماده‌ایم از آن‌ها در عمل‌های حسابی استفاده کنیم. خوشبختانه به‌خاطر شیوهٔ کدگذاری آن‌ها، برای روش‌های محاسبه <em>فرقی نمی‌کند</em> که عملوندها (<span dir="ltr">operands</span>) یا نتیجه را علامت‌دار تفسیر کنیم یا بدون علامت. این مشاهده برای طراحان سخت‌افزار خبری عالی است، چون به آن‌ها اجازه می‌دهد مجموعه‌ای واحد از قطعات سخت‌افزاری بسازند که هم برای عمل‌های بدون علامت و هم علامت‌دار مشترکاً به کار رود. <a href="#_circuits">فصل سخت‌افزار</a> مدارهای انجام محاسبات را با جزئیات بیشتری شرح می‌دهد.</p>
+</div>
+<div class="paragraph">
+<p>خوشبختانه همان الگوریتم‌های کاغذ و قلمی که در دبستان برای محاسبه روی عددهای دهدهی آموخته‌اید، برای عددهای دودویی هم کار می‌کنند. هرچند ممکن است سخت‌افزار دقیقاً به همان شیوه محاسبه نکند، دست‌کم باید بتوانید محاسبه‌ها را بفهمید.</p>
+</div>
+<div class="sect3">
+<h4 id="_addition">۴.۴.۱ جمع</h4>
+<div class="paragraph">
+<p>به یاد بیاورید که در یک عدد دودویی هر رقم فقط ۰ یا ۱ را نگه می‌دارد. در نتیجه، وقتی دو بیت را که <em>هر دو</em> ۱ هستند جمع می‌کنیم، حاصل به رقم بعدی <em>نقلی می‌دهد</em> (مثلاً <span dir="ltr">۱ + ۱ = 0b10</span> که برای نمایش به دو بیت نیاز دارد). در عمل، برنامه‌ها متغیرهای چندبیتی را جمع می‌کنند و <em>نقلیِ خروجی</em> یک رقم با <em>نقلیِ ورودی</em> بر رقم بعدی اثر می‌گذارد.</p>
+</div>
+<div class="paragraph">
+<p>در حالت کلی، هنگام جمع رقم‌های دو عدد دودویی (<em>A</em> و <em>B</em>)، بسته به مقدار <em>رقم<sub>A</sub></em>، <em>رقم<sub>B</sub></em> و یک <em>نقلی<sub>in</sub></em> از رقم پیشین، <em>هشت</em> نتیجهٔ ممکن وجود دارد. <a href="#TabBinarySum">جدول ۱۸</a> هشت حالتی را که ممکن است از جمع یک جفت بیت پدید آید فهرست می‌کند. ستون <em>نقلی<sub>in</sub></em> به نقلی‌ای اشاره دارد که از رقم پیشین وارد جمع می‌شود و ستون <em>نقلی<sub>out</sub></em> نشان می‌دهد که آیا جمع این جفت رقم نقلی‌ای به رقم بعدی می‌فرستد یا نه.</p>
+</div>
+<table class="tableblock frame-all grid-all" id="TabBinarySum" style="width: 60%;">
+<caption class="title">جدول ۱۸. هشت نتیجهٔ ممکن از جمع دو رقم دودویی (<em>A</em> و <em>B</em>) با نقلیِ ورودیِ احتمالی از رقم پیشین</caption>
+<colgroup>
+<col style="width: 12.5%;"/>
+<col style="width: 12.5%;"/>
+<col style="width: 12.5%;"/>
+<col style="width: 25%;"/>
+<col style="width: 25%;"/>
+<col style="width: 12.5%;"/>
+</colgroup>
+<tbody>
+<tr>
+<th class="tableblock halign-center valign-top" colspan="3"><p class="tableblock">ورودی‌ها</p></th>
+<td class="tableblock halign-center valign-top"></td>
+<th class="tableblock halign-center valign-top" colspan="2"><p class="tableblock">خروجی‌ها</p></th>
+</tr>
+<tr>
+<th class="tableblock halign-center valign-top"><p class="tableblock">رقم<sub>A</sub></p></th>
+<th class="tableblock halign-center valign-top"><p class="tableblock">رقم<sub>B</sub></p></th>
+<th class="tableblock halign-center valign-top"><p class="tableblock">نقلی<sub>in</sub></p></th>
+<td class="tableblock halign-left valign-top"></td>
+<th class="tableblock halign-center valign-top"><p class="tableblock">نتیجه (حاصل‌جمع)</p></th>
+<th class="tableblock halign-center valign-top"><p class="tableblock">نقلی<sub>out</sub></p></th>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>جمع دو عدد دودویی چهاربیتی را در نظر بگیرید. نخست عددها را چنان زیر هم بنویسید که رقم‌های متناظرشان به‌طور عمودی با هم تطابق داشته باشد، سپس رقم‌های متناظر را به‌ترتیب جمع کنید، از رقم مرتبهٔ پایین (d<sub>0</sub>) تا رقم مرتبهٔ بالا (d<sub>3</sub>). برای مثال، جمع <span dir="ltr">0b0010 + 0b1011</span>:</p>
+</div>
+<table class="tableblock frame-all grid-all stripes-all stretch">
+<colgroup>
+<col style="width: 20%;"/>
+<col style="width: 80%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">صورت مسئله</th>
+<th class="tableblock halign-left valign-top">حل گام‌به‌گام</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre> 
+  0010
++ 1011</pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre>         1    &lt;- Carry the 1 from digit 1 into digit 2
+        0010
+      + 1011
+
+Result: 1101</pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>این مثال نشان می‌دهد که یک ۱ از d<sub>1</sub> به d<sub>2</sub> نقلی می‌دهد. این وضعیت مشابه جمع دو رقم دهدهی است که حاصل‌جمعشان از ۹ بزرگ‌تر می‌شود. برای مثال، در جمع <span dir="ltr">۵ + ۸ = ۱۳</span>، جایگاه یکانِ حاصل ۳ را دارد و یک ۱ به جایگاه دهگان نقلی می‌دهد.</p>
+</div>
+<div class="paragraph">
+<p>عملوند نخست (0b0010) با ۰ شروع می‌شود، پس در هر دو تفسیر مکمل دو و بدون علامت نمایانگر ۲ است. عملوند دوم (0b1011) اگر مقداری علامت‌دار در مکمل دو تفسیر شود نمایانگر <span dir="ltr">-۵</span> است؛ وگرنه اگر بدون علامت تفسیر شود نمایانگر ۱۱ است. خوشبختانه تفسیر عملوندها بر مراحل محاسبهٔ نتیجه اثری ندارد. یعنی نتیجهٔ محاسبه‌شده (0b1101) یا ۱۳ را نمایش می‌دهد (بدون علامت: <span dir="ltr">۲ + ۱۱</span>) یا <span dir="ltr">-۳</span> را (علامت‌دار: <span dir="ltr">۲ + -۵</span>) و هر دو بسته به تفسیر عملوند دوم درست‌اند.</p>
+</div>
+<div class="paragraph" id="carryout">
+<p>به‌طور کلی‌تر، یک دنبالهٔ چهاربیتی وقتی <em>بدون علامت</em> تفسیر شود مقدارهایی در بازهٔ <span dir="ltr">[۰, ۱۵]</span> را نمایش می‌دهد. وقتی <em>علامت‌دار</em> تفسیر شود، بازهٔ <span dir="ltr">[-۸, ۷]</span> را نمایش می‌دهد. در مثال پیشین نتیجه در هر دو حالت در بازهٔ قابل‌نمایش جا می‌گیرد، اما همیشه این‌قدر خوش‌شانس نیستیم. برای نمونه، در جمع <span dir="ltr">0b1100 (۱۲ بدون علامت) + 0b0111 (۷)</span> پاسخ باید ۱۹ باشد، اما چهار بیت نمی‌تواند ۱۹ را نمایش دهد:</p>
+</div>
+<table class="tableblock frame-all grid-all stripes-all stretch">
+<colgroup>
+<col style="width: 20%;"/>
+<col style="width: 80%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">صورت مسئله</th>
+<th class="tableblock halign-left valign-top">حل گام‌به‌گام</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre> 
+  1100
++ 0111</pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre>             11     &lt;- Carry a 1 from: digit 2 into digit 3, and
+              1100                     digit 3 out of the overall value
+           +  0111
+
+   Result:    0011
+Carry out:   1</pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>توجه کنید که جمع در این مثال یک ۱ از پرارزش‌ترین بیت نقلی می‌دهد؛ وضعیتی که برای کل عمل حسابی <strong>نقلیِ خروجی</strong> (<span dir="ltr">carry out</span>) نام دارد. در این مثال، نقلیِ خروجی نشان می‌دهد که خروجی محاسبه برای ذخیرهٔ نتیجهٔ مورد نظر به یک بیت اضافه نیاز دارد. اما هنگام محاسبهٔ چهاربیتی، جایی برای بیت اضافیِ نقلیِ خروجی نیست و سخت‌افزار آن را به‌سادگی کنار می‌گذارد یا <strong>قطع می‌کند</strong> (<span dir="ltr">truncates</span>) و 0b0011 را به‌عنوان نتیجه باقی می‌گذارد. البته اگر هدف جمع <span dir="ltr">۱۲ + ۷</span> بوده باشد، نتیجهٔ ۳ احتمالاً شگفت‌آور است. این شگفتی پیامد <em>سرریز</em> است. اینکه چگونه سرریز را تشخیص دهیم و چرا چنین نتیجه‌هایی می‌دهد را در <a href="#_integer_overflow">بخشی بعدی</a> بررسی می‌کنیم.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-note" title="نکته"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>مدارهای جمع‌کنندهٔ (<span dir="ltr">adder</span>) چندبیتی از یک <strong>نقلیِ ورودی</strong> (<span dir="ltr">carry in</span>) نیز پشتیبانی می‌کنند که مانند نقلی‌ای به رقم سمت راست عمل می‌کند (یعنی ورودیِ <em>نقلی<sub>in</sub></em> را برای d<sub>0</sub> فراهم می‌کند). نقلیِ ورودی هنگام جمع کاربردی ندارد — به‌طور ضمنی ۰ قرار می‌گیرد و به همین دلیل در مثال پیشین ظاهر نمی‌شود. اما نقلیِ ورودی برای عمل‌های دیگری که از مدار جمع‌کننده استفاده می‌کنند، به‌ویژه <a href="#_subtraction">تفریق</a>، اهمیت پیدا می‌کند.</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_subtraction">۴.۴.۲ تفریق</h4>
+<div class="paragraph">
+<p>تفریق دو عمل آشنا را با هم ترکیب می‌کند: منفی کردن و جمع. به عبارت دیگر، محاسبهٔ <span dir="ltr">۷ - ۳</span> با بیان آن به‌صورت <span dir="ltr">۷ + (-۳)</span> معادل است. این تصویر از تفریق با رفتار سخت‌افزار همخوانی خوبی دارد — واحد پردازش مرکزی (CPU) از پیش مدارهایی برای منفی کردن و جمع دارد، پس منطقی است که از همان مدارها دوباره استفاده کنیم، به‌جای آنکه یک تفریق‌کنندهٔ کاملاً تازه بسازیم. به یاد بیاورید که روشی ساده برای منفی کردن یک عدد دودویی این است که <a href="#_negation">بیت‌ها را وارونه کنیم و یک واحد اضافه کنیم</a>.</p>
+</div>
+<div class="paragraph">
+<p>مثال <span dir="ltr">0b0111 (۷) - 0b0011 (۳)</span> را در نظر بگیرید که با فرستادن ۳ به یک مدار وارونه‌کنندهٔ بیت‌ها آغاز می‌شود. برای به دست آوردنِ «یک واحد اضافه»، از <strong>نقلیِ ورودی</strong> مدار جمع‌کننده بهره می‌برد. یعنی تفریق به‌جای نقلی دادن از یک رقم به رقم دیگر، یک <em>نقلیِ ورودی</em> به d<sub>0</sub> جمع‌کننده می‌دهد. قرار دادن نقلیِ ورودی برابر ۱ مقدار «جایگاه یکان» حاصل را یک واحد افزایش می‌دهد، که دقیقاً همان چیزی است که برای بخشِ «یک واحد اضافه» در منفی کردن لازم است. با کنار هم گذاشتن همهٔ این‌ها، مثال چنین می‌شود:</p>
+</div>
+<table class="tableblock frame-all grid-all stripes-all stretch">
+<colgroup>
+<col style="width: 22.2222%;"/>
+<col style="width: 33.3333%;"/>
+<col style="width: 44.4445%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">صورت مسئله</th>
+<th class="tableblock halign-left valign-top">تبدیل به جمع</th>
+<th class="tableblock halign-left valign-top">حل گام‌به‌گام</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre> 
+  0111
+- 0011</pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre>     1 (carry in)
+  0111
++ 1100 (bits flipped)</pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre>                1 (carry in)
+             0111
+           + 1100 (bits flipped)
+
+   Result:   0100
+Carry out:  1</pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>هرچند نتیجهٔ کامل جمع به یک رقم اضافی نقلی می‌دهد، نتیجهٔ قطع‌شده (0b0100) همان نتیجهٔ مورد انتظار (۴) را نمایش می‌دهد. برخلاف مثال جمع پیشین، نقلیِ خروجی از بیت مرتبهٔ بالا برای تفریق لزوماً نشانهٔ مشکل سرریز نیست.</p>
+</div>
+<div class="paragraph">
+<p>انجام تفریق به‌صورت منفی کردن و سپس جمع، وقتی مقداری منفی را تفریق می‌کنیم نیز کار می‌کند. برای مثال، <span dir="ltr">۷ - (-۳)</span> حاصل ۱۰ را می‌دهد:</p>
+</div>
+<table class="tableblock frame-all grid-all stripes-all stretch">
+<colgroup>
+<col style="width: 22.2222%;"/>
+<col style="width: 33.3333%;"/>
+<col style="width: 44.4445%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">صورت مسئله</th>
+<th class="tableblock halign-left valign-top">تبدیل به جمع</th>
+<th class="tableblock halign-left valign-top">حل گام‌به‌گام</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre> 
+  0111
+- 1101</pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre>     1 (carry in)
+  0111
++ 0010 (bits flipped)</pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre>                1 (carry in)
+             0111
+           + 0010 (bits flipped)
+
+   Result:   1010
+Carry out:  0</pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>پیامدهای نقلی دادن به بیرون (یا ندادن) را در <a href="#_integer_overflow">بخش سرریز</a> بیشتر بررسی می‌کنیم.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_multiplication_and_division">۴.۴.۳ ضرب و تقسیم</h4>
+<div class="paragraph">
+<p>این بخش ضرب و تقسیم دودویی را با عددهای صحیح به‌اختصار شرح می‌دهد. به‌طور مشخص، روش‌هایی برای محاسبهٔ دستی نتیجه‌ها نشان می‌دهد و رفتار سخت‌افزار امروزی را بازتاب نمی‌دهد. این توضیح قصد ندارد جامع باشد، چون ادامهٔ فصل عمدتاً بر جمع و تفریق متمرکز است.</p>
+</div>
+<div class="sect4">
+<h5 id="_multiplication">ضرب</h5>
+<div class="paragraph">
+<p>برای ضرب عددهای دودویی، از راهبرد رایج کاغذ و قلم استفاده کنید: یک‌به‌یک رقم‌ها را در نظر بگیرید و نتیجه‌ها را جمع کنید. برای مثال، ضرب <span dir="ltr">0b0101 (۵)</span> در <span dir="ltr">0b0011 (۳)</span> با جمع این دو معادل است:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>حاصل‌ضرب d<sub>0</sub> در <span dir="ltr">0b101 (۵)</span>: <span dir="ltr">0b0101 (۵)</span></p>
+</li>
+<li>
+<p>حاصل‌ضرب d<sub>1</sub> در <span dir="ltr">0b101 (۵)</span> و انتقال نتیجه به اندازهٔ یک رقم به چپ: <span dir="ltr">0b1010 (۱۰)</span>.</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>  0101       0101       0101
+x 0011  =  x    1  +  x   10  =  101 + 1010  =  1111 (15)</pre>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_integer_division">تقسیم (صحیح)</h5>
+<div class="paragraph">
+<p>برخلاف عمل‌های دیگری که همین حالا شرح دادیم، تقسیم این پتانسیل را دارد که نتیجه‌ای غیرصحیح تولید کند. نکتهٔ اصلی که هنگام تقسیم عددهای صحیح باید به یاد داشت این است که در بیشتر زبان‌ها (مثلاً C، Python 2 و Java) بخش کسری نتیجه قطع می‌شود. در غیر این صورت، تقسیم دودویی از همان روش تقسیم بلندی استفاده می‌کند که بیشتر دانش‌آموزان در دبستان یاد می‌گیرند. برای مثال، اینجا می‌بینیم محاسبهٔ <span dir="ltr">۱۱ / ۳</span> چگونه نتیجهٔ صحیح ۳ را می‌دهد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>    ____
+11 |1011
+
+    00__   11 (3) doesn't fit into 1 (1) or 10 (2),
+11 |1011   so the first two digits of the result are 00.
+
+    001_   11 (3) fits into 101 (5) once.
+11 |1011
+
+    101    101 (5) - 11 (3) leaves 10 (2).
+  -  11
+     10
+
+    0011
+11 |1011   11 (3) fits into 101 (5) once again.
+     101</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>در این مرحله، محاسبه نتیجهٔ صحیح مورد انتظار، یعنی <span dir="ltr">0011 (۳)</span> را تولید کرده است و سخت‌افزار هر بخش کسری را قطع می‌کند. اگر می‌خواهید باقی‌ماندهٔ صحیح را تعیین کنید، از عملگر باقی‌مانده (<span dir="ltr">modulus operator</span>، %) استفاده کنید؛ برای مثال، <span dir="ltr">۱۱ % ۳ = ۲</span>.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_integer_overflow">۴.۵ سرریز عدد صحیح</h3>
+<div class="paragraph">
+<p>اگرچه از نظر ریاضی شمار عددهای صحیح بی‌نهایت است، در عمل نوع‌های عددی در حافظهٔ کامپیوتر <a href="#_storage_limitations">تعداد ثابتی بیت اشغال می‌کنند</a>. همان‌طور که در سراسر این فصل اشاره کردیم، استفاده از تعداد ثابتی بیت یعنی ممکن است برنامه‌ها نتوانند مقدارهایی را که می‌خواهند ذخیره کنند نمایش دهند. برای نمونه، در بحث جمع دیدیم که جمع دو مقدار معتبر می‌تواند <a href="#carryout">نتیجه‌ای بدهد که قابل نمایش نیست</a>. محاسبه‌ای که فضای کافی برای نمایش نتیجه‌اش ندارد دچار <strong>سرریز</strong> شده است.</p>
+</div>
+<div class="sect3">
+<h4 id="_odometer_analogy">۴.۵.۱ تشبیه کیلومترشمار</h4>
+<div class="paragraph">
+<p>برای شناخت سرریز، مثالی از دنیای بیرون از محاسبات را در نظر بگیرید: کیلومترشمار (<span dir="ltr">odometer</span>) خودرو. کیلومترشمار تعداد مایل‌هایی را که خودرو پیموده می‌شمارد و، چه دیجیتال باشد چه عقربه‌ای، فقط تعداد معینی رقم (در مبنای ۱۰) نمایش می‌دهد. اگر خودرو بیش از مقداری که کیلومترشمار می‌تواند نشان دهد راه برود، کیلومترشمار «دور می‌زند» و به صفر برمی‌گردد، چون مقدار واقعی قابل بیان نیست. برای نمونه، بیشینهٔ مقداری که یک کیلومترشمار استاندارد شش‌رقمی نشان می‌دهد ۹۹۹۹۹۹ است. با پیمودن فقط یک مایل دیگر <em>باید</em> ۱۰۰۰۰۰۰ نمایش داده شود، اما درست مثل <a href="#carryout">مثال جمع با سرریز</a>، رقم ۱ از شش رقم موجود بیرون می‌زند و فقط ۰۰۰۰۰۰ باقی می‌ماند.</p>
+</div>
+<div class="paragraph">
+<p>برای سادگی، تحلیل را روی کیلومترشماری ادامه می‌دهیم که فقط یک رقم دهدهی دارد. یعنی این کیلومترشمار بازهٔ <span dir="ltr">[۰, ۹]</span> را نمایش می‌دهد و پس از هر ۱۰ مایل دوباره به صفر برمی‌گردد. اگر بخواهیم بازهٔ نمایش آن را تصویری نشان دهیم، شبیه <a href="#FigBaseTenWheel">شکل ۳۵</a> می‌شود.</p>
+</div>
+<div class="imageblock text-center" id="FigBaseTenWheel">
+<div class="content">
+<img alt="دایره‌ای که مقدارهای ۰ تا ۹ دور آن چیده شده‌اند." src="images/BaseTenWheel.png" width="330"/>
+</div>
+<div class="title">شکل ۳۵. نمایش تصویری مقدارهای ممکن در یک کیلومترشمار تک‌رقمی</div>
+</div>
+<div class="paragraph">
+<p>چون کیلومترشمار تک‌رقمی با رسیدن به ۱۰ دور می‌زند، کشیدن شکلی دایره‌ای ناپیوستگی (<span dir="ltr">discontinuity</span>) را در بالای دایره (و <em>فقط</em> در بالای آن) برجسته می‌کند. به بیان دقیق‌تر، اگر به هر مقداری <em>غیر از نه</em> یک واحد اضافه کنیم، نتیجه همان مقدار مورد انتظار است. اما افزودن یک واحد به نه به مقداری می‌پرد که طبیعتاً پس از آن نمی‌آید (صفر). در حالت کلی‌تر، هر محاسبه‌ای که از ناپیوستگی میان نه و صفر عبور کند، دچار سرریز می‌شود. برای مثال جمع <span dir="ltr">۸ + ۴</span> را مانند <a href="#FigBaseTenWheelAdding">شکل ۳۶</a> در نظر بگیرید.</p>
+</div>
+<div class="imageblock text-center" id="FigBaseTenWheelAdding">
+<div class="content">
+<img alt="دایره‌ای که مقدارهای ۰ تا ۹ دور آن چیده شده‌اند. فاصلهٔ میان ۰ و ۹ به‌عنوان جایی که سرریز می‌تواند رخ دهد علامت‌گذاری شده است. پیکان‌ها نشان می‌دهند که افزودن ۴ به ۸ باعث می‌شود محاسبه از جای علامت‌گذاری‌شدهٔ سرریز بپرد." src="images/BaseTenWheelAdding.png" width="360"/>
+</div>
+<div class="title">شکل ۳۶. نتیجهٔ جمع <span dir="ltr">۸ + ۴</span> با فقط یک رقم دهدهی. عبور از ناپیوستگی میان ۰ و ۹ نشان می‌دهد که سرریز رخ داده است.</div>
+</div>
+<div class="paragraph">
+<p>در اینجا حاصل‌جمع به‌جای ۱۲ مورد انتظار، ۲ می‌شود. توجه کنید که بسیاری مقدارهای دیگر که با ۸ جمع شوند (مثلاً <span dir="ltr">۸ + ۱۴</span>) نیز به دو می‌رسند و تنها تفاوت این است که محاسبه چند دور اضافه دور دایره می‌چرخد. در نتیجه فرقی نمی‌کند خودرو ۲، ۱۲ یا ۱۵۲ مایل راه رفته باشد — در پایان، کیلومترشمار در هر حال عدد ۲ را نشان می‌دهد.</p>
+</div>
+<div class="paragraph">
+<p>هر وسیله‌ای که مانند کیلومترشمار رفتار کند، <strong>حساب پیمانه‌ای</strong> (<span dir="ltr">modular arithmetic</span>) انجام می‌دهد. در اینجا همهٔ محاسبه‌ها نسبت به پیمانهٔ (<span dir="ltr">modulus</span>) ۱۰ پیمانه‌ای‌اند، چون یک رقم دهدهی فقط ۱۰ مقدار را نشان می‌دهد. بنابراین برای هر تعداد مایل پیموده‌شده می‌توانیم مقداری را که کیلومترشمار نشان می‌دهد با تقسیم مسافت بر ۱۰ و برداشتن باقی‌مانده به‌عنوان نتیجه به دست آوریم. اگر کیلومترشمار به‌جای یک رقم، دو رقم دهدهی داشت، پیمانه به ۱۰۰ تغییر می‌کرد، چون می‌توانست بازهٔ بزرگ‌تری یعنی <span dir="ltr">[۰, ۹۹]</span> را نمایش دهد. به همین ترتیب، ساعت‌ها حساب پیمانه‌ای را با پیمانهٔ ساعتیِ ۱۲ انجام می‌دهند.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_binary_integer_overflow">۴.۵.۲ سرریز عدد صحیح دودویی</h4>
+<div class="paragraph">
+<p>اکنون که شکل آشنایی از سرریز را دیدیم، به کدگذاری‌های دودویی عدد می‌پردازیم. به یاد بیاورید که <em>N</em> بیت حافظه، <span dir="ltr">2<sup>N</sup></span> دنبالهٔ بیتی متمایز را نمایش می‌دهد و این دنباله‌ها را می‌توان به شیوه‌های مختلف (<em>بدون علامت</em> یا <em>علامت‌دار</em>) تفسیر کرد. برخی عمل‌ها که با یک تفسیر نتیجهٔ درست می‌دهند، با تفسیر دیگر ممکن است سرریز کنند؛ بنابراین سخت‌افزار باید سرریز را برای هر تفسیر به‌گونه‌ای جداگانه تشخیص دهد.</p>
+</div>
+<div class="paragraph">
+<p>برای مثال، فرض کنید ماشینی با دنباله‌های چهاربیتی می‌خواهد <span dir="ltr">0b0010 (۲) - 0b0101 (۵)</span> را حساب کند. اجرای این عمل با <a href="#_subtraction">روش تفریق</a> نتیجهٔ دودویی 0b1101 را می‌دهد. اگر این نتیجه را به‌صورت <em>علامت‌دار</em> تفسیر کنیم، <span dir="ltr">-۳ (-۸ + ۴ + ۱)</span> به دست می‌آید که همان نتیجهٔ مورد انتظار برای <span dir="ltr">۲ - ۵</span> و بدون سرریز است. اما اگر آن را <em>بدون علامت</em> تفسیر کنیم، ۱۳ (<span dir="ltr">۸ + ۴ + ۱</span>) می‌شود که نادرست است و آشکارا نشان‌دهندهٔ سرریز است. با دقت بیشتر در این مثال، منطقی هم به نظر می‌رسد — نتیجه باید منفی باشد و تفسیر علامت‌دار امکان نمایش منفی‌ها را دارد، در حالی که تفسیر بدون علامت ندارد.</p>
+</div>
+<div class="sect4">
+<h5 id="_unsigned_overflow">سرریز بدون علامت</h5>
+<div class="paragraph">
+<p>عددهای <em>بدون علامت</em> مانند مثال‌های کیلومترشمار دهدهی رفتار می‌کنند، چون هر دو فقط مقدارهای نامنفی را نمایش می‌دهند. <em>N</em> بیت مقدارهای بدون علامت را در بازهٔ <span dir="ltr">[0, 2<sup>N</sup> - 1]</span> نمایش می‌دهد و در نتیجه همهٔ محاسبه‌ها نسبت به <span dir="ltr">2<sup>N</sup></span> پیمانه‌ای هستند. <a href="#FigUnsignedWheel">شکل ۳۷</a> چینش تفسیرهای بدون علامت دنباله‌های چهاربیتی را در یک فضای پیمانه‌ای نشان می‌دهد.</p>
+</div>
+<div class="imageblock text-center" id="FigUnsignedWheel">
+<div class="content">
+<img alt="عددهای ۰ تا ۱۵ در یک دایره چیده شده‌اند. فاصلهٔ میان ۱۵ و ۰ (در بالای دایره) به‌عنوان جایی که سرریز می‌تواند رخ دهد علامت‌گذاری شده است." src="images/UnsignedWheel.png" width="680"/>
+</div>
+<div class="title">شکل ۳۷. چینش مقدارهای بدون علامتِ چهاربیتی در یک فضای پیمانه‌ای. همهٔ محاسبه‌ها نسبت به <span dir="ltr">2<sup>4</sup> (۱۶)</span> پیمانه‌ای‌اند.</div>
+</div>
+<div class="paragraph">
+<p>از آنجا که تفسیرهای بدون علامت نمی‌توانند مقدار منفی نگه دارند، ناپیوستگی باز هم میان بیشینه مقدار و صفر قرار می‌گیرد. بنابراین سرریز بدون علامت از هر عملی پدید می‌آید که از مرز میان <span dir="ltr">2<sup>N</sup>-1</span> و ۰ عبور کند. ساده‌تر بگوییم، اگر انجام جمع (که باید نتیجه را <em>بزرگ‌تر</em> کند) نتیجه‌ای کوچک‌تر بدهد، جمع سرریز بدون علامت ایجاد کرده است. به همین ترتیب، اگر انجام تفریق (که باید نتیجه را <em>کوچک‌تر</em> کند) نتیجه‌ای بزرگ‌تر بدهد، تفریق سرریز بدون علامت ایجاد کرده است.</p>
+</div>
+<div class="paragraph">
+<p>برای تشخیص میان‌بُرِ سرریز بدون علامت در جمع و تفریق، <a href="#carryout">نقلی خروجی</a> و <a href="#_subtraction">نقلی ورودی</a> این عمل‌ها را به یاد بیاورید. <em>نقلی خروجی</em> نقلیِ حاصل از پرارزش‌ترین بیت در نتیجهٔ محاسبه است. <em>نقلی ورودی</em> در صورت تنظیم‌شدن، با انتقال یک واحد به کم‌ارزش‌ترین بیت (<span dir="ltr">least significant bit</span>) عمل حسابی، مقدار نتیجه را یک واحد افزایش می‌دهد. <em>نقلی ورودی</em> فقط در تفریق و به‌عنوان بخشی از روش منفی کردن برابر ۱ می‌شود.</p>
+</div>
+<div class="paragraph">
+<p><strong>میان‌بر برای حساب بدون علامت</strong> این است: نقلی خروجی باید با نقلی ورودی برابر باشد، وگرنه عمل سرریز می‌کند. شهودی که پشت این میان‌بر هست چنین است:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>در جمع (نقلی ورودی = ۰)، نتیجه باید از عملوند اول بزرگ‌تر (یا با آن مساوی) باشد. اما اگر حاصل‌جمع به یک بیت حافظهٔ اضافی نیاز داشته باشد (نقلی خروجی = ۱)، حذف آن بیت اضافی از حاصل‌جمع نتیجه‌ای کوچک‌تر می‌دهد (سرریز). برای نمونه، در فضای عددی بدون علامت چهاربیتی، جمع <span dir="ltr">0b1100 (۱۲) + 0b1101 (۱۳)</span> برای ذخیرهٔ نتیجهٔ <span dir="ltr">0b<strong>1</strong>1001 (۲۵)</span> به <em>پنج</em> بیت نیاز دارد. با قطع شدن به چهار بیت، نتیجه 0b1001 (۹) می‌شود که از عملوندها کوچک‌تر است (در نتیجه، سرریز).</p>
+</li>
+<li>
+<p>در تفریق (نقلی ورودی = ۱)، نتیجه باید از عملوند اول کوچک‌تر (یا با آن مساوی) باشد. چون تفریق ترکیبی از جمع و منفی کردن اجرا می‌شود، زیرمسئلهٔ جمع باید نتیجه‌ای کوچک‌تر بدهد. تنها راهی که جمع می‌تواند به مقداری کوچک‌تر برسد، قطع کردن حاصل‌جمع است (نقلی خروجی = ۱). اگر قطع کردن لازم نباشد (نقلی خروجی = ۰)، تفریق نتیجه‌ای بزرگ‌تر می‌دهد (سرریز).</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>دو مثال از تفریق چهاربیتی را بررسی می‌کنیم: یکی که سرریز می‌کند و یکی که نمی‌کند. نخست <span dir="ltr">0b0111 (۷) - 0b1001 (۹)</span> را در نظر بگیرید. روش تفریق این محاسبه را به این شکل در نظر می‌گیرد:</p>
+</div>
+<table class="tableblock frame-all grid-all stripes-all stretch">
+<colgroup>
+<col style="width: 22.2222%;"/>
+<col style="width: 33.3333%;"/>
+<col style="width: 44.4445%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">صورت مسئله</th>
+<th class="tableblock halign-left valign-top">تبدیل به جمع</th>
+<th class="tableblock halign-left valign-top">مثال حل‌شده</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre> 
+  0111
+- 1001</pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre>     1 (carry in)
+  0111
++ 0110 (bits flipped)</pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre>                1 (carry in)
+             0111
+           + 0110 (bits flipped)
+
+   Result:   1110
+Carry out:  0</pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>در این محاسبه از <span dir="ltr">d<sub>3</sub></span> نقلی <em>خارج نشد</em>، پس قطعی رخ نمی‌دهد و نقلی ورودی (۱) با نقلی خروجی (۰) برابر نیست. نتیجه، 0b1110 (۱۴)، از هر دو عملوند بزرگ‌تر است و بنابراین آشکارا برای <span dir="ltr">۷ - ۹</span> نادرست است (سرریز).</p>
+</div>
+<div class="paragraph">
+<p>سپس <span dir="ltr">0b0111 (۷) - 0b0101 (۵)</span> را در نظر بگیرید. روش تفریق این محاسبه را به این شکل در نظر می‌گیرد:</p>
+</div>
+<table class="tableblock frame-all grid-all stripes-all stretch">
+<colgroup>
+<col style="width: 22.2222%;"/>
+<col style="width: 33.3333%;"/>
+<col style="width: 44.4445%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">صورت مسئله</th>
+<th class="tableblock halign-left valign-top">تبدیل به جمع</th>
+<th class="tableblock halign-left valign-top">مثال حل‌شده</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre> 
+  0111
+- 0101</pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre>     1 (carry in)
+  0111
++ 1010 (bits flipped)</pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre>                1 (carry in)
+             0111
+           + 1010 (bits flipped)
+
+   Result:   0010
+Carry out:  1</pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>این محاسبه یک بیت به <span dir="ltr">d<sub>4</sub></span> نقلی می‌دهد و باعث می‌شود نقلی ورودی (۱) با نقلی خروجی (۱) برابر باشد. نتیجهٔ قطع‌شده، 0b0010 (۲)، نتیجهٔ مورد انتظار عمل تفریق را درست نشان می‌دهد (بدون سرریز).</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_signed_overflow">سرریز علامت‌دار</h5>
+<div class="paragraph">
+<p>همان شهود پشت سرریز در تفسیرهای دودویی <em>علامت‌دار</em> هم صادق است: در فضای عددیِ پیمانه‌ای یک ناپیوستگی وجود دارد. اما چون تفسیر علامت‌دار امکان نمایش مقدارهای منفی را می‌دهد، ناپیوستگی در اطراف ۰ رخ نمی‌دهد. به یاد بیاورید که <a href="#_twos_complement">مکمل دو</a> به‌صورتی هموار از <span dir="ltr">۱- (0b1111…​111)</span> به <span dir="ltr">۰ (0b0000…​000)</span> «دور می‌زند». بنابراین ناپیوستگی در <em>انتهای دیگر</em> فضای عددی است، جایی که بزرگ‌ترین مقدار مثبت و کوچک‌ترین مقدار منفی به هم می‌رسند.</p>
+</div>
+<div class="paragraph">
+<p><a href="#FigSignedWheel">شکل ۳۸</a> چینش تفسیرهای علامت‌دار دنباله‌های چهاربیتی را در یک فضای پیمانه‌ای نشان می‌دهد. توجه کنید که نیمی از مقدارها منفی و نیم دیگر نامنفی‌اند و ناپیوستگی در مرز بیشینه و کمینه میان آن‌ها قرار دارد.</p>
+</div>
+<div class="imageblock text-center" id="FigSignedWheel">
+<div class="content">
+<img alt="عددهای ۰ تا ۷ در نیمهٔ راست دایره و عددهای ۱- تا ۸- در نیمهٔ چپ آن چیده شده‌اند. فاصلهٔ میان ۷ و ۸- (در پایین دایره) به‌عنوان جایی که سرریز می‌تواند رخ دهد علامت‌گذاری شده است." src="images/SignedWheel.png" width="680"/>
+</div>
+<div class="title">شکل ۳۸. چینش مقدارهای علامت‌دارِ چهاربیتی در یک فضای پیمانه‌ای. چون تفسیر علامت‌دار مقدارهای منفی را مجاز می‌کند، ناپیوستگی دیگر در صفر قرار ندارد.</div>
+</div>
+<div class="paragraph">
+<p>هنگام انجام محاسبهٔ علامت‌دار، تولید نتیجه‌ای که به صفر نزدیک‌تر شود همیشه ایمن است. یعنی هر عملی که قدر مطلق نتیجه را کاهش دهد نمی‌تواند سرریز کند، چون ناپیوستگی سرریز در جایی است که اندازهٔ مقدارهای قابل نمایش بیشترین است.</p>
+</div>
+<div class="paragraph">
+<p>در نتیجه، سیستم‌ها سرریز را در جمع و تفریق علامت‌دار با مقایسهٔ پرارزش‌ترین بیت عملوندها و پرارزش‌ترین بیت نتیجه تشخیص می‌دهند. برای تفریق، ابتدا محاسبه را به‌صورت جمع بازنویسی کنید (مثلاً <span dir="ltr">۵ - ۲</span> را به‌صورت <span dir="ltr">۵ + (-۲)</span> بنویسید).</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>اگر عملوندهای جمع بیت پرارزش <em>متفاوتی</em> داشته باشند (یعنی یکی منفی و دیگری مثبت باشد)، سرریز علامت‌دار ممکن نیست، چون قدر مطلق نتیجه باید از هر دو عملوند کوچک‌تر (یا با آن‌ها مساوی) باشد. نتیجه <em>به سمت</em> صفر حرکت می‌کند.</p>
+</li>
+<li>
+<p>اگر عملوندهای جمع بیت پرارزش <em>یکسانی</em> داشته باشند (یعنی هر دو مثبت یا هر دو منفی باشند)، نتیجهٔ درست هم باید همان بیت پرارزش را داشته باشد. پس هنگام جمع دو عملوند هم‌علامت، اگر علامت نتیجه با علامت عملوندها فرق کند، سرریز علامت‌دار رخ داده است.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>مثال‌های دودویی علامت‌دار چهاربیتی زیر را در نظر بگیرید:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><span dir="ltr">۵ - ۴</span> با <span dir="ltr">۵ + (-۴)</span> معادل است. عملوند اول (۵) مثبت و دومی (۴-) منفی است، پس نتیجه باید به سمت صفر حرکت کند، جایی که <em>سرریز</em> ممکن نیست.</p>
+</li>
+<li>
+<p><span dir="ltr">۴ + ۲</span> (هر دو مثبت) برابر ۶ (آن هم مثبت) می‌شود، پس <em>سرریزی</em> رخ نمی‌دهد.</p>
+</li>
+<li>
+<p><span dir="ltr">۵- - ۱</span> با <span dir="ltr">(-۵) + (-۱)</span> (هر دو منفی) معادل است و ۶- (آن هم منفی) می‌دهد، پس <em>سرریزی</em> رخ نمی‌دهد.</p>
+</li>
+<li>
+<p><span dir="ltr">۴ + ۵</span> (هر دو مثبت) برابر ۷- (منفی) می‌شود. چون عملوندها هم‌علامت‌اند و علامت‌شان با علامت نتیجه نمی‌خواند، این عمل <em>سرریز می‌کند</em>.</p>
+</li>
+<li>
+<p><span dir="ltr">۳- - ۸</span> با <span dir="ltr">(-۳) + (-۸)</span> (هر دو منفی) معادل است و ۵ (مثبت) می‌دهد. چون عملوندها هم‌علامت‌اند و علامت‌شان با علامت نتیجه نمی‌خواند، این عمل <em>سرریز می‌کند</em>.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_overflow_summary">۴.۵.۳ خلاصهٔ سرریز</h4>
+<div class="paragraph">
+<p>به‌طور کلی، سرریز عدد صحیح زمانی رخ می‌دهد که یک عمل حسابی میان کمینه و بیشینهٔ مقدارهایی که نتیجه می‌تواند نمایش دهد جابه‌جا شود. اگر هر زمان دربارهٔ قاعده‌های سرریز علامت‌دار و بدون علامت تردید داشتید، به کمینه و بیشینهٔ یک دنبالهٔ <em>N</em>بیتی فکر کنید:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>کمینهٔ مقدار <em>بدون علامت</em> برابر ۰ است (چون کدگذاری‌های بدون علامت نمی‌توانند عدد منفی نمایش دهند) و بیشینهٔ مقدار بدون علامت <span dir="ltr">2<sup>N</sup>-1</span> است (چون یک دنبالهٔ بیتی برای صفر کنار گذاشته شده است). بنابراین ناپیوستگی میان <span dir="ltr">2<sup>N</sup>-1</span> و ۰ است.</p>
+</li>
+<li>
+<p>کمینهٔ مقدار <em>علامت‌دار</em> برابر <span dir="ltr">-2<sup>N-1</sup></span> است (چون نیمی از دنباله‌ها برای مقدارهای منفی کنار گذاشته شده‌اند) و بیشینهٔ آن <span dir="ltr">2<sup>N-1</sup>-1</span> است (چون در نیمهٔ دیگر یک مقدار برای صفر کنار گذاشته شده است). بنابراین ناپیوستگی میان <span dir="ltr">2<sup>N-1</sup>-1</span> و <span dir="ltr">-2<sup>N-1</sup></span> است.</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_overflow_consequences">۴.۵.۴ پیامدهای سرریز</h4>
+<div class="paragraph">
+<p>شاید سرریز عدد صحیح را زیاد با آن روبه‌رو نشوید، اما سرریزها توان آن را دارند که برنامه‌ها را به شیوه‌هایی چشمگیر (و حتی ویرانگر) از کار بیندازند.</p>
+</div>
+<div class="paragraph">
+<p>برای مثال، در سال ۲۰۱۴ ویدیوی پرطرفدار <a href="https://en.wikipedia.org/wiki/Gangnam_Style">Gangnam Style</a> از سای (<span dir="ltr">PSY</span>) نزدیک بود شمارندهٔ ۳۲بیتی‌ای را که یوتیوب برای شمردن بازدیدهای ویدیوها به کار می‌برد دچار سرریز کند. در نتیجه یوتیوب به شمارندهٔ ۶۴بیتی روی آورد.</p>
+</div>
+<div class="paragraph">
+<p>نمونهٔ نسبتاً بی‌ضرر دیگری در بازی ویدیویی <em>Pac-Man</em> سال ۱۹۸۰ دیده می‌شود. سازندگان بازی برای ثبت پیشرفت بازیکن در مرحله‌های بازی از یک مقدار هشت‌بیتی بدون علامت استفاده کرده بودند. در نتیجه، اگر بازیکنی ماهر از مرحلهٔ ۲۵۵ (بیشینهٔ یک عدد صحیح هشت‌بیتی بدون علامت) فراتر برود، نیمی از صفحهٔ بازی به‌شدت به‌هم می‌ریزد، چنان‌که در <a href="#FigPacMan">شکل ۳۹</a> دیده می‌شود.</p>
+</div>
+<div class="imageblock text-center" id="FigPacMan">
+<div class="content">
+<img alt="نیمهٔ راست صفحهٔ بازی کاملاً با نقش‌های بی‌معنی پر شده است." src="images/Pacman.png" width="240"/>
+</div>
+<div class="title">شکل ۳۹. صفحهٔ بازی <em>Pac-Man</em> با رسیدن به مرحلهٔ ۲۵۶ «به‌هم می‌ریزد»</div>
+</div>
+<div class="paragraph">
+<p>نمونهٔ بسیار غم‌انگیزتری از سرریز در تاریخچهٔ دستگاه پرتودرمانی <a href="https://en.wikipedia.org/wiki/Therac-25">Therac-25</a> در میانهٔ دههٔ ۱۹۸۰ دیده می‌شود. این دستگاه چند مشکل طراحی داشت، از جمله اینکه یک متغیر پرچمِ (<span dir="ltr">flag</span>) درستی را به‌جای آنکه روی مقداری ثابت تنظیم کند، یک واحد افزایش می‌داد. پس از چند بار استفاده، پرچم سرریز می‌کرد و به‌اشتباه به صفر (نادرست) دور می‌زد و سازوکارهای ایمنی را دور می‌زد. Therac-25 سرانجام به شش بیمار آسیب جدی رساند (و در برخی موارد باعث مرگ آن‌ها شد).</p>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_bitwise_operators">۴.۶ عملگرهای بیتی</h3>
+<div class="paragraph">
+<p>افزون بر عمل‌های حسابی استاندارد که پیش‌تر شرح دادیم، CPUها از عمل‌هایی هم پشتیبانی می‌کنند که بیرون از دنیای دودویی کمتر دیده می‌شوند. این <strong>عملگرهای بیتی</strong> (<span dir="ltr">bitwise operators</span>) رفتار <a href="#_basic_logic_gates">گیت‌های منطقی</a> (<span dir="ltr">logic gates</span>) را مستقیماً روی دنباله‌های بیتی اعمال می‌کنند و به همین دلیل پیاده‌سازی کارآمد آن‌ها در سخت‌افزار ساده است. جمع و تفریق را برنامه‌نویسان معمولاً برای کار با تفسیر عددی یک متغیر به کار می‌برند، اما عملگرهای بیتی را معمولاً برای تغییر بیت‌های مشخصی از یک متغیر استفاده می‌کنند. برای مثال، برنامه ممکن است جایگاه بیتیِ معینی در یک متغیر را برای نگهداری معنای درست/نادرست کدگذاری کند و عمل‌های بیتی به برنامه اجازه می‌دهند بیت‌های تک‌تک آن متغیر را دستکاری کند تا همان بیت خاص تغییر کند.</p>
+</div>
+<div class="sect3">
+<h4 id="_bitwise_and">۴.۶.۱ AND بیتی</h4>
+<div class="paragraph">
+<p>عملگر AND بیتی (<code>&amp;</code>) دو دنبالهٔ بیتی ورودی را ارزیابی می‌کند. به ازای هر رقم از ورودی‌ها، اگر <em>هر دو</em> ورودی در آن جایگاه ۱ باشند، در جایگاه متناظر خروجی ۱ می‌گذارد. در غیر این صورت برای آن رقم ۰ خروجی می‌دهد. <a href="#TabANDTruth">جدول ۱۹</a> جدول درستی (<span dir="ltr">truth table</span>) AND بیتیِ دو مقدار <em>A</em> و <em>B</em> را نشان می‌دهد.</p>
+</div>
+<table class="tableblock frame-all grid-all" id="TabANDTruth" style="width: 50%;">
+<caption class="title">جدول ۱۹. نتیجهٔ AND بیتیِ دو مقدار (<em>A</em> AND <em>B</em>)</caption>
+<colgroup>
+<col style="width: 25%;"/>
+<col style="width: 25%;"/>
+<col style="width: 50%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top">A</th>
+<th class="tableblock halign-center valign-top">B</th>
+<th class="tableblock halign-center valign-top">A &amp; B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>برای مثال، برای AND بیتی 0b011010 با 0b110110، ابتدا دو دنباله را زیر هم بچینید. با بررسی عمودیِ هر رقم، اگر <em>هر دو</em> رقم ۱ بودند، نتیجهٔ آن ستون را ۱ بگذارید. در غیر این صورت نتیجهٔ ستون را ۰ بگذارید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>        011010
+    AND 110110  Only digits 1 and 4 are 1's in BOTH inputs, so
+Result: 010010  those are the only digits set to 1 in the output.</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>برای انجام AND بیتی در C، عملگر AND بیتیِ C (<code>&amp;</code>) را میان دو متغیر عملوند قرار دهید. در اینجا همان مثال را دوباره، این بار در C، می‌بینید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">26</span><span class="tok-p">;</span>
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">y</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">54</span><span class="tok-p">;</span>
+
+<span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"Result: %d</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">&amp;</span><span class="tok-w"> </span><span class="tok-n">y</span><span class="tok-p">);</span><span class="tok-w">  </span><span class="tok-c1">// Prints 18</span></code></pre>
+</div>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-warning" title="هشدار"></i>
+</td>
+<td class="content">
+<div class="title">عمل‌های بیتی در برابر عمل‌های منطقیِ درستی</div>
+<div class="paragraph">
+<p>مراقب باشید عملگرهای بیتی را با <a href="#_boolean_values_in_c">عملگرهای منطقیِ درستی</a> (<span dir="ltr">logical operators</span>) اشتباه نگیرید. با اینکه نام‌هایشان شبیه است (AND، OR، NOT و غیره)، این دو <em>یکی نیستند</em>:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>عملگرهای بیتی هر بیت از ورودی‌هایشان را مستقل از بقیه در نظر می‌گیرند و دنبالهٔ بیتی خروجی را به‌صورت تابعی از بیت‌های مشخصِ تنظیم‌شدهٔ ورودی تولید می‌کنند.</p>
+</li>
+<li>
+<p>عملگرهای منطقی فقط تفسیر <em>درستی</em> عملوندهایشان را در نظر می‌گیرند. از دید C، مقدار صفر <em>نادرست</em> است و همهٔ مقدارهای دیگر <em>درست</em> به شمار می‌آیند. عملگرهای منطقی را اغلب هنگام ارزیابی شرط‌ها (مثلاً در جمله‌های <code>if</code>) به کار می‌برند.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>توجه کنید که C معمولاً برای تمایز میان این دو از عملگرهای شبیه (اما اندکی متفاوت) استفاده می‌کند. برای مثال، AND بیتی و OR بیتی را با یک <code>&amp;</code> و <code>|</code> نشان می‌دهید. AND منطقی و OR منطقی با دوتایی <code>&amp;&amp;</code> و <code>||</code> متناظرند. سرانجام، NOT بیتی از <code>~</code> استفاده می‌کند، در حالی که NOT منطقی با <code>!</code> بیان می‌شود.</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_bitwise_or">۴.۶.۲ OR بیتی</h4>
+<div class="paragraph">
+<p>عملگر OR بیتی (<code>|</code>) مانند عملگر AND بیتی رفتار می‌کند، با این تفاوت که اگر <em>یکی از ورودی‌ها یا هر دو</em> در جایگاه متناظر ۱ باشند، برای آن رقم ۱ خروجی می‌دهد. در غیر این صورت برای آن رقم ۰ خروجی می‌دهد. <a href="#TabORTruth">جدول ۲۰</a> جدول درستی OR بیتیِ دو مقدار <em>A</em> و <em>B</em> را نشان می‌دهد.</p>
+</div>
+<table class="tableblock frame-all grid-all" id="TabORTruth" style="width: 50%;">
+<caption class="title">جدول ۲۰. نتیجهٔ OR بیتیِ دو مقدار (<em>A</em> OR <em>B</em>)</caption>
+<colgroup>
+<col style="width: 25%;"/>
+<col style="width: 25%;"/>
+<col style="width: 50%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top">A</th>
+<th class="tableblock halign-center valign-top">B</th>
+<th class="tableblock halign-center valign-top">A | B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>برای مثال، برای OR بیتی 0b011010 با 0b110110، ابتدا دو دنباله را زیر هم بچینید. با بررسی عمودیِ هر رقم، اگر <em>یکی از</em> دو رقم ۱ بود، نتیجهٔ آن ستون را ۱ بگذارید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>        011010
+     OR 110110     Only digit 0 contains a 0 in both inputs, so it's
+Result: 111110     the only digit not set to 1 in the result.</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>برای انجام OR بیتی در C، عملگر OR بیتیِ C (<code>|</code>) را میان دو عملوند قرار دهید. در اینجا همان مثال را دوباره، این بار در C، می‌بینید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">26</span><span class="tok-p">;</span>
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">y</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">54</span><span class="tok-p">;</span>
+
+<span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"Result: %d</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">|</span><span class="tok-w"> </span><span class="tok-n">y</span><span class="tok-p">);</span><span class="tok-w">  </span><span class="tok-c1">// Prints 62</span></code></pre>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_bitwise_xor_exclusive_or">۴.۶.۳ XOR بیتی (OR انحصاری)</h4>
+<div class="paragraph">
+<p>عملگر XOR بیتی (<code>^</code>) مانند عملگر OR بیتی رفتار می‌کند، با این تفاوت که فقط اگر <em>دقیقاً یکی</em> از ورودی‌ها (نه هر دو) در جایگاه متناظر ۱ باشد، برای آن رقم ۱ خروجی می‌دهد. در غیر این صورت برای آن رقم ۰ خروجی می‌دهد. <a href="#TabXORTruth">جدول ۲۱</a> جدول درستی XOR بیتیِ دو مقدار <em>A</em> و <em>B</em> را نشان می‌دهد.</p>
+</div>
+<table class="tableblock frame-all grid-all" id="TabXORTruth" style="width: 50%;">
+<caption class="title">جدول ۲۱. نتیجهٔ XOR بیتیِ دو مقدار (<em>A</em> XOR <em>B</em>)</caption>
+<colgroup>
+<col style="width: 25%;"/>
+<col style="width: 25%;"/>
+<col style="width: 50%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top">A</th>
+<th class="tableblock halign-center valign-top">B</th>
+<th class="tableblock halign-center valign-top">A ^ B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>برای مثال، برای XOR بیتی 0b011010 با 0b110110، ابتدا دو دنباله را زیر هم بچینید. با بررسی عمودیِ هر رقم، اگر <em>فقط یکی</em> از دو رقم ۱ بود، نتیجهٔ آن ستون را ۱ بگذارید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>        011010
+    XOR 110110     Digits 2, 3, and 6 contain a 1 in exactly one of
+Result: 101100     the two inputs.</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>برای انجام XOR بیتی در C، عملگر XOR بیتیِ C (<code>^</code>) را میان دو عملوند قرار دهید. در اینجا همان مثال را دوباره، این بار در C، می‌بینید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">26</span><span class="tok-p">;</span>
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">y</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">54</span><span class="tok-p">;</span>
+
+<span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"Result: %d</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">^</span><span class="tok-w"> </span><span class="tok-n">y</span><span class="tok-p">);</span><span class="tok-w">  </span><span class="tok-c1">// Prints 44</span></code></pre>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_bitwise_not">۴.۶.۴ NOT بیتی</h4>
+<div class="paragraph">
+<p>عملگر NOT بیتی (<code>~</code>) فقط روی یک عملوند کار می‌کند. این عملگر هر بیت از دنباله را به‌سادگی وارونه می‌کند، یعنی صفر را به یک و یک را به صفر تبدیل می‌کند. <a href="#TabNOTTruth">جدول ۲۲</a> جدول درستی عملگر NOT بیتی را نشان می‌دهد.</p>
+</div>
+<table class="tableblock frame-all grid-all" id="TabNOTTruth" style="width: 45%;">
+<caption class="title">جدول ۲۲. نتیجهٔ NOT بیتیِ یک مقدار (<em>A</em>)</caption>
+<colgroup>
+<col style="width: 50%;"/>
+<col style="width: 50%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-center valign-top">A</th>
+<th class="tableblock halign-center valign-top">~ A</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-center valign-top"><p class="tableblock">1</p></td>
+<td class="tableblock halign-center valign-top"><p class="tableblock">0</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>برای مثال، برای NOT بیتی 0b011010، مقدار هر بیت را وارونه کنید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>    NOT 011010
+Result: 100101</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>برای انجام NOT بیتی در C، نویسهٔ تیلدا (<code>~</code>) را جلوی یک عملوند قرار دهید. در اینجا همان مثال را دوباره، این بار در C، می‌بینید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">26</span><span class="tok-p">;</span>
+
+<span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"Result: %d</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-o">~</span><span class="tok-n">x</span><span class="tok-p">);</span><span class="tok-w"> </span><span class="tok-c1">// Prints -27</span></code></pre>
+</div>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-warning" title="هشدار"></i>
+</td>
+<td class="content">
+<div class="title">NOT بیتی در برابر منفی کردن</div>
+<div class="paragraph">
+<p>توجه کنید که همهٔ سیستم‌های امروزی عددهای صحیح را با مکمل دو نمایش می‌دهند، پس NOT بیتی دقیقاً با منفی کردن یکی نیست. NOT بیتی <em>فقط</em> بیت‌ها را وارونه می‌کند و یک واحد هم به آن <em>اضافه نمی‌کند</em>.</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_bit_shifting">۴.۶.۵ انتقال بیت‌ها</h4>
+<div class="paragraph">
+<p>یکی دیگر از عمل‌های بیتیِ مهم، انتقال جایگاه بیت‌های یک عملوند به چپ (<code>&lt;&lt;</code>) یا به راست (<code>&gt;&gt;</code>) است. هر دو عملگر انتقال به چپ و راست دو عملوند می‌گیرند: دنبالهٔ بیتی که باید منتقل شود و تعداد جایگاه‌هایی که باید جابه‌جا شود.</p>
+</div>
+<div class="sect4">
+<h5 id="_shifting_left">انتقال به چپ</h5>
+<div class="paragraph">
+<p>انتقال یک دنباله به اندازهٔ <em>N</em> جایگاه به چپ، هر یک از بیت‌های آن را <em>N</em> بار به چپ می‌برد و صفرهای تازه‌ای به سمت راست دنباله می‌افزاید. برای مثال، انتقال دنبالهٔ هشت‌بیتی 0b00101101 به اندازهٔ دو جایگاه به چپ، 0b101101<strong>00</strong> را تولید می‌کند. دو صفر سمت راست به انتهای دنباله افزوده شده‌اند، چون نتیجه همچنان باید دنباله‌ای هشت‌بیتی باشد.</p>
+</div>
+<div class="paragraph">
+<p>اگر سرریزی رخ ندهد، انتقال به چپ مقدار نتیجه را <em>افزایش می‌دهد</em>، چون بیت‌ها به سمت رقم‌هایی می‌روند که توان‌های بزرگ‌تری از دو را به مقدار عدد اضافه می‌کنند. اما با تعداد ثابتی بیت، هر بیتی که به جایگاه‌هایی فراتر از بیشینهٔ ظرفیت عدد منتقل شود قطع می‌شود. برای مثال، انتقال دنبالهٔ هشت‌بیتی 0b11110101 (با تفسیر بدون علامتِ ۲۴۵) به اندازهٔ یک جایگاه به چپ، 0b1110101<strong>0</strong> (با تفسیر بدون علامتِ ۲۳۴) را می‌دهد. در اینجا قطع‌شدن پرارزش‌ترین بیتی که بیرون رفته، نتیجه را کوچک‌تر می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>برای انجام انتقال بیتی به چپ در C، دو نویسهٔ «کوچک‌تر» (<code>&lt;&lt;</code>) را میان یک مقدار و تعداد جایگاه‌هایی که باید آن مقدار منتقل شود قرار دهید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">13</span><span class="tok-p">;</span><span class="tok-w">  </span><span class="tok-c1">// 13 is 0b00001101</span>
+
+<span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"Result: %d</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">&lt;&lt;</span><span class="tok-w"> </span><span class="tok-mi">3</span><span class="tok-p">);</span><span class="tok-w">  </span><span class="tok-c1">// Prints 104 (0b01101000)</span></code></pre>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_shifting_right">انتقال به راست</h5>
+<div class="paragraph">
+<p>انتقال به راست شبیه انتقال به چپ است — هر بیتی که از ظرفیت متغیر بیرون برود (مثلاً از انتهای سمت راست) به‌دلیل قطع‌شدن ناپدید می‌شود. با این حال، انتقال به راست نکتهٔ دیگری هم دارد: بیت‌های تازه‌ای که به سمت چپ نتیجه افزوده می‌شوند، بسته به <em>نوع</em> متغیری که منتقل می‌شود و مقدار پرارزش‌ترین بیت آن، ممکن است باید همگی صفر یا همگی یک باشند. از نظر مفهومی، انتخاب افزودن صفرها یا یک‌ها شبیه <a href="#_sign_extension">گسترش علامت</a> است. بنابراین دو گونهٔ متمایز از انتقال به راست وجود دارد:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>انتقال منطقی به راست</strong> (<span dir="ltr">logical right shift</span>) همیشه صفر به بیت‌های پرارزش نتیجه می‌افزاید. انتقال منطقی برای انتقال متغیرهای <em>بدون علامت</em> به کار می‌رود، چون یک ۱ در پرارزش‌ترین بیتِ مقدار بدون علامت قرار نیست به معنای منفی‌بودن مقدار باشد. برای مثال، انتقال 0b10110011 به اندازهٔ دو جایگاه به راست با انتقال منطقی، 0b<strong>00</strong>101100 را می‌دهد.</p>
+</li>
+<li>
+<p><strong>انتقال حسابی به راست</strong> (<span dir="ltr">arithmetic right shift</span>) نسخه‌ای از پرارزش‌ترین بیتِ مقدار منتقل‌شده را در هر یک از جایگاه‌های تازه می‌افزاید. انتقال حسابی برای متغیرهای <em>علامت‌دار</em> به کار می‌رود، چون برای آن‌ها حفظ علامت‌دار بودن بیت‌های پرارزش اهمیت دارد. برای مثال، انتقال 0b10110011 به اندازهٔ دو جایگاه به راست با انتقال حسابی، 0b<strong>11</strong>101100 را می‌دهد.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>خوشبختانه هنگام برنامه‌نویسی در C، اگر متغیرهایتان را درست اعلان کرده باشید، معمولاً لازم نیست نگران این تفاوت باشید. اگر برنامه‌تان شامل عملگر انتقال به راست (<code>&gt;&gt;</code>) باشد، تقریباً هر کامپایلر C به‌طور خودکار نوع مناسب انتقال را بر اساس نوع متغیرِ منتقل‌شونده انجام می‌دهد. یعنی اگر متغیر منتقل‌شونده با توصیف‌گر <em>unsigned</em> اعلان شده باشد، کامپایلر انتقال منطقی انجام می‌دهد. در غیر این صورت، انتقال حسابی انجام می‌دهد.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-note" title="نکته"></i>
+</td>
+<td class="content">
+<div class="title">برنامهٔ نمونهٔ انتقال به راست در C</div>
+<div class="paragraph">
+<p>می‌توانید رفتار انتقال به راست را با یک برنامهٔ نمونهٔ کوچک مثل برنامهٔ زیر آزمایش کنید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">&lt;stdio.h&gt;</span>
+
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-nf">main</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">argc</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">argv</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-cm">/* Unsigned integer value: u_val. */</span>
+<span class="tok-w">    </span><span class="tok-kt">unsigned</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">u_val</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mh">0xFF000000</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Signed integer value: s_val. */</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">s_val</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mh">0xFF000000</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"%08X</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">u_val</span><span class="tok-w"> </span><span class="tok-o">&gt;&gt;</span><span class="tok-w"> </span><span class="tok-mi">12</span><span class="tok-p">);</span><span class="tok-w">  </span><span class="tok-c1">// logical right shift</span>
+<span class="tok-w">    </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"%08X</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">s_val</span><span class="tok-w"> </span><span class="tok-o">&gt;&gt;</span><span class="tok-w"> </span><span class="tok-mi">12</span><span class="tok-p">);</span><span class="tok-w">  </span><span class="tok-c1">// arithmetic right shift</span>
+
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>این برنامه دو عدد صحیح ۳۲بیتی اعلان می‌کند: یکی را به‌صورت عدد صحیح بدون علامت (<code>u_val</code>) و دیگری را به‌صورت عدد صحیح علامت‌دار (<code>s_val</code>). هر دو عدد را با یک مقدار آغازین یکسان مقداردهی می‌کند: دنباله‌ای از هشت یک که پس از آن ۲۴ صفر آمده است (<code>0b1111111100000000000000000000000000</code>)، و سپس هر دو مقدار را ۱۲ جایگاه به راست منتقل می‌کند. هنگام اجرا این خروجی را چاپ می‌کند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ ./a.out
+000FF000
+FFFFF000</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>چون یک ۱ در ابتدای <code>u_val</code> بدون علامت به معنای «منفی» نیست، کامپایلر از دستورالعمل‌هایی استفاده می‌کند که فقط صفر به ابتدای آن می‌افزایند. نتیجهٔ منتقل‌شده شامل ۱۲ صفر، هشت یک و ۱۲ صفر دیگر است (<code>0b00000000000011111111000000000000</code>). از طرف دیگر، ۱ آغازین برای <code>s_val</code> <strong>به معنای</strong> «منفی» است، پس کامپایلر به ابتدای مقدار منتقل‌شده یک اضافه می‌کند و ۲۰ یک و سپس ۱۲ صفر می‌دهد (<code>0b11111111111111111111000000000000</code>).</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_integer_byte_order">۴.۷ ترتیب بایت‌های عدد صحیح</h3>
+<div class="paragraph">
+<p>تا اینجا این فصل چند روش برای کدگذاری عددها با بیت را شرح داده است، اما نگفته است که مقدارها در حافظه چگونه سازمان‌دهی می‌شوند. در سیستم‌های امروزی، کوچک‌ترین واحد نشانی‌پذیر حافظه بایت است که از هشت بیت تشکیل می‌شود. در نتیجه، برای ذخیرهٔ یک مقدار یک‌بایتی (مثلاً متغیری از نوع <code>char</code>) از نشانی <em>X</em> به بعد، واقعاً هیچ انتخابی ندارید — کافی است بایت را در مکان <em>X</em> ذخیره کنید.</p>
+</div>
+<div class="paragraph">
+<p>اما برای مقدارهای چندبایتی (مثلاً متغیرهایی از نوع <code>short</code> یا <code>int</code>)، سخت‌افزار برای اختصاص بایت‌های یک مقدار به نشانی‌های حافظه گزینه‌های بیشتری دارد. برای مثال، متغیر دوبایتی <code>short</code> به نام <code>s</code> را در نظر بگیرید که بایت‌هایش با A (شامل بیت‌های پرارزش <code>s</code>) و B (شامل بیت‌های کم‌ارزش <code>s</code>) برچسب‌گذاری شده‌اند. وقتی از یک سیستم خواسته می‌شود یک <code>short</code> مثل <code>s</code> را در نشانی <em>X</em> ذخیره کند (یعنی در نشانی‌های <em>X</em> و <em><span dir="ltr">X+1</span></em>)، باید تعیین کند که کدام بایت متغیر (A یا B) کدام نشانی (<em>X</em> یا <em><span dir="ltr">X+1</span></em>) را اشغال کند. <a href="#FigShortMemory">شکل ۴۰</a> دو گزینهٔ ذخیرهٔ <code>s</code> در حافظه را نشان می‌دهد.</p>
+</div>
+<div class="imageblock text-center" id="FigShortMemory">
+<div class="content">
+<img alt="در چیدمان اول، بایت A نشانی X و بایت B نشانی X+1 را اشغال می‌کند. در چیدمان دیگر، جای آن‌ها برعکس است." src="images/ShortMemory.png" width="680"/>
+</div>
+<div class="title">شکل ۴۰. دو چیدمان ممکن در حافظه برای یک short دوبایتی که از نشانی حافظهٔ X آغاز می‌شود</div>
+</div>
+<div class="paragraph">
+<p><strong>ترتیب بایت‌ها</strong> (<span dir="ltr">byte order</span>، یا <strong><span dir="ltr">endianness</span></strong>) در یک سیستم مشخص می‌کند که سخت‌افزار آن بایت‌های یک متغیر چندبایتی را چگونه به نشانی‌های حافظهٔ متوالی اختصاص می‌دهد. اگرچه ترتیب بایت‌ها برای برنامه‌هایی که فقط روی یک سیستم اجرا می‌شوند به‌ندرت مسئله‌ساز است، ممکن است وقتی برنامه‌تان می‌خواهد بایت‌ها را یکی‌یکی چاپ کند یا وقتی متغیرها را با اشکال‌زدا بررسی می‌کنید، شگفت‌زده‌تان کند.</p>
+</div>
+<div class="paragraph">
+<p>برای مثال، برنامهٔ زیر را در نظر بگیرید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">&lt;stdio.h&gt;</span>
+
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-nf">main</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">argc</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">argv</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-c1">// Initialize a four-byte integer with easily distinguishable byte values</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">value</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mh">0xAABBCCDD</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-c1">// Initialize a character pointer to the address of the integer.</span>
+<span class="tok-w">    </span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">p</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-o">&amp;</span><span class="tok-n">value</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-c1">// For each byte in the integer, print its memory address and value.</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-n">value</span><span class="tok-p">);</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"Address: %p, Value: %02hhX</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">p</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">p</span><span class="tok-p">);</span>
+<span class="tok-w">        </span><span class="tok-n">p</span><span class="tok-w"> </span><span class="tok-o">+=</span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>این برنامه یک عدد صحیح چهاربایتی تخصیص می‌دهد و بایت‌های آن را، به ترتیب از پرارزش‌ترین به کم‌ارزش‌ترین، با مقدارهای هگزادسیمال <code>0xAA</code>، <code>0xBB</code>، <code>0xCC</code> و <code>0xDD</code> مقداردهی اولیه می‌کند. سپس بایت‌ها را یکی‌یکی و از نشانی پایهٔ (<span dir="ltr">base address</span>) عدد صحیح چاپ می‌کند. اگر انتظار داشتید بایت‌ها به ترتیب الفبایی چاپ شوند، سرزنش نمی‌شوید. اما معماری‌های پرکاربرد CPU (یعنی x86 و بیشتر سخت‌افزارهای ARM) هنگام اجرای این برنامهٔ نمونه بایت‌ها را برعکس چاپ می‌کنند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ ./a.out
+Address: 0x7ffc0a234928, Value: DD
+Address: 0x7ffc0a234929, Value: CC
+Address: 0x7ffc0a23492a, Value: BB
+Address: 0x7ffc0a23492b, Value: AA</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>CPUهای x86 عددهای صحیح را با قالب <strong><span dir="ltr">little-endian</span></strong> ذخیره می‌کنند — یعنی از کم‌ارزش‌ترین بایت («سر کوچک») تا پرارزش‌ترین بایت در نشانی‌های متوالی. معماری‌های دیگر CPU که <strong><span dir="ltr">big-endian</span></strong> هستند، عددهای صحیح چندبایتی را با ترتیب وارونه ذخیره می‌کنند. <a href="#FigEndian">شکل ۴۱</a> یک عدد صحیح چهاربایتی را در دو چیدمان (الف) <span dir="ltr">big-endian</span> و (ب) <span dir="ltr">little-endian</span> نشان می‌دهد.</p>
+</div>
+<div class="imageblock text-center" id="FigEndian">
+<div class="content">
+<img alt="در قالب big-endian، بایت AA در جایگاه X قرار می‌گیرد و بایت‌ها به ترتیب الفبایی در نشانی‌های متوالی ادامه می‌یابند. در قالب little-endian، بایت DD در جایگاه X قرار می‌گیرد و بایت‌ها به ترتیب وارونهٔ الفبایی ادامه می‌یابند." src="images/Endian.png" width="680"/>
+</div>
+<div class="title">شکل ۴۱. چیدمان حافظهٔ یک عدد صحیح چهاربایتی در قالب‌های (الف) <span dir="ltr">big-endian</span> و (ب) <span dir="ltr">little-endian</span></div>
+</div>
+<div class="paragraph">
+<p>اصطلاح به‌ظاهر عجیب «endian» از رمان طنزآمیز <em>سفرهای گالیور</em> (۱۷۲۶) نوشتهٔ جاناتان سویفت (Jonathan Swift) آمده است<sup>1</sup>. در این داستان، گالیور خود را میان دو امپراتوری از آدم‌های شش‌اینچی می‌یابد که بر سر شیوهٔ درست شکستن تخم‌مرغ با هم می‌جنگند. امپراتوری «big-endian» بلفوسکو سر بزرگ تخم‌مرغ‌ها را می‌شکند، در حالی که مردم امپراتوری «little-endian» لیلیپوت سر کوچک آن‌ها را می‌شکنند.</p>
+</div>
+<div class="paragraph">
+<p>در دنیای محاسبات، <em>big-endian</em> یا <em>little-endian</em> بودن یک سیستم معمولاً فقط بر برنامه‌هایی اثر می‌گذارد که میان ماشین‌ها (مثلاً از راه شبکه) ارتباط برقرار می‌کنند. هنگام انتقال داده میان سیستم‌ها، هر دو سیستم باید بر سر ترتیب بایت‌ها توافق داشته باشند تا گیرنده بتواند مقدار را درست تفسیر کند. در سال ۱۹۸۰ دنی کوهن (Danny Cohen) یادداشتی با عنوان <em>On Holy Wars and a Plea for Peace</em> <sup>2</sup> برای گروه ویژهٔ مهندسی اینترنت (IETF) نوشت. کوهن در این یادداشت اصطلاح «endian» سویفت را به کار می‌برد و پیشنهاد می‌کند IETF برای انتقال‌های شبکه یک ترتیب استاندارد برای بایت‌ها بپذیرد. سرانجام IETF قالب <em>big-endian</em> را به‌عنوان استاندارد «ترتیب بایت‌های شبکه» (<span dir="ltr">network byte order</span>) پذیرفت.</p>
+</div>
+<div class="paragraph">
+<p>زبان C دو کتابخانه فراهم می‌کند که به برنامه اجازه می‌دهند برای مقاصد ارتباطی، بایت‌های یک عدد صحیح را بازچینی کند<sup>3,4</sup>.</p>
+</div>
+<div class="sect3">
+<h4 id="_references_2">۴.۷.۱ مراجع</h4>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Jonathan Swift. <em>Gulliver’s Travels</em>. <a class="bare" href="http://www.gutenberg.org/ebooks/829">http://www.gutenberg.org/ebooks/829</a></p>
+</li>
+<li>
+<p>Danny Cohen. <em>On Holy Wars and a Plea for Peace</em>. <a class="bare" href="https://www.ietf.org/rfc/ien/ien137.txt">https://www.ietf.org/rfc/ien/ien137.txt</a></p>
+</li>
+<li>
+<p><a class="bare" href="https://linux.die.net/man/3/byteorder">https://linux.die.net/man/3/byteorder</a></p>
+</li>
+<li>
+<p><a class="bare" href="https://linux.die.net/man/3/endian">https://linux.die.net/man/3/endian</a></p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_real_numbers_in_binary">۴.۸ عددهای حقیقی در مبنای دودویی</h3>
+<div class="paragraph">
+<p>اگرچه این فصل بیشتر بر نمایش‌های دودویی عدد صحیح تمرکز دارد، برنامه‌نویسان اغلب باید عددهای حقیقی (<span dir="ltr">real numbers</span>) را هم ذخیره کنند. ذخیرهٔ عددهای حقیقی ذاتاً دشوار است و هیچ کدگذاری دودویی مقدارهای حقیقی را با دقت کامل نمایش نمی‌دهد. یعنی برای هر کدگذاری دودویی عددهای حقیقی، مقدارهایی وجود دارند که <em>دقیقاً</em> قابل نمایش نیستند. مقدارهای گنگ (<span dir="ltr">irrational</span>) مانند عدد <em>پی</em> آشکارا نمی‌توانند با دقت نمایش داده شوند، چون نمایش آن‌ها هرگز پایان نمی‌یابد. با تعداد ثابتی بیت، کدگذاری‌های دودویی حتی نمی‌توانند برخی مقدارهای گویا (<span dir="ltr">rational</span>) را که در بازهٔ خودشان قرار دارند نمایش دهند.</p>
+</div>
+<div class="paragraph">
+<p>برخلاف عددهای صحیح که <a href="https://en.wikipedia.org/wiki/Countable_set">بی‌نهایتِ شمارا</a> هستند، مجموعهٔ عددهای حقیقی <a href="https://en.wikipedia.org/wiki/Uncountable_set">ناشمارا</a> است. به بیان دیگر، حتی برای بازه‌ای باریک از مقدارهای حقیقی (مثلاً میان صفر و یک)، مجموعهٔ مقدارهای آن بازه چنان بزرگ است که نمی‌توانیم حتی شمردن آن‌ها را آغاز کنیم. بنابراین کدگذاری‌های عدد حقیقی معمولاً فقط تقریب‌هایی از مقدارها را ذخیره می‌کنند که به تعداد از پیش تعیین‌شده‌ای بیت قطع شده‌اند. اگر بیت‌ها به اندازهٔ کافی باشند، این تقریب‌ها معمولاً برای بیشتر مقاصد به‌قدر کافی دقیق‌اند، اما هنگام نوشتن برنامه‌هایی که گرد کردن را تحمل نمی‌کنند باید احتیاط کنید.</p>
+</div>
+<div class="paragraph">
+<p>ادامهٔ این بخش به‌اختصار دو روش برای نمایش عددهای حقیقی در مبنای دودویی را شرح می‌دهد: <em>ممیز ثابت</em> (<span dir="ltr">fixed-point</span>) که قالب عدد صحیح دودویی را گسترش می‌دهد، و <em>ممیز شناور</em> که با پذیرفتن اندکی پیچیدگی بیشتر، بازهٔ بزرگی از مقدارها را نمایش می‌دهد.</p>
+</div>
+<div class="sect3">
+<h4 id="_fixed_point_representation">۴.۸.۱ نمایش ممیز ثابت</h4>
+<div class="paragraph">
+<p>در <strong>نمایش ممیز ثابت</strong>، جایگاه <em>ممیز دودویی</em> (<span dir="ltr">binary point</span>) در یک مقدار ثابت می‌ماند و نمی‌توان آن را تغییر داد. ممیز دودویی، مانند <em>ممیز دهدهی</em> (<span dir="ltr">decimal point</span>) در یک عدد دهدهی، مشخص می‌کند که بخش کسری عدد از کجا آغاز می‌شود. قاعده‌های کدگذاری ممیز ثابت به نمایش <a href="#_unsigned_binary_numbers">عدد صحیح بدون علامت</a> شبیه است، با یک استثنای مهم: رقم‌های پس از ممیز دودویی توان‌های دو را با توانی <em>منفی</em> نشان می‌دهند. برای مثال، دنبالهٔ هشت‌بیتی 0b000101.10 را در نظر بگیرید که شش بیت نخست آن بخش صحیح را نشان می‌دهند و دو بیت باقی‌مانده بخش کسری را. <a href="#FigFixed">شکل ۴۲</a> جایگاه رقم‌ها و تفسیر هر یک را نشان می‌دهد.</p>
+</div>
+<div class="imageblock text-center" id="FigFixed">
+<div class="content">
+<img alt="از پرارزش به کم‌ارزش، رقم‌ها با d5، d4، d3، d2، d1، d0، d-1، d-2 برچسب‌گذاری شده‌اند. d-1 مقدار ۰٫۵ و d-2 مقدار ۰٫۲۵ به عدد می‌افزاید." src="images/Fixed.png" width="650"/>
+</div>
+<div class="title">شکل ۴۲. ارزش هر رقم در یک عدد هشت‌بیتی با دو بیت پس از ممیز دودویی ثابت</div>
+</div>
+<div class="paragraph">
+<p>اعمال فرمول تبدیل به دهدهی روی 0b000101.10 نتیجهٔ زیر را می‌دهد:</p>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="paragraph lead">
+<p><span dir="ltr">(0 × 2<sup>5</sup>)    +    (0 × 2<sup>4</sup>)    +    (0 × 2<sup>3</sup>)    +    (1 × 2<sup>2</sup>)    +    (0 × 2<sup>1</sup>)    +    (1 × 2<sup>0</sup>)    +    (1 × 2<sup>-1</sup>)    +    (0 × 2<sup>-2</sup>)</span></p>
+</div>
+<div class="paragraph lead">
+<p><span dir="ltr">  =    0 + 0 + 0 + 4 + 0 + 1 + 0.5 + 0    =    5.5</span></p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>در حالت کلی‌تر، با دو بیت پس از ممیز دودویی، بخش کسری یک عدد یکی از چهار دنبالهٔ 00 (۰٫۰۰)، 01 (۰٫۲۵)، 10 (۰٫۵۰) یا 11 (۰٫۷۵) را نگه می‌دارد. بنابراین دو بیت کسری به یک عدد ممیز ثابت اجازه می‌دهد مقدارهای کسری را با دقت ۰٫۲۵ (<span dir="ltr">2<sup>-2</sup></span>) نمایش دهد. افزودن بیت سوم دقت را به ۰٫۱۲۵ (<span dir="ltr">2<sup>-3</sup></span>) می‌رساند و الگو به همین ترتیب ادامه می‌یابد: <em>N</em> بیت پس از ممیز دودویی دقتی برابر <span dir="ltr">2<sup>-N</sup></span> ممکن می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>چون تعداد بیت‌های پس از ممیز دودویی ثابت می‌ماند، برخی محاسبه‌ها با عملوندهایی که کاملاً دقیق‌اند ممکن است نتیجه‌ای تولید کنند که به قطع کردن (گرد کردن) نیاز دارد. همان کدگذاری ممیز ثابتِ هشت‌بیتی مثال قبل را در نظر بگیرید. این کدگذاری هم ۰٫۷۵ (0b000000.11) و هم ۲ (0b000010.00) را دقیقاً نمایش می‌دهد. اما نمی‌تواند نتیجهٔ تقسیم ۰٫۷۵ بر ۲ را دقیقاً نمایش دهد: این محاسبه <em>باید</em> ۰٫۳۷۵ را تولید کند، اما ذخیرهٔ آن به بیت سومی پس از ممیز دودویی نیاز دارد (0b000000.01<strong>1</strong>). قطع کردن سمت‌راست‌ترین ۱ باعث می‌شود نتیجه در قالب مشخص‌شده جا شود، اما نتیجه‌ای گردشده می‌دهد: <span dir="ltr">۰٫۷۵ / ۲ = ۰٫۲۵</span>. در این مثال، به‌دلیل کمی تعداد بیت‌ها گرد کردن فاحش است، اما حتی دنباله‌های بیتیِ بلندتر هم در جایی به قطع کردن نیاز پیدا می‌کنند.</p>
+</div>
+<div class="paragraph">
+<p>بدتر اینکه خطاهای گرد کردن در طول محاسبه‌های میانی روی هم انباشته می‌شوند و در برخی موارد نتیجهٔ دنباله‌ای از محاسبه‌ها ممکن است به ترتیب انجام آن‌ها بستگی داشته باشد. برای مثال، دو دنبالهٔ محاسبه را در همان کدگذاری ممیز ثابتِ هشت‌بیتیِ شرح‌داده‌شده در بالا در نظر بگیرید:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><code>(0.75 / 2) * 3    =    0.75</code></p>
+</li>
+<li>
+<p><code>(0.75 * 3) / 2    =    1.00</code></p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>توجه کنید که تنها تفاوت این دو، ترتیب عمل‌های ضرب و تقسیم است. اگر گرد کردنی لازم نبود، هر دو محاسبه باید نتیجهٔ یکسانی (۱٫۱۲۵) تولید می‌کردند. اما به‌دلیل اینکه قطع کردن در جاهای مختلفِ محاسبه رخ می‌دهد، نتیجه‌های متفاوتی تولید می‌کنند:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>با پیشروی از چپ به راست، نتیجهٔ میانی (<code>0.75 / 2</code>) به ۰٫۲۵ گرد می‌شود و در نهایت با ضرب در ۳، ۰٫۷۵ را می‌دهد.</p>
+</li>
+<li>
+<p>با پیشروی از چپ به راست، محاسبهٔ میانی (<code>0.75 * 3</code>) بدون هیچ گرد کردنی دقیقاً ۲٫۲۵ را می‌دهد. تقسیم ۲٫۲۵ بر ۲ به نتیجهٔ نهایی ۱ گرد می‌شود.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>در این مثال، فقط یک بیت اضافه برای جایگاه <span dir="ltr">2<sup>-3</sup></span> کافی بود تا مثال با دقت کامل درست از آب دربیاید، اما جایگاه ممیز ثابتی که انتخاب کردیم فقط دو بیت پس از ممیز دودویی را اجازه می‌داد. در همهٔ این مدت، بیت‌های پرارزش عملوندها کاملاً بلااستفاده ماندند (رقم‌های <span dir="ltr">d<sub>2</sub></span> تا <span dir="ltr">d<sub>5</sub></span> هرگز ۱ نشدند). یک نمایش جایگزین (ممیز شناور) به بهای پیچیدگی بیشتر، اجازه می‌دهد کل بازهٔ بیت‌ها صرف‌نظر از تقسیم میان بخش صحیح و بخش کسری در مقدار سهیم باشند.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_floating_point_representation">۴.۸.۲ نمایش ممیز شناور</h4>
+<div class="paragraph">
+<p>در <strong>نمایش ممیز شناور</strong>، ممیز دودویی یک مقدار در جایگاهی از پیش تعریف‌شده ثابت <em>نیست</em>. یعنی تفسیر یک دنبالهٔ دودویی باید کدگذاری کند که تقسیم میان بخش صحیح و بخش کسری مقدار را چگونه نمایش می‌دهد. جایگاه ممیز دودویی را می‌توان به شیوه‌های بسیاری کدگذاری کرد، اما این بخش فقط روی یکی از آن‌ها تمرکز دارد، یعنی <a href="https://en.wikipedia.org/wiki/IEEE_754">استاندارد ۷۵۴ مؤسسهٔ مهندسان برق و الکترونیک (IEEE)</a>. تقریباً همهٔ سخت‌افزارهای امروزی برای نمایش مقدارهای ممیز شناور از استاندارد <span dir="ltr">IEEE 754</span> پیروی می‌کنند.</p>
+</div>
+<div class="imageblock text-center" id="FigIEEE754">
+<div class="content">
+<img alt="چپ‌ترین رقم بیت علامت را نشان می‌دهد. هشت بیت بعدی توان را و ۲۳ بیت باقی‌مانده مانتیس را نشان می‌دهند." src="images/IEEE754.png"/>
+</div>
+<div class="title">شکل ۴۳. استاندارد ممیز شناور ۳۲بیتی <span dir="ltr">IEEE 754</span></div>
+</div>
+<div class="paragraph">
+<p><a href="#FigIEEE754">شکل ۴۳</a> تفسیر <span dir="ltr">IEEE 754</span> از یک عدد ممیز شناور ۳۲بیتی (نوع <code>float</code> در C) را نشان می‌دهد. استاندارد بیت‌ها را به سه ناحیه تقسیم می‌کند:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>۲۳ بیت کم‌ارزش (رقم‌های <span dir="ltr">d<sub>22</sub></span> تا <span dir="ltr">d<sub>0</sub></span>) <em>مانتیس</em> (<span dir="ltr">significand</span>) را نمایش می‌دهند (که گاهی <em>mantissa</em> هم نامیده می‌شود). مانتیس که بزرگ‌ترین ناحیهٔ بیت‌هاست، پایهٔ مقدار را می‌سازد و در نهایت با ضرب شدن بر اساس ناحیه‌های دیگر تغییر می‌کند. هنگام تفسیر مانتیس، مقدار آن به‌طور ضمنی پس از یک ۱ و ممیز دودویی می‌آید. بخش کسری مانند نمایش ممیز ثابتِ شرح‌داده‌شده در بخش پیشین رفتار می‌کند.</p>
+<div class="paragraph">
+<p>برای مثال، اگر بیت‌های مانتیس 0b110000…​0000 باشند، بیت اول ۰٫۵ (<span dir="ltr">1 × 2<sup>-1</sup></span>) و بیت دوم ۰٫۲۵ (<span dir="ltr">1 × 2<sup>-2</sup></span>) را نمایش می‌دهد و همهٔ بیت‌های باقی‌مانده صفرند، پس بر مقدار اثری ندارند. بنابراین مانتیس مقدار <span dir="ltr">۱٫(۰٫۵ + ۰٫۲۵)</span>، یعنی ۱٫۷۵ را به عدد می‌افزاید.</p>
+</div>
+</li>
+<li>
+<p>هشت بیت بعدی (رقم‌های <span dir="ltr">d<sub>30</sub></span> تا <span dir="ltr">d<sub>23</sub></span>) <em>توان</em> را نمایش می‌دهند که مقدار مانتیس را مقیاس می‌دهد تا بازهٔ نمایش‌پذیر وسیعی فراهم شود. مانتیس در ۲<sup>توان - ۱۲۷</sup> ضرب می‌شود، که ۱۲۷ یک <em>بایاس</em> (<span dir="ltr">bias</span>) است که به float امکان می‌دهد هم مقدارهای بسیار بزرگ و هم بسیار کوچک را نمایش دهد.</p>
+</li>
+<li>
+<p>آخرین بیت پرارزش (رقم <span dir="ltr">d<sub>31</sub></span>) <em>بیت علامت</em> را نمایش می‌دهد که کدگذاری می‌کند مقدار مثبت (۰) است یا منفی (۱).</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>به‌عنوان مثال، رمزگشایی دنبالهٔ بیتی 0b11000001101101000000000000000000 را در نظر بگیرید. بخش مانتیس 01101000000000000000000 است که برابر <span dir="ltr">۲<sup>-۲</sup> + ۲<sup>-۳</sup> + ۲<sup>-۵</sup> = ۰٫۴۰۶۲۵</span> را نمایش می‌دهد، پس ناحیهٔ مانتیس مقدار ۱٫۴۰۶۲۵ را به عدد می‌افزاید. توان 10000011 است که مقدار دهدهی ۱۳۱ را نمایش می‌دهد، پس توان ضریبی برابر <span dir="ltr">۲<sup>(۱۳۱-۱۲۷)</sup></span> (۱۶) به عدد می‌افزاید. سرانجام، بیت علامت ۱ است، پس دنباله مقداری منفی را نمایش می‌دهد. با کنار هم گذاشتن همهٔ این‌ها، دنبالهٔ بیتی این مقدار را نمایش می‌دهد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>1.40625 × 16 × -1  = -22.5</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>استاندارد ممیز شناور IEEE، هرچند آشکارا از طرح ممیز ثابتِ شرح‌داده‌شده پیش‌تر پیچیده‌تر است، انعطاف بیشتری برای نمایش بازهٔ وسیعی از مقدارها فراهم می‌کند. با وجود این انعطاف، قالب ممیز شناور با تعداد ثابتی بیت همچنان نمی‌تواند هر مقدار ممکنی را دقیقاً نمایش دهد. یعنی مشکل‌های گرد کردن، مانند ممیز ثابت، کدگذاری‌های ممیز شناور را هم به همان شکل تحت تأثیر قرار می‌دهند.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_rounding_consequences">۴.۸.۳ پیامدهای گرد کردن</h4>
+<div class="paragraph">
+<p>اگرچه گرد کردن بعید است بیشتر برنامه‌هایی را که می‌نویسید خراب کند، خطاهای گرد کردن عددهای حقیقی گاهی به خرابی‌های پرسروصدای سیستم‌ها انجامیده‌اند. در جنگ خلیج فارس در سال ۱۹۹۱، یک خطای گرد کردن باعث شد آتشبار موشکی پاتریوت (<span dir="ltr">Patriot</span>) آمریکا <a href="http://www-users.math.umn.edu/~arnold/disasters/patriot.html">نتواند یک موشک عراقی را رهگیری کند</a>. آن موشک ۲۸ سرباز را کشت و شمار زیادی دیگر را زخمی کرد. در سال ۱۹۹۶، نخستین پرتاب موشک <span dir="ltr">Ariane 5</span> از سوی آژانس فضایی اروپا <a href="https://medium.com/@bishr_tabbaa/crash-and-burn-a-short-story-of-ariane-5-flight-501-3a3c50e0e284">۳۹ ثانیه پس از برخاستن منفجر شد</a>. این موشک که بخش بزرگی از کدش را از <span dir="ltr">Ariane 4</span> گرفته بود، هنگام تلاش برای تبدیل یک مقدار ممیز شناور به عدد صحیح دچار سرریز شد.</p>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_summary_4">۴.۹ جمع‌بندی</h3>
+<div class="paragraph">
+<p>این فصل بررسی کرد که کامپیوترهای امروزی اطلاعات را چگونه با بیت و بایت نمایش می‌دهند. نکتهٔ مهم این است که حافظهٔ کامپیوتر همهٔ اطلاعات را به‌صورت ۰ و ۱ دودویی ذخیره می‌کند — تفسیر معنای این بیت‌ها بر عهدهٔ برنامه‌ها یا افرادی است که آن‌ها را اجرا می‌کنند. تمرکز اصلی این فصل بر نمایش عددهای صحیح بود؛ از عددهای صحیح بدون علامت (نامنفی) شروع کردیم و سپس به عددهای صحیح علامت‌دار پرداختیم.</p>
+</div>
+<div class="paragraph">
+<p>سخت‌افزار کامپیوتر از انواع عمل‌ها روی عددهای صحیح پشتیبانی می‌کند، از جمله جمع، تفریق، ضرب و تقسیم آشنا. سیستم‌ها عمل‌های بیتی مانند AND، OR، NOT و انتقال بیتی را هم فراهم می‌کنند. هنگام انجام <em>هر</em> عملی، به تعداد بیت‌هایی که برای نمایش عملوندها و نتیجه به کار می‌روند توجه کنید. اگر فضای ذخیره‌سازیِ اختصاص‌یافته به نتیجه به اندازهٔ کافی بزرگ نباشد، ممکن است سرریز مقدار حاصل را نادرست نشان دهد.</p>
+</div>
+<div class="paragraph">
+<p>سرانجام، این فصل روش‌های رایج نمایش عددهای حقیقی در مبنای دودویی، از جمله استاندارد <span dir="ltr">IEEE 754</span>، را بررسی کرد. توجه کنید که هنگام نمایش مقدارهای ممیز شناور، دقت را فدای انعطاف بیشتر (یعنی توانایی جابه‌جا کردن ممیز دهدهی) می‌کنیم.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_exercises_3">۴.۱۰ تمرین‌ها</h3>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="/exercises/dive-into-systems-exercises-7.html">همهٔ تمرین‌های فصل ۴</a></p>
+</li>
+</ul>
+</div>
+<h4 class="discrete" id="_additional_exercises">تمرین‌های تکمیلی</h4>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>نمایش‌های دهدهی و هگزادسیمال مقدار 0b01001010 چیست؟</p>
+</li>
+<li>
+<p>نمایش‌های دودویی و هگزادسیمال مقدار ۳۸۹ چیست؟</p>
+</li>
+<li>
+<p>سالی، ستارهٔ دریایی، چون پنج بازو دارد ترجیح می‌دهد عددها را در دستگاه اعداد مبنای ۵ نمایش دهد. اگر سالی عدد مبنای ۵ یعنی 1423 را به شما بدهد، مقدار دهدهی معادل آن چیست؟</p>
+</li>
+</ol>
+</div>
+<h4 class="discrete" id="_solutions">پاسخ‌ها</h4>
+<details>
+<summary>
+<b>اگر مرورگر شما از پاسخ‌های پنهان پشتیبانی می‌کند، برای نمایش آن‌ها اینجا کلیک کنید.</b>
+</summary><br/>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>0b01001010 در دهدهی چنین است:</p>
+<div class="sidebarblock">
+<div class="content">
+<div class="paragraph lead">
+<p><span dir="ltr">(0 * 2<sup>7</sup>)    +    (1 * 2<sup>6</sup>)    +    (0 * 2<sup>5</sup>)    +    (0 * 2<sup>4</sup>)    +    (1 * 2<sup>3</sup>)    +    (0 * 2<sup>2</sup>)    +    (1 * 2<sup>1</sup>)    +    (0 * 2<sup>0</sup>)</span></p>
+</div>
+<div class="paragraph lead">
+<p><span dir="ltr">  =    0 + 64 + 0 + 0 + 8 + 0 + 2 + 0    =    74</span></p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>در هگزادسیمال چنین است:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>0100 1010
+  4    A  -&gt;  0x4A</pre>
+</div>
+</div>
+</li>
+<li>
+<p>تبدیل ۳۸۹ به دودویی…​</p>
+<div class="paragraph">
+<p><em>با استفاده از توان‌های دو:</em></p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>۲۵۶ در ۳۸۹ جا می‌شود، پس <span dir="ltr">d<sub>8</sub></span> باید ۱ باشد. باقی‌مانده <span dir="ltr">۳۸۹ - ۲۵۶ = ۱۳۳</span> است.</p>
+</li>
+<li>
+<p>۱۲۸ در ۱۳۳ جا می‌شود، پس <span dir="ltr">d<sub>7</sub></span> باید ۱ باشد. باقی‌مانده <span dir="ltr">۱۳۳ - ۱۲۸ = ۵</span> است.</p>
+</li>
+<li>
+<p>۶۴ در ۵ جا نمی‌شود، پس <span dir="ltr">d<sub>6</sub></span> باید ۰ باشد.</p>
+</li>
+<li>
+<p>۳۲ در ۵ جا نمی‌شود، پس <span dir="ltr">d<sub>5</sub></span> باید ۰ باشد.</p>
+</li>
+<li>
+<p>۱۶ در ۵ جا نمی‌شود، پس <span dir="ltr">d<sub>4</sub></span> باید ۰ باشد.</p>
+</li>
+<li>
+<p>۸ در ۵ جا نمی‌شود، پس <span dir="ltr">d<sub>3</sub></span> باید ۰ باشد.</p>
+</li>
+<li>
+<p>۴ در ۵ جا می‌شود، پس <span dir="ltr">d<sub>2</sub></span> باید ۱ باشد. باقی‌مانده <span dir="ltr">۵ - ۴ = ۱</span> است.</p>
+</li>
+<li>
+<p>۲ در ۱ جا نمی‌شود، پس <span dir="ltr">d<sub>1</sub></span> باید ۰ باشد.</p>
+</li>
+<li>
+<p>۱ در ۱ جا می‌شود، پس <span dir="ltr">d<sub>0</sub></span> باید ۱ باشد. باقی‌مانده <span dir="ltr">۱ - ۱ = ۰</span> است.</p>
+<div class="paragraph">
+<p>بنابراین عدد دهدهی ۳۸۹ با <strong>0b110000101</strong> متناظر است.</p>
+</div>
+<hr/>
+<div class="paragraph">
+<p><em>با استفاده از تقسیم مکرر:</em></p>
+</div>
+</li>
+<li>
+<p>۳۸۹ فرد است، پس <span dir="ltr">d<sub>0</sub></span> باید ۱ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۳۸۹ / ۲ = ۱۹۴</span>، که زوج است، پس <span dir="ltr">d<sub>1</sub></span> باید ۰ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۱۹۴ / ۲ = ۹۷</span>، که فرد است، پس <span dir="ltr">d<sub>2</sub></span> باید ۱ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۹۷ / ۲ = ۴۸</span>، که زوج است، پس <span dir="ltr">d<sub>3</sub></span> باید ۰ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۴۸ / ۲ = ۲۴</span>، که زوج است، پس <span dir="ltr">d<sub>4</sub></span> باید ۰ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۲۴ / ۲ = ۱۲</span>، که زوج است، پس <span dir="ltr">d<sub>5</sub></span> باید ۰ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۱۲ / ۲ = ۶</span>، که زوج است، پس <span dir="ltr">d<sub>6</sub></span> باید ۰ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۶ / ۲ = ۳</span>، که فرد است، پس <span dir="ltr">d<sub>7</sub></span> باید ۱ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۳ / ۲ = ۱</span>، که فرد است، پس <span dir="ltr">d<sub>8</sub></span> باید ۱ باشد.</p>
+</li>
+<li>
+<p><span dir="ltr">۱ / ۲ = ۰</span>، پس هر رقمی که شمارهٔ آن نه یا بیشتر باشد ۰ خواهد بود.</p>
+<div class="paragraph">
+<p>بنابراین عدد دهدهی ۳۸۹ با <strong>0b110000101</strong> متناظر است.</p>
+</div>
+<div class="paragraph">
+<p>تبدیل به هگزادسیمال:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>0001 1000 0101
+  1    8    5  -&gt;  0x185</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</li>
+<li>
+<p>تبدیل 1423 در مبنای ۵ به دهدهی چنین است:</p>
+<div class="sidebarblock">
+<div class="content">
+<div class="paragraph lead">
+<p><span dir="ltr">(1 * 5<sup>3</sup>)    +    (4 * 5<sup>2</sup>)    +    (2 * 5<sup>1</sup>)    +    (3 * 5<sup>0</sup>)</span></p>
+</div>
+<div class="paragraph lead">
+<p><span dir="ltr">  =    125 + 100 + 10 + 3    =    238</span></p>
+</div>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</details>
+</div>
+</div>
+</div>

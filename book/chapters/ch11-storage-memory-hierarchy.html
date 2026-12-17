@@ -1,0 +1,2233 @@
+<div class="sect1">
+<h2 id="_storage_and_the_memory_hierarchy">فصل ۱۱: ذخیره‌سازی و سلسله‌مراتب حافظه</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>طراحی و پیاده‌سازی الگوریتم‌های کارا معمولاً <em>مهم‌ترین</em> جنبهٔ نوشتن برنامه‌هایی است که
+خوب اجرا می‌شوند، اما عامل دیگری هم هست که اغلب نادیده می‌ماند و می‌تواند تأثیر بزرگی بر عملکرد بگذارد: حافظه. شاید شگفت‌آور باشد که
+دو الگوریتم با کارایی مجانبی (<span dir="ltr">asymptotic performance</span>) یکسان (تعداد گام‌ها در بدترین حالت) که روی ورودی‌های یکسان اجرا شوند، در عمل
+عملکردی بسیار متفاوت داشته باشند؛ علتش سازمان‌دهی سخت‌افزاری است که الگوریتم‌ها روی آن اجرا می‌شوند.
+این تفاوت‌ها معمولاً از دسترسی‌های الگوریتم‌ها به حافظه ناشی می‌شود، به‌ویژه از جایی که داده‌ها را
+ذخیره می‌کنند و الگوهایی که هنگام دسترسی به آن‌ها از خود نشان می‌دهند. این الگوها <strong>محلیت حافظه</strong> (<span dir="ltr">memory locality</span>) نامیده می‌شوند، و برای
+رسیدن به بهترین عملکرد، الگوهای دسترسی برنامه باید به‌خوبی با چیدمان حافظه در سخت‌افزار هم‌خوان باشند.</p>
+</div>
+<div class="paragraph">
+<p>برای نمونه، دو صورت از تابعی را در نظر بگیرید که میانگین مقدارهای یک ماتریس <em>N</em>×<em>N</em> را حساب می‌کند؛ این دو در <a href="#TabMatrixVersions">جدول ۱۰۷</a> آمده‌اند.
+با اینکه هر دو نسخه به مکان‌های حافظهٔ یکسانی و به همان تعداد دفعه (N<sup>۲</sup>) دسترسی دارند، کد سمت چپ روی
+سیستم‌های واقعی حدود پنج برابر سریع‌تر از کد سمت راست اجرا می‌شود. این تفاوت از الگوهایی پدید می‌آید که
+آن دو برای دسترسی به آن مکان‌های حافظه دنبال می‌کنند. نزدیک به پایان این فصل
+این مثال را با ابزار پروفایل‌گیری حافظهٔ <em>Cachegrind</em> تحلیل می‌کنیم.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch" id="TabMatrixVersions">
+<caption class="title">جدول ۱۰۷. دو صورت از تابعی که به همهٔ عنصرهای یک ماتریس <em>N</em>x<em>N</em> دسترسی دارد. تفاوت آن‌ها فقط در اندیس‌گذاری حافظه برای دسترسی به ماتریس است.</caption>
+<colgroup>
+<col style="width: 50%;"/>
+<col style="width: 50%;"/>
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">float</span><span class="tok-w"> </span><span class="tok-nf">averageMat_v1</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">mat</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">j</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">            </span><span class="tok-c1">// Note indexing: [i][j]</span>
+<span class="tok-w">            </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">+=</span><span class="tok-w"> </span><span class="tok-n">mat</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">][</span><span class="tok-n">j</span><span class="tok-p">];</span>
+<span class="tok-w">        </span><span class="tok-p">}</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-kt">float</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">/</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">n</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">);</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">float</span><span class="tok-w"> </span><span class="tok-nf">averageMat_v2</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">mat</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">j</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">            </span><span class="tok-c1">// Note indexing: [j][i]</span>
+<span class="tok-w">            </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">+=</span><span class="tok-w"> </span><span class="tok-n">mat</span><span class="tok-p">[</span><span class="tok-n">j</span><span class="tok-p">][</span><span class="tok-n">i</span><span class="tok-p">];</span>
+<span class="tok-w">        </span><span class="tok-p">}</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-kt">float</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">/</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">n</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">);</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>مکان‌های ذخیره‌سازی مانند ثبات‌ها، حافظه‌های نهان CPU، حافظهٔ اصلی و فایل‌های روی دیسک
+همگی زمان دسترسی، نرخ انتقال و ظرفیت ذخیره‌سازیِ به‌شدت متفاوتی دارند. هنگام برنامه‌نویسی یک برنامهٔ کاربردی پرکارایی، مهم است که
+بسنجیم داده‌ها کجا ذخیره می‌شوند و برنامه با چه بسامدی به داده‌های هر
+دستگاه دسترسی پیدا می‌کند. برای مثال، دسترسی به یک دیسک کند، آن هم یک بار و هنگام شروع برنامه،
+به‌ندرت نگرانی مهمی است. در مقابل، دسترسی مکرر به دیسک
+برنامه را به‌شدت کند خواهد کرد.</p>
+</div>
+<div class="paragraph">
+<p>این فصل مجموعه‌ای متنوع از دستگاه‌های حافظه را توصیف می‌کند و شرح می‌دهد که
+در یک رایانهٔ شخصی امروزی چگونه سازمان یافته‌اند. با این پیش‌زمینه خواهیم دید که
+چگونه می‌توان مجموعه‌ای از دستگاه‌های حافظهٔ گوناگون را با هم ترکیب کرد تا از محلیتی که
+در الگوهای دسترسی به حافظهٔ یک برنامهٔ معمولی وجود دارد بهره برد.</p>
+</div>
+<div class="sect2">
+<h3 id="_the_memory_hierarchy">۱۱.۱ سلسله‌مراتب حافظه</h3>
+<div class="paragraph">
+<p>وقتی ذخیره‌سازی در رایانه‌های امروزی را بررسی می‌کنیم، الگوی مشترکی به چشم می‌خورد: دستگاه‌هایی که
+ظرفیت بیشتری دارند عملکرد کمتری ارائه می‌دهند. به بیان دیگر، سیستم‌ها از دستگاه‌هایی سریع و دستگاه‌هایی
+که حجم زیادی داده نگه می‌دارند استفاده می‌کنند، اما هیچ دستگاهی هر دو ویژگی را با هم ندارد. این موازنه میان عملکرد و ظرفیت
+با نام <strong>سلسله‌مراتب حافظه</strong> (<span dir="ltr">memory hierarchy</span>) شناخته می‌شود، و <a href="#FigMemoryHierarchy">شکل ۱۴۶</a> این سلسله‌مراتب را به‌صورت تصویری نشان می‌دهد.</p>
+</div>
+<div class="paragraph">
+<p>دستگاه‌های ذخیره‌سازی میان هزینه و چگالی ذخیره‌سازی نیز به همین ترتیب موازنه برقرار می‌کنند: دستگاه‌های سریع‌تر
+گران‌ترند، هم از نظر بایت به ازای هر دلار و هم از نظر هزینه‌های عملیاتی (مثلاً
+مصرف انرژی). برای نمونه، با اینکه حافظه‌های نهان عملکرد عالی دارند، هزینهٔ ساخت CPU‌ای با حافظهٔ نهانی به اندازهٔ کافی بزرگ
+که بتوان از حافظهٔ اصلی چشم پوشید (و دشواری‌های تولید آن) چنین طراحی‌ای را ناممکن می‌کند. سیستم‌های عملی
+ناچارند برای برآوردن نیازهای عملکرد و ظرفیت برنامه‌ها ترکیبی از دستگاه‌ها را به‌کار بگیرند، و یک سیستم امروزی معمولاً بیشتر دستگاه‌های
+توصیف‌شده در <a href="#FigMemoryHierarchy">شکل ۱۴۶</a>، اگر نگوییم همهٔ آن‌ها، را در خود دارد.</p>
+</div>
+<div class="imageblock" id="FigMemoryHierarchy">
+<div class="content">
+<img alt="به ترتیب، از (عملکرد بالا، هزینهٔ بالا، ظرفیت کم) تا (عملکرد پایین، هزینهٔ پایین، ظرفیت زیاد): ثبات‌ها، حافظهٔ نهان، حافظهٔ اصلی، دیسک فلش، دیسک سنتی و ذخیره‌سازی ثانویهٔ راه‌دور." src="images/MemoryHierarchy.png"/>
+</div>
+<div class="title">شکل ۱۴۶. سلسله‌مراتب حافظه</div>
+</div>
+<div class="paragraph">
+<p>واقعیتِ سلسله‌مراتب حافظه برای برنامه‌نویسان ناخوشایند است؛ آن‌ها ترجیح می‌دادند
+دغدغهٔ پیامدهای عملکردیِ جایگاه داده‌هایشان را نداشته باشند. برای مثال، هنگام تعریف یک عدد صحیح <em>در بیشتر برنامه‌های کاربردی</em>،
+برنامه‌نویس در حالت ایده‌آل نباید خود را درگیر تفاوت‌های میان داده‌ای کند که
+در حافظهٔ نهان نگهداری می‌شود یا در حافظهٔ اصلی. واداشتن برنامه‌نویس به اینکه ریزبه‌ریز مدیریت کند هر
+متغیر در کدام نوع حافظه جا بگیرد، بار سنگینی خواهد بود، هرچند گاهی برای
+بخش‌های کوچک و حساس به عملکردِ کد ارزش این زحمت را دارد.</p>
+</div>
+<div class="paragraph">
+<p>توجه کنید که <a href="#FigMemoryHierarchy">شکل ۱۴۶</a> <em>حافظهٔ نهان</em> را یک موجودیت واحد دسته‌بندی کرده است، اما بیشتر
+سیستم‌ها چند سطح حافظهٔ نهان دارند که سلسله‌مراتب کوچک‌تر خودشان را می‌سازند.
+برای نمونه، CPUها معمولاً یک حافظهٔ نهان بسیار کوچک و سریعِ <em>سطح
+یک</em> (L1) دارند که نسبتاً نزدیک به ALU قرار می‌گیرد، و یک حافظهٔ نهان بزرگ‌تر و
+کندترِ <em>سطح دو</em> (L2) که دورتر قرار دارد. بسیاری از CPUهای چندهسته‌ای
+همچنین داده‌ها را میان هسته‌ها در یک حافظهٔ نهان بزرگ‌ترِ <em>سطح سه</em> (L3) به اشتراک می‌گذارند. اگرچه
+تفاوت‌های میان سطح‌های حافظهٔ نهان ممکن است برای برنامه‌هایی که به عملکرد حساس‌اند اهمیت داشته باشد، این کتاب برای
+سادگی فقط یک سطح حافظهٔ نهان را در نظر می‌گیرد.</p>
+</div>
+<div class="paragraph">
+<p>اگرچه این فصل عمدتاً بر جابه‌جایی داده میان ثبات‌ها، حافظه‌های نهان CPU و حافظهٔ اصلی تمرکز دارد، <a href="#_storage_devices">بخش
+بعدی</a> دستگاه‌های ذخیره‌سازی رایج را در سراسر سلسله‌مراتب حافظه توصیف می‌کند. دیسک‌ها و نقش آن‌ها در تصویر بزرگ‌تر مدیریت حافظه را
+بعداً در بحث <a href="#_virtual_memory">حافظهٔ مجازی</a> در فصل ۱۳ بررسی خواهیم کرد.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_storage_devices">۱۱.۲ دستگاه‌های ذخیره‌سازی</h3>
+<div class="paragraph">
+<p>طراحان سیستم دستگاه‌های موجود در
+<a href="#_the_memory_hierarchy">سلسله‌مراتب حافظه</a>
+را بر اساس شیوهٔ دسترسی برنامه‌ها به داده‌هایشان دسته‌بندی می‌کنند. به دستگاه‌های <strong>ذخیره‌سازی اولیه</strong> (<span dir="ltr">primary storage</span>) برنامهٔ در حال اجرا روی CPU
+مستقیماً می‌تواند دسترسی پیدا کند. یعنی دستورالعمل‌های اسمبلی CPU
+مکان دقیق دادهٔ موردنیاز دستورالعمل را در خود کدگذاری می‌کنند. ثبات‌های CPU و حافظهٔ اصلی
+(RAM) نمونه‌هایی از ذخیره‌سازی اولیه‌اند که دستورالعمل‌های اسمبلی مستقیماً به آن‌ها ارجاع می‌دهند (برای مثال، در
+اسمبلی IA32 به‌ترتیب به‌صورت <code>%reg</code> و <code>(%reg)</code>).</p>
+</div>
+<div class="paragraph">
+<p>در مقابل، دستورالعمل‌های CPU نمی‌توانند مستقیماً به دستگاه‌های <strong>ذخیره‌سازی ثانویه</strong>
+ارجاع دهند. برای دسترسی به محتوای یک دستگاه ذخیره‌سازی ثانویه، برنامه باید
+نخست از دستگاه بخواهد داده‌هایش را در ذخیره‌سازی اولیه (معمولاً
+حافظه) کپی کند. آشناترین انواع دستگاه‌های ذخیره‌سازی ثانویه دستگاه‌های دیسکی
+مانند دیسک‌های سخت و حافظه‌های حالت جامد هستند که داده‌های فایل‌ها را
+به‌صورت ماندگار ذخیره می‌کنند. نمونه‌های دیگر عبارت‌اند از فلاپی‌دیسک‌ها، کارتریج‌های نوار مغناطیسی، یا حتی
+سرورهای فایل راه‌دور.</p>
+</div>
+<div class="paragraph">
+<p>شاید پیش‌تر تفاوت میان ذخیره‌سازی اولیه و
+ثانویه را با این عبارت‌ها در نظر نگرفته باشید، اما احتمالاً در برنامه‌هایتان
+با تفاوت‌هایشان روبه‌رو شده‌اید. برای مثال، پس از تعریف و
+مقداردهی متغیرهای معمولی (ذخیره‌سازی اولیه)، برنامه می‌تواند بی‌درنگ
+از آن‌ها در عملیات حسابی استفاده کند. اما هنگام کار با داده‌های فایل (ذخیره‌سازی
+ثانویه)، برنامه پیش از دسترسی به آن‌ها باید <a href="#_file_inputoutput">مقدارها را از
+فایل بخواند و در متغیرهای حافظه بریزد</a>.</p>
+</div>
+<div class="paragraph">
+<p>چند معیار مهم دیگر برای دسته‌بندی دستگاه‌های حافظه از
+ویژگی‌های عملکرد و ظرفیت آن‌ها برمی‌خیزد. سه سنجهٔ جالب‌تر
+عبارت‌اند از:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>ظرفیت</strong> (<span dir="ltr">capacity</span>): مقدار داده‌ای که یک دستگاه می‌تواند ذخیره کند. ظرفیت معمولاً
+با بایت سنجیده می‌شود.</p>
+</li>
+<li>
+<p><strong>تأخیر</strong> (<span dir="ltr">latency</span>): مدت زمانی که طول می‌کشد تا دستگاه، پس از دریافت دستور اجرای عملیات بازیابی داده،
+با داده پاسخ دهد. تأخیر معمولاً با کسرهایی از ثانیه (برای مثال، میلی‌ثانیه
+یا نانوثانیه) یا با چرخه‌های CPU سنجیده می‌شود.</p>
+</li>
+<li>
+<p><strong>نرخ انتقال</strong> (<span dir="ltr">transfer rate</span>): مقدار داده‌ای که در یک بازهٔ زمانی معین می‌تواند میان دستگاه و
+حافظهٔ اصلی جابه‌جا شود. نرخ انتقال را <strong>گذردهی</strong> (<span dir="ltr">throughput</span>) هم می‌نامند
+و معمولاً با بایت در ثانیه می‌سنجند.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>بررسی گوناگونی دستگاه‌های یک رایانهٔ امروزی شکاف عظیمی را در
+عملکرد دستگاه‌ها در هر سه سنجه آشکار می‌کند. این تفاوت عملکرد
+عمدتاً از دو عامل برمی‌خیزد: <em>فاصله</em> و <em>تفاوت فناوری‌های</em> به‌کاررفته
+برای ساخت دستگاه‌ها.</p>
+</div>
+<div class="paragraph">
+<p>فاصله از آن رو اثر دارد که سرانجام هر داده‌ای که برنامه بخواهد از آن استفاده کند
+باید برای پردازش در دسترس اجزای حسابی CPU، یعنی ALU، باشد.
+طراحان CPU ثبات‌ها را نزدیک ALU قرار می‌دهند تا زمان انتشار سیگنال
+میان این دو را کمینه کنند. بنابراین، با اینکه ثبات‌ها
+فقط چند بایت داده نگه می‌دارند و شمارشان زیاد نیست، مقدارهای ذخیره‌شده‌شان
+تقریباً بی‌درنگ در دسترس ALU است! در مقابل، دستگاه‌های ذخیره‌سازی ثانویه
+مانند دیسک‌ها داده‌ها را از راه چند دستگاه کنترلر که با
+سیم‌های بلندتری به هم وصل شده‌اند به حافظه منتقل می‌کنند. فاصلهٔ بیشتر و پردازش میانی،
+ذخیره‌سازی ثانویه را به‌شدت کند می‌کند.</p>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="title">«نانوثانیه‌های» گریس هاپر</div>
+<div class="paragraph">
+<p>گریس هاپر (Grace Hopper)، پیشگام رایانش و دریاسالار نیروی دریایی ایالات متحده، هنگام سخنرانی برای حضار
+اغلب تکه‌های سیمی به طول ۱۱٫۸ اینچ پخش می‌کرد.
+این تکه‌ها بیشترین مسافتی را نشان می‌دادند که یک سیگنال الکتریکی
+در یک نانوثانیه می‌پیماید و «نانوثانیه‌های گریس هاپر» نام داشتند. او از
+آن‌ها برای توصیف محدودیت‌های تأخیر در ارتباطات ماهواره‌ای و
+برای نشان دادن این نکته استفاده می‌کرد که چرا دستگاه‌های رایانشی برای سریع‌بودن باید کوچک باشند.
+ضبط‌هایی از سخنرانی‌های گریس هاپر دربارهٔ نانوثانیه‌هایش
+<a href="https://www.youtube.com/watch?v=9eyFDBPk4Yw">در یوتیوب موجود است</a>.</p>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>فناوری زیربنایی نیز تأثیر چشمگیری بر عملکرد دستگاه‌ها دارد.
+ثبات‌ها و حافظه‌های نهان از مدارهای نسبتاً ساده‌ای ساخته می‌شوند که فقط از
+چند گیت منطقی تشکیل شده‌اند. اندازهٔ کوچک و پیچیدگی ناچیزشان تضمین می‌کند
+که سیگنال‌های الکتریکی می‌توانند به‌سرعت در آن‌ها منتشر شوند و تأخیرشان را
+کاهش می‌دهد. در انتهای دیگر طیف، دیسک‌های سخت سنتی شامل
+صفحه‌های مغناطیسی چرخانی هستند که صدها گیگابایت داده نگه می‌دارند. با اینکه
+ذخیره‌سازی فشرده‌ای ارائه می‌دهند، تأخیر دسترسی‌شان نسبتاً بالاست، چون لازم است
+اجزای مکانیکی را در موقعیت درست قرار دهند و بچرخانند.</p>
+</div>
+<div class="paragraph">
+<p>در ادامهٔ این بخش، جزئیات دستگاه‌های ذخیره‌سازی اولیه و ثانویه را بررسی
+و ویژگی‌های عملکردی‌شان را تحلیل می‌کنیم.</p>
+</div>
+<div class="sect3">
+<h4 id="_primary_storage">۱۱.۲.۱ ذخیره‌سازی اولیه</h4>
+<div class="paragraph">
+<p>دستگاه‌های ذخیره‌سازی اولیه از <strong>حافظهٔ دسترسی تصادفی</strong> (<span dir="ltr">random access memory</span> یا RAM) ساخته شده‌اند؛ یعنی
+زمان دسترسی به داده به جایگاه آن در دستگاه بستگی ندارد.
+به بیان دیگر، RAM لازم نیست نگران چیزهایی مانند قراردادن قطعه‌های متحرک
+در موقعیت درست یا عقب‌زدن حلقهٔ نوار باشد. دو نوع RAM کاربرد گسترده دارند:
+<strong>حافظهٔ دسترسی تصادفی ایستا</strong> (<span dir="ltr">static RAM</span> یا SRAM) و <strong>حافظهٔ دسترسی تصادفی پویا</strong> (<span dir="ltr">dynamic RAM</span> یا DRAM)، و هر دو
+در رایانه‌های امروزی نقش مهمی دارند. <a href="#TabPrimaryStorage">جدول ۱۰۸</a> سنجه‌های عملکرد
+دستگاه‌های رایج ذخیره‌سازی اولیه و نوع RAM به‌کاررفته در آن‌ها را
+نشان می‌دهد.</p>
+</div>
+<table class="tableblock frame-all grid-all stretch" id="TabPrimaryStorage">
+<caption class="title">جدول ۱۰۸. ویژگی‌های دستگاه‌های ذخیره‌سازی اولیه در یک ایستگاه کاری معمولی سال ۲۰۲۰</caption>
+<colgroup>
+<col style="width: 25%;"/>
+<col style="width: 25%;"/>
+<col style="width: 25%;"/>
+<col style="width: 25%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">دستگاه</th>
+<th class="tableblock halign-left valign-top">ظرفیت</th>
+<th class="tableblock halign-left valign-top">تأخیر تقریبی</th>
+<th class="tableblock halign-left valign-top">نوع RAM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ثبات</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">۴ تا ۸ بایت</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">کمتر از ۱ نانوثانیه</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SRAM</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">حافظهٔ نهان CPU</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">۱ تا ۳۲ مگابایت</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">۵ نانوثانیه</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SRAM</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">حافظهٔ اصلی</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">۴ تا ۶۴ گیگابایت</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">۱۰۰ نانوثانیه</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DRAM</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>SRAM داده‌ها را در مدارهای الکتریکی کوچک (برای مثال،
+<a href="#_rs_latch">لچ‌ها</a>) ذخیره می‌کند. SRAM معمولاً سریع‌ترین
+نوع حافظه است، و طراحان آن را مستقیماً درون CPU می‌گنجانند تا
+<a href="#_cpu_register">ثبات‌ها</a> و حافظه‌های نهان را بسازند. SRAM
+از نظر هزینهٔ ساخت، هزینهٔ عملیاتی (مصرف توان)،
+و فضایی که اشغال می‌کند نسبتاً گران است. روی هم رفته، این هزینه‌ها
+مقدار ذخیره‌سازی SRAM را که یک CPU می‌تواند در خود جا دهد محدود می‌کنند.</p>
+</div>
+<div class="paragraph">
+<p>DRAM داده‌ها را با اجزای الکتریکی‌ای به نام <em>خازن</em> ذخیره می‌کند که
+بار الکتریکی نگه می‌دارند. «پویا» نامیده می‌شود چون یک سیستم DRAM باید بار
+خازن‌هایش را مدام تازه‌سازی کند تا مقدار ذخیره‌شده حفظ شود. سیستم‌های امروزی
+از DRAM برای پیاده‌سازی حافظهٔ اصلی روی ماژول‌هایی استفاده می‌کنند که از راه
+یک مسیر ارتباطی پرسرعت به نام <strong>گذرگاه حافظه</strong> (<span dir="ltr">memory bus</span>) به CPU وصل می‌شوند.</p>
+</div>
+<div class="paragraph">
+<p><a href="#FigMemoryBus">شکل ۱۴۷</a> جایگاه دستگاه‌های ذخیره‌سازی اولیه را نسبت به
+گذرگاه حافظه نشان می‌دهد. برای بازیابی یک مقدار از حافظه، CPU نشانی
+دادهٔ موردنظرش را روی گذرگاه حافظه می‌گذارد و به ماژول‌های حافظه علامت می‌دهد که
+یک خواندن انجام دهند. پس از تأخیری کوتاه، ماژول حافظه
+مقدار ذخیره‌شده در نشانی درخواست‌شده را از طریق گذرگاه به CPU می‌فرستد.</p>
+</div>
+<div class="imageblock text-center" id="FigMemoryBus">
+<div class="content">
+<img alt="ثبات‌ها و ALU در CPU نزدیک یکدیگرند. CPU از راه یک گذرگاه حافظه به حافظهٔ اصلی وصل می‌شود؛ این گذرگاه از چند دستهٔ سیم برای مبادلهٔ نشانی‌ها، داده‌ها و سیگنال‌های کنترلی میان CPU و حافظه تشکیل شده است." src="images/MemoryBus.png" width="800"/>
+</div>
+<div class="title">شکل ۱۴۷. ذخیره‌سازی اولیه و معماری گذرگاه حافظه</div>
+</div>
+<div class="paragraph">
+<p>با اینکه CPU و حافظهٔ اصلی از نظر فیزیکی فقط چند اینچ از
+هم فاصله دارند، داده‌ها هنگام جابه‌جایی میان
+CPU و حافظهٔ اصلی باید از گذرگاه حافظه عبور کنند. فاصله و مدارهای اضافیِ میان آن‌ها
+تأخیر حافظهٔ اصلی را بیشتر و نرخ انتقالش را نسبت به
+ذخیره‌سازی درون CPU کمتر می‌کند. در نتیجه، گذرگاه حافظه را گاهی
+<strong>گلوگاه فون نویمان</strong> (<span dir="ltr">von Neumann bottleneck</span>) می‌نامند. البته، با وجود عملکرد پایین‌ترش، حافظهٔ اصلی
+همچنان مؤلفه‌ای ضروری است، چون چندین مرتبهٔ بزرگی بیش از
+آنچه در CPU جا می‌شود داده نگه می‌دارد. مانند دیگر شکل‌های ذخیره‌سازی،
+میان ظرفیت و سرعت موازنه‌ای روشن وجود دارد.</p>
+</div>
+<div class="paragraph">
+<p><strong>حافظهٔ نهان CPU</strong> (<span dir="ltr">CPU cache</span>؛ تلفظ انگلیسی «کَش») هم از نظر فیزیکی و هم از نظر
+ویژگی‌های عملکرد و ظرفیت در میانهٔ ثبات‌ها و حافظهٔ اصلی جای دارد. یک حافظهٔ نهان CPU معمولاً چند کیلوبایت تا چند مگابایت
+داده را مستقیماً روی CPU نگه می‌دارد، اما از نظر فیزیکی حافظه‌های نهان به‌اندازهٔ ثبات‌ها
+به ALU نزدیک نیستند. از این رو دسترسی به حافظه‌های نهان از حافظهٔ اصلی سریع‌تر است، اما
+برای آماده‌کردن داده جهت محاسبه چند چرخهٔ بیشتر از ثبات‌ها لازم دارند.</p>
+</div>
+<div class="paragraph">
+<p>برنامه‌نویس مقدارها را صراحتاً در حافظهٔ نهان بار نمی‌کند؛ مدار کنترلی درون
+CPU به‌طور خودکار زیرمجموعه‌ای از محتوای حافظهٔ اصلی را در حافظهٔ نهان ذخیره می‌کند.
+CPUها راهبردی عمل می‌کنند و تعیین می‌کنند چه زیرمجموعه‌ای از حافظهٔ اصلی را
+در حافظه‌های نهان نگه دارند تا هرچه بیشتر درخواست‌های حافظه را
+حافظهٔ نهان (با عملکرد بسیار بالاتر) پاسخ دهد. بخش‌های بعدی این
+فصل تصمیم‌های طراحی در ساخت حافظهٔ نهان و الگوریتم‌هایی را که
+باید تعیین کنند چه داده‌هایی در آن ذخیره شود شرح می‌دهند.</p>
+</div>
+<div class="paragraph">
+<p>سیستم‌های واقعی چند سطح حافظهٔ نهان دارند که مانند نسخهٔ کوچک‌شدهٔ سلسله‌مراتب حافظه
+رفتار می‌کنند. یعنی ممکن است یک CPU <strong>حافظهٔ نهان سطح یک</strong> (<span dir="ltr">L1 cache</span>) بسیار
+کوچک و سریع داشته باشد که زیرمجموعه‌ای از <strong>حافظهٔ نهان سطح دو</strong> (<span dir="ltr">L2 cache</span>) کمی بزرگ‌تر و کندتر را نگه می‌دارد،
+و این هم به‌نوبهٔ خود زیرمجموعه‌ای از <strong>حافظهٔ نهان سطح سه</strong> (<span dir="ltr">L3 cache</span>) بزرگ‌تر و کندتر را.
+ادامهٔ این بخش سیستمی را توصیف می‌کند که فقط یک حافظهٔ نهان دارد،
+اما برهم‌کنش حافظه‌های نهان در یک سیستم واقعی بسیار شبیه
+برهم‌کنش یک حافظهٔ نهان با حافظهٔ اصلی است که در ادامه شرح داده می‌شود.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-note" title="نکته"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>اگر کنجکاوید اندازهٔ حافظه‌های نهان و حافظهٔ اصلی سیستم شما چقدر است،
+دستور <code>lscpu</code> اطلاعات CPU (از جمله ظرفیت حافظه‌های نهان آن) را
+چاپ می‌کند. اجرای <code>free -m</code> ظرفیت حافظهٔ اصلی سیستم را برحسب
+مگابایت نشان می‌دهد.</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_secondary_storage">۱۱.۲.۲ ذخیره‌سازی ثانویه</h4>
+<div class="paragraph">
+<p>از نظر فیزیکی، دستگاه‌های ذخیره‌سازی ثانویه از حافظهٔ اصلی هم دورتر از CPU
+به سیستم وصل می‌شوند. در مقایسه با بیشتر تجهیزات رایانه‌ای دیگر،
+دستگاه‌های ذخیره‌سازی ثانویه در طول سال‌ها دگرگونی چشمگیری داشته‌اند، و
+همچنان طرح‌هایی متنوع‌تر از دیگر اجزا دارند. <a href="https://en.wikipedia.org/wiki/Punched_card">کارت پانچِ</a>
+نمادین به اپراتور انسانی اجازه می‌داد با ایجاد سوراخ‌های کوچک در یک تکه کاغذ ضخیم، شبیه
+کارت فهرست، داده ذخیره کند. کارت‌های پانچ که طرحشان به سرشماری سال ۱۸۹۰ ایالات متحده برمی‌گردد،
+تا دههٔ ۱۹۶۰ و تا اوایل دههٔ ۱۹۷۰ داده‌های کاربران (اغلب برنامه‌ها) را
+با اطمینان ذخیره می‌کردند.</p>
+</div>
+<div class="paragraph">
+<p><a href="https://en.wikipedia.org/wiki/Magnetic_tape_data_storage">درایو نواری</a> داده‌ها را
+روی حلقهٔ نوار مغناطیسی ذخیره می‌کند. اگرچه این درایوها عموماً چگالی ذخیره‌سازی خوبی
+(اطلاعات فراوان در اندازه‌ای کوچک) با هزینهٔ کم دارند، دسترسی به آن‌ها کند است، چون باید
+حلقه را تا مکان درست بپیچانند.
+با اینکه بیشتر کاربران رایانه دیگر کمتر با آن‌ها برخورد می‌کنند، درایوهای نواری
+هنوز هم در عملیات ذخیره‌سازی حجیم (برای مثال، پشتیبان‌گیری از داده‌های بزرگ) که در آن‌ها
+انتظار می‌رود خواندن دوبارهٔ داده‌ها به‌ندرت پیش بیاید، بسیار به‌کار می‌روند. درایوهای نواری امروزی
+حلقهٔ نوار مغناطیسی را برای سهولت استفاده در کارتریج‌های کوچک جای می‌دهند.</p>
+</div>
+<div class="imageblock" id="FigStorageDevices">
+<div class="content">
+<img alt="عکس‌هایی از دستگاه‌های ذخیره‌سازی ثانویهٔ کلاسیک." src="images/StorageDevices.png"/>
+</div>
+<div class="title">شکل ۱۴۸. عکس‌های نمونه از (الف) یک کارت پانچ، (ب) یک حلقهٔ نوار مغناطیسی، و (ج) فلاپی‌دیسک‌هایی در اندازه‌های گوناگون. تصویرها از <a href="https://www.wikipedia.org">ویکی‌پدیا</a>.</div>
+</div>
+<div class="paragraph">
+<p>رسانه‌های قابل‌جداسازی مانند <a href="https://en.wikipedia.org/wiki/Floppy_disk">فلاپی‌دیسک‌ها</a>
+و <a href="https://en.wikipedia.org/wiki/Optical_disc">دیسک‌های نوری</a> شکل پرکاربرد دیگری از ذخیره‌سازی ثانویه‌اند.
+فلاپی‌دیسک‌ها حاوی محور رسانهٔ ضبط مغناطیسی‌اند که روی یک هد دیسک
+می‌چرخد و هد محتوای آن را می‌خواند و می‌نویسد. <a href="#FigStorageDevices">شکل ۱۴۸</a> عکس‌هایی از یک کارت پانچ، یک درایو نواری
+و یک فلاپی‌دیسک را نشان می‌دهد. دیسک‌های نوری مانند CD، DVD و Blu-ray
+اطلاعات را با فرورفتگی‌های کوچک روی دیسک ذخیره می‌کنند. درایو با تاباندن لیزر به آن، دیسک را
+می‌خواند، و وجود یا نبود فرورفتگی‌ها باعث می‌شود
+پرتو بازتاب شود (یا نشود) و صفرها و یک‌ها را کدگذاری کند.</p>
+</div>
+<div class="sect4">
+<h5 id="_modern_secondary_storage">ذخیره‌سازی ثانویهٔ امروزی</h5>
+<table class="tableblock frame-all grid-all stretch" id="TabSecondaryStorage">
+<caption class="title">جدول ۱۰۹. ویژگی‌های دستگاه‌های ذخیره‌سازی ثانویه در یک ایستگاه کاری معمولی سال ۲۰۲۰</caption>
+<colgroup>
+<col style="width: 25%;"/>
+<col style="width: 25%;"/>
+<col style="width: 25%;"/>
+<col style="width: 25%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">دستگاه</th>
+<th class="tableblock halign-left valign-top">ظرفیت</th>
+<th class="tableblock halign-left valign-top">تأخیر</th>
+<th class="tableblock halign-left valign-top">نرخ انتقال</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">دیسک فلش</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">۰٫۵ تا ۲ ترابایت</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">۰٫۱ تا ۱ میلی‌ثانیه</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">۲۰۰ تا ۳٬۰۰۰ مگابایت در ثانیه</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">دیسک سخت سنتی</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">۰٫۵ تا ۱۰ ترابایت</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">۵ تا ۱۰ میلی‌ثانیه</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">۱۰۰ تا ۲۰۰ مگابایت در ثانیه</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">سرور شبکهٔ راه‌دور</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">بسیار متغیر</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">۲۰ تا ۲۰۰ میلی‌ثانیه</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">بسیار متغیر</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><a href="#TabSecondaryStorage">جدول ۱۰۹</a> دستگاه‌های ذخیره‌سازی ثانویه‌ای را که امروزه معمولاً
+در ایستگاه‌های کاری در دسترس‌اند توصیف می‌کند. <a href="#FigIOBus">شکل ۱۴۹</a> نشان می‌دهد که مسیر
+ذخیره‌سازی ثانویه تا حافظهٔ اصلی عموماً از چند
+کنترلر دستگاه میانی می‌گذرد. برای مثال، یک دیسک سخت معمولی به یک کنترلر Serial ATA
+وصل می‌شود، که آن هم به کنترلر ورودی/خروجی سیستم وصل می‌شود و این نیز به
+گذرگاه حافظه. این دستگاه‌های میانی با پنهان‌کردن جزئیات ارتباط با دیسک از
+سیستم‌عامل و برنامه‌نویس، استفاده از دیسک‌ها را آسان‌تر می‌کنند.
+با این حال، هنگام عبور داده از
+دستگاه‌های اضافی، تأخیرهای انتقال هم پدید می‌آورند.</p>
+</div>
+<div class="imageblock text-center" id="FigIOBus">
+<div class="content">
+<img alt="حافظهٔ نهان CPU روی CPU و میان ثبات‌ها و اتصال CPU به گذرگاه حافظه قرار دارد. یک کنترلر ورودی/خروجی نیز به گذرگاه حافظه وصل است که خود به چند کنترلر اختصاصی‌تر مانند SATA، USB و IDE وصل می‌شود." src="images/IOBus.png" width="800"/>
+</div>
+<div class="title">شکل ۱۴۹. ذخیره‌سازی ثانویه و معماری گذرگاه ورودی/خروجی</div>
+</div>
+<div class="paragraph">
+<p>دو دستگاه ذخیره‌سازی ثانویهٔ رایج امروزی <strong>دیسک‌های سخت</strong> (<span dir="ltr">hard disk drives</span>؛ HDD)
+و <strong>حافظه‌های حالت جامد</strong> (<span dir="ltr">solid-state drives</span>؛ SSD) مبتنی بر فلش‌اند. یک دیسک سخت از
+چند صفحهٔ تخت و دایره‌ای تشکیل شده که از مادهٔ مناسب برای ضبط مغناطیسی ساخته شده‌اند.
+صفحه‌ها سریع می‌چرخند، معمولاً با سرعتی میان ۵٬۰۰۰ تا
+۱۵٬۰۰۰ دور در دقیقه. در حین چرخش صفحه‌ها، یک بازوی مکانیکی کوچک
+که هد دیسک در نوکش است روی صفحه حرکت می‌کند تا داده‌ها را از
+شیارهای هم‌مرکز (ناحیه‌هایی از صفحه با قطر یکسان) بخواند یا روی آن‌ها بنویسد.</p>
+</div>
+<div class="paragraph">
+<p><a href="#FigDiskParts">شکل ۱۵۰</a> اجزای اصلی یک
+<a href="https://en.wikipedia.org/wiki/Hard_disk_drive">دیسک سخت</a> را نشان می‌دهد. پیش از دسترسی به
+داده، دیسک باید هد دیسک را با شیاری که حاوی دادهٔ موردنظر است هم‌تراز کند.
+هم‌ترازکردن مستلزم بیرون‌آوردن یا جمع‌کردن بازو تا آن‌جاست که
+هد بالای شیار قرار بگیرد. حرکت‌دادن بازوی دیسک <strong>جست‌وجو</strong> (<span dir="ltr">seeking</span>) نامیده می‌شود، و
+چون به حرکت مکانیکی نیاز دارد، جست‌وجو تأخیر کوچکی را با نام <strong>زمان جست‌وجو</strong> (<span dir="ltr">seek time</span>)
+به دسترسی به داده‌ها می‌افزاید (چند میلی‌ثانیه). وقتی بازو در موقعیت درست قرار گرفت، دیسک باید منتظر بماند تا صفحه بچرخد
+تا هد دیسک درست بالای مکانی قرار گیرد که دادهٔ موردنظر را نگه می‌دارد. این کار
+تأخیر کوتاه دیگری (چند میلی‌ثانیهٔ دیگر) را پدید می‌آورد که <strong>تأخیر چرخشی</strong> (<span dir="ltr">rotational latency</span>) نام دارد.
+بنابراین، به‌سبب ویژگی‌های مکانیکی‌شان، دیسک‌های سخت تأخیر دسترسی
+بسیار بیشتری از دستگاه‌های ذخیره‌سازی اولیهٔ توصیف‌شده در پیش دارند.</p>
+</div>
+<div class="imageblock text-center" id="FigDiskParts">
+<div class="content">
+<img alt="عکسی از درون یک دیسک سخت که اجزایش نام‌گذاری شده است." src="images/DiskParts.png" width="650"/>
+</div>
+<div class="title">شکل ۱۵۰. اجزای اصلی یک دیسک سخت</div>
+</div>
+<div class="paragraph">
+<p>در چند سال اخیر، SSDها که قطعهٔ متحرک ندارند (و در نتیجه تأخیرشان کمتر است)
+به‌سرعت به شهرت رسیده‌اند. به این دلیل «حالت جامد» نامیده می‌شوند که
+به حرکت مکانیکی متکی نیستند. اگرچه چند فناوری حالت جامد وجود دارد،
+<a href="https://en.wikipedia.org/wiki/Flash_memory">حافظهٔ فلش</a> در دستگاه‌های SSD تجاری فرمان می‌راند. جزئیات فنی حافظهٔ فلش
+خارج از حوصلهٔ این کتاب است، اما همین‌قدر کافی است بدانیم که دستگاه‌های مبتنی بر فلش، خواندن، نوشتن و پاک‌کردن داده را
+با سرعتی بیشتر از دیسک‌های سخت سنتی ممکن می‌کنند. با اینکه هنوز داده‌ها را به‌اندازهٔ همتاهای مکانیکی‌شان
+فشرده ذخیره نمی‌کنند، در بیشتر دستگاه‌های مصرفی مانند لپ‌تاپ‌ها
+جای دیسک‌های چرخان را عمدتاً گرفته‌اند.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_locality">۱۱.۳ محلیت</h3>
+<div class="paragraph">
+<p>از آنجا که <a href="#_the_memory_hierarchy">دستگاه‌های حافظه از نظر ویژگی‌های عملکرد و
+ظرفیت ذخیره‌سازی تفاوت‌های چشمگیری دارند</a>، سیستم‌های امروزی چند شکل ذخیره‌سازی را
+با هم یکپارچه می‌کنند. خوشبختانه بیشتر برنامه‌ها الگوهای مشترکی در دسترسی به حافظه
+نشان می‌دهند که به آن <strong>محلیت</strong> می‌گویند، و طراحان سخت‌افزاری‌ای می‌سازند که از محلیت خوب
+بهره می‌برد و داده‌ها را به‌طور خودکار به جای مناسب منتقل می‌کند. به‌طور مشخص، سیستم با انتقال آن
+زیرمجموعه از داده‌ها که برنامه فعالانه از آن‌ها استفاده می‌کند به ذخیره‌سازی‌ای که نزدیک
+مدارهای محاسباتی CPU قرار دارد (برای مثال، در یک ثبات یا حافظهٔ نهان CPU)، عملکرد را بهبود می‌دهد.
+هر چه داده‌های موردنیاز در سلسله‌مراتب به سمت CPU بالا می‌آیند، داده‌های بلااستفاده
+تا زمانی که برنامه دوباره به آن‌ها نیاز پیدا کند، به ذخیره‌سازی کندتر و دورتر می‌روند.</p>
+</div>
+<div class="paragraph">
+<p>از دید طراح سیستم، ساختن سیستمی که از محلیت بهره ببرد یک مسئلهٔ انتزاع است. سیستم
+دیدی انتزاعی از دستگاه‌های حافظه فراهم می‌کند، به‌طوری که برای برنامه‌نویسان چنین به نظر می‌رسد
+که مجموع ظرفیت همهٔ حافظه‌ها را با ویژگی‌های عملکردی ذخیره‌سازی سریع روی تراشه در اختیار دارند.
+البته این توهمِ دلپذیر را نمی‌توان کاملاً محقق کرد، اما سیستم‌های امروزی با بهره‌گیری از محلیت برنامه،
+برای بیشتر برنامه‌های خوب‌نوشته عملکرد مطلوبی به دست می‌آورند.</p>
+</div>
+<div class="paragraph">
+<p>سیستم‌ها عمدتاً از دو شکل محلیت بهره می‌برند:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>محلیت زمانی:</strong> (<span dir="ltr">temporal locality</span>) برنامه‌ها گرایش دارند در طول زمان بارها به داده‌های یکسان
+دسترسی پیدا کنند. یعنی اگر برنامه‌ای اخیراً از یک متغیر استفاده کرده باشد، احتمالاً به‌زودی دوباره از
+آن متغیر استفاده می‌کند.</p>
+</li>
+<li>
+<p><strong>محلیت مکانی:</strong> (<span dir="ltr">spatial locality</span>) برنامه‌ها گرایش دارند به داده‌هایی دسترسی پیدا کنند که نزدیک
+داده‌های دیگری است که پیش‌تر به آن‌ها دسترسی داشته‌اند. «نزدیک» در اینجا به نشانی حافظهٔ داده اشاره دارد.
+برای مثال، اگر برنامه‌ای به داده‌های واقع در نشانی‌های <em>N</em> و <em>N+4</em> دسترسی پیدا کند، احتمالاً
+به‌زودی به <em>N+8</em> هم دسترسی پیدا می‌کند.</p>
+</li>
+</ol>
+</div>
+<div class="sect3">
+<h4 id="_locality_examples_in_code">۱۱.۳.۱ نمونه‌هایی از محلیت در کد</h4>
+<div class="paragraph">
+<p>خوشبختانه الگوهای رایج برنامه‌نویسی هر دو شکل محلیت را بسیار زیاد از خود نشان می‌دهند.
+برای نمونه، تابع زیر را در نظر بگیرید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cm">/* Sum up the elements in an integer array of length len. */</span>
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-nf">sum_array</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">len</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">sum</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">len</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">sum</span><span class="tok-w"> </span><span class="tok-o">+=</span><span class="tok-w"> </span><span class="tok-n">array</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">];</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-n">sum</span><span class="tok-p">;</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>در این کد، ماهیت تکراری حلقهٔ <code>for</code> برای <code>i</code>، <code>len</code>، <code>sum</code> و <code>array</code> (نشانی پایهٔ آرایه) محلیت زمانی پدید می‌آورد،
+چون برنامه در هر تکرار حلقه به این متغیرها دسترسی پیدا می‌کند.
+بهره‌گیری از این محلیت زمانی به سیستم اجازه می‌دهد هر متغیر را فقط یک بار از حافظهٔ اصلی در حافظهٔ نهان CPU
+بارگذاری کند. هر دسترسی بعدی را می‌توان از حافظهٔ نهانِ بسیار سریع‌تر پاسخ داد.</p>
+</div>
+<div class="paragraph">
+<p>دسترسی به محتوای آرایه نیز از محلیت مکانی سود می‌برد. با اینکه برنامه به هر عنصر آرایه فقط یک بار
+دسترسی پیدا می‌کند، سیستم امروزی هر بار بیش از یک <code>int</code> را از حافظه به حافظهٔ نهان CPU می‌آورد. یعنی دسترسی به
+اولین اندیس آرایه حافظهٔ نهان را نه فقط با نخستین عدد صحیح، بلکه با چند عدد صحیح بعد از آن هم پر می‌کند.
+اینکه دقیقاً <em>چند</em> عدد صحیح اضافی به حافظهٔ نهان منتقل شود به <em>اندازهٔ بلوک</em> (<span dir="ltr">block size</span>) حافظهٔ نهان بستگی دارد
+— مقدار داده‌ای که هر بار یک‌جا به حافظهٔ نهان منتقل می‌شود.</p>
+</div>
+<div class="paragraph">
+<p>برای مثال، با اندازهٔ بلوک ۱۶ بایت، سیستم هر بار چهار عدد صحیح را از حافظه به حافظهٔ نهان کپی می‌کند.
+بنابراین دسترسی به نخستین عدد صحیح هزینهٔ نسبتاً بالای دسترسی به حافظهٔ اصلی را دارد، اما دسترسی به سه عدد بعدی
+از حافظهٔ نهان پاسخ داده می‌شود، حتی اگر برنامه پیش‌تر هرگز به آن‌ها دسترسی نداشته باشد.</p>
+</div>
+<div class="paragraph">
+<p>در بسیاری از موارد، برنامه‌نویس می‌تواند با نوشتن عمدی کدی که الگوهای محلیت خوبی دارد به سیستم کمک کند.
+برای مثال، حلقه‌های تودرتویی را در نظر بگیرید که به همهٔ عنصرهای یک ماتریس <em>N</em>×<em>N</em> دسترسی پیدا می‌کنند
+(همین مثال در مقدمهٔ این فصل هم آمده بود):</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">جدول ۱۱۰. دو نسخه از تابعی که به همهٔ عنصرهای یک ماتریس <em>N</em>×<em>N</em> دسترسی پیدا می‌کند. این دو فقط در شیوهٔ اندیس‌گذاری حافظهٔ ماتریس تفاوت دارند، اما نسخهٔ ۱ (چپ) حدود پنج برابر سریع‌تر اجرا می‌شود.</caption>
+<colgroup>
+<col style="width: 50%;"/>
+<col style="width: 50%;"/>
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">float</span><span class="tok-w"> </span><span class="tok-nf">averageMat_v1</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">mat</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">j</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">            </span><span class="tok-c1">// Note indexing: [i][j]</span>
+<span class="tok-w">            </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">+=</span><span class="tok-w"> </span><span class="tok-n">mat</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">][</span><span class="tok-n">j</span><span class="tok-p">];</span>
+<span class="tok-w">        </span><span class="tok-p">}</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-kt">float</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">/</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">n</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">);</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">float</span><span class="tok-w"> </span><span class="tok-nf">averageMat_v2</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">mat</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">j</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">            </span><span class="tok-c1">// Note indexing: [j][i]</span>
+<span class="tok-w">            </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">+=</span><span class="tok-w"> </span><span class="tok-n">mat</span><span class="tok-p">[</span><span class="tok-n">j</span><span class="tok-p">][</span><span class="tok-n">i</span><span class="tok-p">];</span>
+<span class="tok-w">        </span><span class="tok-p">}</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-kt">float</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">/</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">n</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">);</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>در هر دو نسخه، متغیرهای حلقه (<code>i</code> و <code>j</code>) و متغیر انباره (<code>total</code>) محلیت زمانی خوبی نشان می‌دهند، زیرا
+حلقه‌ها در هر تکرار بارها از آن‌ها استفاده می‌کنند. بنابراین سیستم هنگام اجرای این کد
+آن متغیرها را در مکان‌های ذخیره‌سازی سریعِ روی CPU نگه می‌دارد تا عملکرد خوبی به دست آید.</p>
+</div>
+<div class="paragraph">
+<p>اما به‌دلیل <a href="#_two_dimensional_array_memory_layout">سازمان‌دهی ماتریس در حافظه به‌صورت <em>ترتیب
+سطری</em></a>، نسخهٔ اول کد (چپ) حدود پنج برابر سریع‌تر از نسخهٔ دوم (راست) اجرا می‌شود.
+این اختلاف از تفاوت در محلیت مکانی ناشی می‌شود — نسخهٔ اول
+مقدارهای ماتریس را به‌صورت متوالی در حافظه می‌خواند (یعنی به‌ترتیب نشانی‌های پیاپی حافظه).
+بنابراین از سیستمی که بلوک‌های بزرگ را از حافظه به حافظهٔ نهان می‌آورد سود می‌برد، چون
+برای هر بلوک از مقدارها فقط یک بار هزینهٔ رفتن به حافظه را می‌پردازد.</p>
+</div>
+<div class="paragraph">
+<p>نسخهٔ دوم مقدارهای ماتریس را با جهش‌های مکرر میان سطرها و در نشانی‌های غیرمتوالی حافظه می‌خواند.
+این نسخه در دسترس‌های بعدی خود <em>هرگز</em> از یک بلوک حافظهٔ نهان دوباره نمی‌خواند، و برای حافظهٔ نهان
+چنین به نظر می‌رسد که به آن بلوک نیازی نیست. در نتیجه برای هر مقداری از ماتریس که می‌خواند، هزینهٔ رفتن به حافظه را می‌پردازد.</p>
+</div>
+<div class="paragraph">
+<p>این مثال نشان می‌دهد برنامه‌نویس چگونه می‌تواند بر هزینه‌های سطح سیستمِ اجرای یک برنامه اثر بگذارد.
+هنگام نوشتن برنامه‌های پرعملکرد، به‌ویژه برنامه‌هایی که با الگویی منظم به آرایه‌ها دسترسی پیدا می‌کنند،
+این اصول را در ذهن داشته باشید.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_from_locality_to_caches">۱۱.۳.۲ از محلیت تا حافظهٔ نهان</h4>
+<div class="paragraph">
+<p>برای روشن‌شدن اینکه مفاهیم محلیت زمانی و مکانی چگونه طراحی حافظهٔ نهان را ممکن می‌کنند،
+سناریویی با اشیای آشنای دنیای واقعی را برمی‌گزینیم: کتاب‌ها. فرض کنید فیونا (<span dir="ltr">Fiona</span>) همهٔ تکلیف‌هایش را
+پشت میزی در اتاق خوابگاهش انجام می‌دهد و روی این میز فقط جای سه کتاب هست.
+درست بیرون اتاقش یک قفسهٔ کتاب دارد که جای بسیار بیشتری از میز دارد. سرانجام، آن‌سوی پردیس
+دانشگاهش کتابخانه‌ای با تنوع عظیمی از کتاب‌ها قرار دارد. «سلسله‌مراتب ذخیره‌سازی کتاب» در این مثال
+می‌تواند چیزی شبیه <a href="#FigBookHierarchy">شکل ۱۵۱</a> باشد. با این سناریو بررسی می‌کنیم
+محلیت چگونه می‌تواند راهنمای انتخاب مکان نگهداری کتاب‌های فیونا باشد.</p>
+</div>
+<div class="imageblock text-center" id="FigBookHierarchy">
+<div class="content">
+<img alt="به‌ترتیب، از (دسترسی سریع، ظرفیت کم) تا (دسترسی کند، ظرفیت زیاد): میز، قفسه، کتابخانه." src="images/BookHierarchy.png" width="700"/>
+</div>
+<div class="title">شکل ۱۵۱. یک سلسله‌مراتب فرضی ذخیره‌سازی کتاب</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_temporal_locality">۱۱.۳.۳ محلیت زمانی</h4>
+<div class="paragraph">
+<p>محلیت زمانی می‌گوید اگر کتابی هست که فیونا مرتب از آن استفاده می‌کند، باید آن را تا
+حد ممکن نزدیک میزش نگه دارد. اگر گاهی لازم شود برای باز کردن جای کار موقت آن را به قفسه ببرد،
+هزینه‌اش چندان زیاد نیست، اما احمقانه است که کتابی را به کتابخانه برگرداند
+و فردا دوباره به آن نیاز پیدا کند. عکسش هم درست است: اگر کتابی جای باارزش میز یا قفسه‌اش را اشغال کرده
+و مدتی طولانی از آن استفاده نکرده، آن کتاب نامزد خوبی برای بازگشت به کتابخانه است.</p>
+</div>
+<div class="paragraph">
+<p>پس فیونا کدام کتاب‌ها را باید به جای گران‌بهای میزش ببرد؟ در این مثال، دانشجوهای واقعی
+احتمالاً به تکلیف‌های پیش‌رویشان نگاه می‌کنند و کتاب‌هایی را برمی‌گزینند که
+انتظار دارند مفیدترین باشند. به بیان دیگر، برای گرفتن بهترین تصمیم دربارهٔ ذخیره‌سازی، در حالت
+ایده‌آل به اطلاعاتی دربارهٔ <em>استفادهٔ آینده</em> نیاز دارند.</p>
+</div>
+<div class="paragraph">
+<p>متأسفانه طراحان سخت‌افزار هنوز نیافته‌اند چگونه مدارهایی بسازند که آینده را پیش‌بینی کنند.
+به‌جای پیش‌بینی، می‌توان سیستمی را تصور کرد که از برنامه‌نویس یا کاربر می‌خواهد
+از پیش به سیستم بگوید برنامه چگونه از داده‌ها استفاده خواهد کرد تا جای‌گذاری آن‌ها بهینه شود.
+چنین راهبردی ممکن است در کاربردهای تخصصی (برای مثال، پایگاه‌های داده‌ٔ بزرگ) که الگوهای دسترسی‌شان <em>بسیار</em> منظم است
+خوب کار کند. اما در یک سیستم همه‌منظوره مانند رایانهٔ شخصی، الزام کاربر به اطلاع‌رسانی پیشین بار بسیار سنگینی است — بسیاری از کاربران
+نمی‌خواهند (یا نمی‌توانند) جزئیات کافی برای کمک به تصمیم‌گیری درست سیستم بدهند.</p>
+</div>
+<div class="paragraph">
+<p>بنابراین سیستم‌ها به‌جای تکیه بر اطلاعات دسترسی آینده، گذشته را پیش‌بینی‌کنندهٔ آنچه
+<em>احتمالاً</em> در آینده رخ می‌دهد می‌گیرند. اگر این ایده را در مثال کتاب‌ها به کار ببریم، راهبردی نسبتاً ساده (اما همچنان
+بسیار مؤثر) برای اداره‌کردن جای‌های نگهداری کتاب به دست می‌آید:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>هر وقت فیونا به کتابی نیاز داشته باشد، آن را از هر جا که هست برمی‌دارد و روی میزش
+می‌گذارد.</p>
+</li>
+<li>
+<p>اگر میز از قبل پر باشد، کتابی را که <em>کمترین استفادهٔ اخیر</em> (<span dir="ltr">least recently used</span>) را داشته
+(یعنی کتابی که بیشترین مدت دست‌نخورده روی میز مانده) به قفسه می‌برد.</p>
+</li>
+<li>
+<p>اگر قفسه پر باشد، کتابی از قفسه را که کمترین استفادهٔ اخیر را داشته به کتابخانه برمی‌گرداند تا جا باز شود.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>این طرح شاید بی‌نقص نباشد، اما سادگی‌اش آن را جذاب می‌کند. تنها چیزی که لازم دارد
+توانایی جابه‌جایی کتاب‌ها میان جای‌های نگهداری و مقدار کمی فراداده دربارهٔ ترتیب استفادهٔ پیشین از
+کتاب‌ها. افزون بر این، این طرح دو هدف نخستین محلیت زمانی را به‌خوبی برآورده می‌کند:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>کتاب‌های پراستفاده احتمالاً روی میز یا قفسه می‌مانند و از رفت‌وآمدهای
+بی‌مورد به کتابخانه جلوگیری می‌شود.</p>
+</li>
+<li>
+<p>کتاب‌های کم‌استفاده سرانجام به کتابی با کمترین استفادهٔ اخیر تبدیل می‌شوند، و در آن مرحله
+برگرداندنشان به کتابخانه منطقی است.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>به‌کار بردن این راهبرد برای دستگاه‌های ذخیره‌سازی اولیه بسیار شبیه مثال کتاب‌هاست: هنگامی که داده‌ها از حافظهٔ اصلی
+در ثبات‌های CPU بارگذاری می‌شوند، در حافظهٔ نهان CPU برایشان جا باز کن. اگر حافظهٔ نهان از قبل پر باشد، با
+<strong>اخراج</strong> (<span dir="ltr">evict</span>) داده‌ای از حافظهٔ نهان که کمترین استفادهٔ اخیر را داشته و بازگرداندن آن به حافظهٔ اصلی جا باز کن. در
+<a href="#_cpu_caches">بخش بعدیِ مربوط به حافظهٔ نهان</a>
+جزئیات ساخت چنین سازوکارهایی را در سیستم‌های حافظهٔ نهان امروزی
+بررسی می‌کنیم.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_spatial_locality">۱۱.۳.۴ محلیت مکانی</h4>
+<div class="paragraph">
+<p>محلیت مکانی می‌گوید وقتی فیونا به کتابخانه می‌رود، باید بیش از یک کتاب بردارد تا
+احتمال سفرهای بعدی به کتابخانه را کم کند. به‌طور مشخص، باید کتاب‌های اضافه‌ای را بردارد که
+«نزدیک» کتابِ موردنیازش هستند، چون کتاب‌های نزدیک نامزدهای خوبی به نظر می‌رسند برای
+کتاب‌هایی که اگر برنداشته شوند ممکن است به سفرهای اضافی به کتابخانه بینجامند.</p>
+</div>
+<div class="paragraph">
+<p>فرض کنید فیونا درسی ادبیات دربارهٔ نمایشنامه‌های تاریخی شکسپیر (<span dir="ltr">Shakespeare</span>) گرفته است. اگر در هفتهٔ اول درس
+از او بخواهند <em>هنری ششم، بخش نخست</em> را بخواند، وقتی در کتابخانه برای برداشتن آن می‌رود، به‌احتمال زیاد
+بخش‌های دوم و سوم را هم نزدیکش روی قفسه‌ها پیدا می‌کند. حتی اگر هنوز نداند درس آن دو بخش دیگر را هم تعیین می‌کند یا نه،
+غیرمنطقی نیست که فکر کند ممکن است به آن‌ها <em>نیاز پیدا کند</em>. یعنی احتمال نیاز به آن‌ها از یک کتاب تصادفی
+کتابخانه بسیار بیشتر است، دقیقاً به این دلیل که نزدیک کتابی هستند که واقعاً لازم دارد.</p>
+</div>
+<div class="paragraph">
+<p>در این سناریو، احتمال بالاتر به‌خاطر شیوهٔ چیدن کتاب‌ها روی قفسه‌های کتابخانه است، و برنامه‌ها هم داده‌ها را در حافظه
+به همین شکل سازمان می‌دهند. برای مثال، ساختاری برنامه‌نویسی مانند آرایه یا <code>struct</code> مجموعه‌ای از
+داده‌های مرتبط را در یک ناحیهٔ پیوسته از حافظه ذخیره می‌کند. هنگام پیمایش عنصرهای متوالی
+یک آرایه، آشکارا الگویی مکانی در نشانی‌های حافظهٔ مورد دسترسی وجود دارد.
+به‌کار بردن این درس‌های محلیت مکانی برای دستگاه‌های ذخیره‌سازی اولیه یعنی وقتی
+داده‌ای از حافظهٔ اصلی بازیابی می‌شود، سیستم باید داده‌های بلافاصله پیرامون آن را هم بازیابی کند.</p>
+</div>
+<div class="paragraph">
+<p>در بخش بعد، ویژگی‌های حافظهٔ نهان را شرح می‌دهیم و سازوکارهایی را توصیف می‌کنیم که
+سخت‌افزار با آن‌ها شناسایی و بهره‌گیری از محلیت را خودکار انجام می‌دهد.</p>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_cpu_caches">۱۱.۴ حافظه‌های نهان CPU</h3>
+<div class="paragraph">
+<p>اکنون که <a href="#_storage_devices">دستگاه‌های ذخیره‌سازی را توصیف کرده‌ایم</a> و الگوهای مهم
+<a href="#_locality">محلیت زمانی و مکانی</a> را شناخته‌ایم، آمادهٔ بررسی چگونگی طراحی و
+پیاده‌سازی حافظه‌های نهان CPU هستیم. <strong>حافظهٔ نهان</strong> دستگاه ذخیره‌سازی کوچک و سریعی روی CPU است که
+زیرمجموعه‌های محدودی از حافظهٔ اصلی را نگه می‌دارد.
+حافظه‌های نهان با چند پرسش طراحی مهم روبه‌رو هستند:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><em>کدام</em> زیرمجموعه‌های حافظهٔ یک برنامه را باید حافظهٔ نهان نگه دارد؟</p>
+</li>
+<li>
+<p>حافظهٔ نهان <em>چه زمانی</em> باید زیرمجموعه‌ای از داده‌های یک برنامه را از حافظهٔ اصلی
+در حافظهٔ نهان کپی کند، یا برعکس؟</p>
+</li>
+<li>
+<p>سیستم <em>چگونه</em> می‌تواند تشخیص دهد داده‌های یک برنامه در حافظهٔ نهان هست یا نه؟</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>پیش از بررسی این پرسش‌های دشوار، باید با چند رفتار و اصطلاح مربوط به حافظهٔ نهان آشنا شویم.
+به یاد بیاورید که برنامه هنگام دسترسی به داده‌ای در حافظه، نخست
+<a href="#_instruction_structure">نشانی حافظهٔ آن داده را محاسبه می‌کند</a>. در حالت ایده‌آل، داده‌ای که در نشانی موردنظر قرار دارد
+از پیش در حافظهٔ نهان جا خوش کرده است و برنامه می‌تواند دسترسی به حافظهٔ اصلی را یکسره کنار بگذارد. برای
+بیشینه‌کردن عملکرد، سخت‌افزار نشانی موردنظر را هم‌زمان به <em>هر دو</em> حافظهٔ نهان و حافظهٔ اصلی می‌فرستد.
+چون حافظهٔ نهان سریع‌تر است و به ALU نزدیک‌تر، بسیار زودتر از حافظه پاسخ می‌دهد. اگر داده در حافظهٔ نهان موجود باشد،
+یعنی <strong>برخورد حافظهٔ نهان</strong> (<span dir="ltr">cache hit</span>) رخ دهد، سخت‌افزار حافظهٔ نهان دسترسی در حال انتظار به حافظه را لغو می‌کند،
+زیرا حافظهٔ نهان می‌تواند داده را سریع‌تر از حافظه ارائه دهد.</p>
+</div>
+<div class="paragraph">
+<p>در غیر این صورت، اگر داده در حافظهٔ نهان نباشد، یعنی <strong>خطای حافظهٔ نهان</strong> (<span dir="ltr">cache miss</span>) رخ دهد، CPU چاره‌ای ندارد جز اینکه منتظر بماند تا حافظه
+آن را بازیابی کند. اما نکتهٔ حیاتی این است که وقتی درخواست به حافظهٔ اصلی تکمیل شد، CPU داده‌ٔ بازیابی‌شده را در
+حافظهٔ نهان بار می‌کند تا درخواست‌های بعدی برای همان نشانی (که به‌لطف محلیت زمانی محتمل‌اند) را بتوان
+سریع از حافظهٔ نهان پاسخ داد. حتی اگر دسترسی به حافظه‌ای که با خطا روبه‌رو می‌شود <em>نوشتن</em> در حافظه باشد، CPU در هنگام خطا
+باز هم مقدار را در حافظهٔ نهان بار می‌کند، چون محتمل است برنامه در آینده دوباره بخواهد به همان
+مکان دسترسی پیدا کند.</p>
+</div>
+<div class="paragraph">
+<p>CPU هنگام بارکردن داده در حافظهٔ نهان پس از یک خطا، اغلب درمی‌یابد که حافظهٔ نهان
+فضای آزاد کافی ندارد. در چنین مواردی، حافظهٔ نهان باید نخست بخشی از داده‌های مقیم خود را
+<strong>اخراج</strong> کند تا برای داده‌های تازه‌ای که بار می‌کند جا باز شود.
+چون حافظهٔ نهان زیرمجموعه‌هایی از داده را نگه می‌دارد که از حافظهٔ اصلی کپی شده‌اند، اخراج داده‌ای که در حافظهٔ نهان تغییر کرده
+مستلزم آن است که حافظهٔ نهان پیش از اخراج آن داده، محتوای حافظهٔ اصلی را به‌روز کند.</p>
+</div>
+<div class="paragraph">
+<p>برای فراهم‌کردن همهٔ قابلیت‌های یادشده، طراحان حافظهٔ نهان یکی از سه طرح را به کار می‌گیرند.
+این بخش با بررسی <em>حافظه‌های نهان با نگاشت مستقیم</em> آغاز می‌شود که از طرح‌های دیگر
+ساده‌ترند.</p>
+</div>
+<div class="sect3">
+<h4 id="_direct_mapped_caches">۱۱.۴.۱ حافظه‌های نهان با نگاشت مستقیم</h4>
+<div class="paragraph">
+<p>حافظهٔ نهان با نگاشت مستقیم (<span dir="ltr">direct-mapped cache</span>) فضای ذخیره‌سازی‌اش را به واحدهایی به نام <strong>خط‌های حافظهٔ نهان</strong>
+(<span dir="ltr">cache lines</span>) تقسیم می‌کند. بسته به اندازهٔ حافظهٔ نهان، ممکن است ده‌ها، صدها، یا حتی
+هزاران خط حافظهٔ نهان داشته باشد. در حافظهٔ نهان با نگاشت مستقیم، هر خط حافظهٔ نهان از همهٔ خط‌های دیگر
+مستقل است و دو نوع اطلاعات مهم دارد: یک <em>بلوک دادهٔ حافظهٔ نهان</em> (<span dir="ltr">cache data block</span>) و <em>فراداده</em>.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>بلوک دادهٔ حافظهٔ نهان</strong> (که اغلب به <strong>بلوک حافظهٔ نهان</strong> کوتاه می‌شود) زیرمجموعه‌ای از
+داده‌های برنامه را از حافظهٔ اصلی در خود نگه می‌دارد. بلوک‌های حافظهٔ نهان تکه‌های چندبایتی از
+داده‌های برنامه را ذخیره می‌کنند تا از <a href="#_spatial_locality">محلیت
+مکانی</a> بهره ببرند. اندازهٔ بلوک حافظهٔ نهان واحد انتقال داده میان حافظهٔ نهان و حافظهٔ اصلی را
+تعیین می‌کند. یعنی وقتی حافظهٔ نهان با داده‌هایی از
+حافظه بار می‌شود، همیشه تکه‌ای از داده به اندازهٔ یک بلوک حافظهٔ نهان دریافت می‌کند.</p>
+<div class="paragraph">
+<p>طراحان حافظهٔ نهان در انتخاب اندازهٔ بلوک میان دو چیز موازنه برقرار می‌کنند. با بودجهٔ ذخیره‌سازی ثابت،
+حافظهٔ نهان می‌تواند بلوک‌های کوچک‌تر بیشتری یا بلوک‌های بزرگ‌تر کمتری ذخیره کند. بلوک‌های بزرگ‌تر عملکرد
+برنامه‌هایی را که محلیت مکانی خوبی دارند بهبود می‌دهند، در حالی که داشتن بلوک‌های بیشتر به حافظهٔ نهان فرصت می‌دهد
+زیرمجموعه‌ای متنوع‌تر از حافظه را نگه دارد. سرانجام اینکه کدام راهبرد
+بهترین عملکرد را می‌دهد به بار کاری برنامه‌های کاربردی بستگی دارد. چون CPUهای همه‌منظوره نمی‌توانند دربارهٔ
+برنامه‌های یک سیستم فرض‌های زیادی بکنند، حافظهٔ نهان CPU امروزی معمولاً اندازهٔ بلوکی میانه‌روانه، از ۱۶ تا ۶۴ بایت، به کار می‌برد.</p>
+</div>
+</li>
+<li>
+<p><strong>فراداده</strong> اطلاعاتی دربارهٔ محتوای بلوک داده در خط حافظهٔ نهان نگه می‌دارد. فرادادهٔ
+یک خط حافظهٔ نهان داده‌های برنامه را در بر <em>نمی‌گیرد</em>. در عوض،
+اطلاعات حسابداری مربوط به آن خط را نگه می‌دارد (برای مثال، تا کمک کند مشخص شود
+بلوک دادهٔ خط حافظهٔ نهان کدام زیرمجموعهٔ حافظه را در خود دارد).</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>وقتی برنامه‌ای می‌خواهد به یک نشانی حافظه دسترسی پیدا کند، حافظهٔ نهان باید بداند برای یافتن داده‌های متناظر
+کجا را بگردد، بررسی کند که داده‌های موردنظر در آن مکان حافظهٔ نهان هست یا نه، و اگر هست، بخشی از
+بلوک ذخیره‌شدهٔ حافظهٔ نهان را به برنامهٔ درخواست‌کننده برگرداند. گام‌های زیر جزئیات این فرایند را
+برای یافتن داده در حافظهٔ نهان و بازیابی آن مرور می‌کنند.</p>
+</div>
+<div class="sect4">
+<h5 id="_locating_cached_data">یافتن داده‌های ذخیره‌شده در حافظهٔ نهان</h5>
+<div class="paragraph">
+<p>حافظهٔ نهان باید بتواند به‌سرعت تشخیص دهد زیرمجموعه‌ای از حافظه که با یک نشانی درخواستی متناظر است
+اکنون در حافظهٔ نهان هست یا نه. برای پاسخ به این پرسش، حافظهٔ نهان نخست باید مشخص کند کدام خط (یا خط‌های)
+حافظهٔ نهان را بررسی کند. در حافظهٔ نهان با نگاشت مستقیم، هر نشانی در حافظه با <em>دقیقاً</em> یک خط
+حافظهٔ نهان متناظر است. این محدودیت دلیل نام <em>نگاشت مستقیم</em> است — هر
+نشانی حافظه را مستقیماً به یک خط حافظهٔ نهان نگاشت می‌کند.</p>
+</div>
+<div class="paragraph">
+<p><a href="#FigDirectMapping">شکل ۱۵۲</a> نشان می‌دهد نشانی‌های حافظه در یک حافظهٔ نهان کوچک با نگاشت مستقیم، با چهار خط حافظهٔ نهان و
+اندازهٔ بلوک ۳۲ بایت، چگونه به خط‌های حافظهٔ نهان نگاشت می‌شوند.
+به یاد بیاورید که اندازهٔ بلوک حافظهٔ نهان کوچک‌ترین واحد انتقال داده
+میان حافظهٔ نهان و حافظهٔ اصلی است. بنابراین هر نشانی حافظه در یک بازهٔ
+۳۲ بایتی قرار می‌گیرد و هر بازه به یک خط حافظهٔ نهان نگاشت می‌شود.</p>
+</div>
+<div class="imageblock text-center" id="FigDirectMapping">
+<div class="content">
+<img alt="هر ناحیهٔ ۳۲ بایتی حافظه در الگویی راه‌راه و تکرارشونده به یک خط حافظهٔ نهان نگاشت می‌شود. یعنی ناحیه‌های حافظهٔ ۰، ۴، ۸، …​ به خط ۰ نگاشت می‌شوند، ناحیه‌های ۱، ۵، ۹، …​ به خط ۱، ناحیه‌های ۲، ۶، ۱۰، …​ به خط ۲، و ناحیه‌های ۳، ۷، ۱۱، …​ به خط ۳." src="images/DirectMapping.png" width="650"/>
+</div>
+<div class="title">شکل ۱۵۲. نمونه‌ای از نگاشت نشانی‌های حافظه به خط‌های حافظهٔ نهان در یک حافظهٔ نهان چهارخطی با نگاشت مستقیم و بلوک‌های ۳۲ بایتی</div>
+</div>
+<div class="paragraph">
+<p>توجه کنید که هرچند هر ناحیه از حافظه فقط به یک خط حافظهٔ نهان نگاشت می‌شود، بازه‌های حافظهٔ بسیاری
+به <em>همان</em> خط حافظهٔ نهان نگاشت می‌شوند. همهٔ ناحیه‌های حافظه که به یک خط حافظهٔ نهان نگاشت می‌شوند
+(یعنی تکه‌های هم‌رنگ در <a href="#FigDirectMapping">شکل ۱۵۲</a>)
+برای فضای همان خط حافظهٔ نهان با هم رقابت می‌کنند، پس در هر زمان فقط یک ناحیه از هر رنگ
+می‌تواند در حافظهٔ نهان جای داشته باشد.</p>
+</div>
+<div class="paragraph">
+<p>حافظهٔ نهان با استفاده از بخشی از بیت‌های نشانی حافظه، آن را به یک خط حافظهٔ نهان نگاشت می‌کند. برای اینکه داده‌ها
+یکنواخت‌تر میان خط‌های حافظهٔ نهان پخش شوند، حافظه‌های نهان از بیت‌هایی استفاده می‌کنند که از <em>میانهٔ</em> نشانی حافظه گرفته می‌شود و
+به آن بخش <strong>اندیس</strong> (<span dir="ltr">index</span>) نشانی می‌گویند، تا مشخص کنند نشانی به کدام خط نگاشت می‌شود.
+تعداد بیت‌هایی که به‌عنوان اندیس به کار می‌روند (و متغیر است) تعیین می‌کند حافظهٔ نهان
+چند خط خواهد داشت. <a href="#FigAddressIndex">شکل ۱۵۳</a> بخش اندیس یک نشانی حافظه را نشان می‌دهد که به یک خط حافظهٔ نهان اشاره می‌کند.</p>
+</div>
+<div class="imageblock text-center" id="FigAddressIndex">
+<div class="content">
+<img alt="یک نشانی به سه ناحیه تقسیم شده است و ناحیهٔ میانی به یک سطر (خط حافظهٔ نهان) از یک جدول (حافظهٔ نهان با نگاشت مستقیم) اشاره می‌کند." src="images/AddressIndex.png" width="700"/>
+</div>
+<div class="title">شکل ۱۵۳. بخش میانیِ <em>اندیس</em> در نشانی حافظه یک خط حافظهٔ نهان را مشخص می‌کند.</div>
+</div>
+<div class="paragraph">
+<p>استفاده از میانهٔ نشانی، وقتی داده‌های برنامه کنار هم خوشه شده‌اند، رقابت برای یک خط حافظهٔ نهان را کم می‌کند؛
+و این در برنامه‌هایی که محلیت خوبی دارند اغلب رخ می‌دهد. یعنی برنامه‌ها گرایش دارند متغیرها را نزدیک
+یکدیگر، در یکی از چند مکان معدود (برای مثال، روی پشته یا هیپ) نگه دارند. چنین متغیرهای خوشه‌شده بیت‌های پرارزش نشانی
+یکسانی دارند. بنابراین اندیس‌گذاری با بیت‌های پرارزش باعث می‌شد همهٔ متغیرهای خوشه‌شده به
+همان خط‌های حافظهٔ نهان نگاشت شوند و بقیهٔ حافظهٔ نهان بی‌استفاده بماند. حافظه‌های نهان با استفاده از بیت‌های میانهٔ نشانی،
+داده‌ها را یکنواخت‌تر میان خط‌های حافظهٔ نهان موجود پخش می‌کنند.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_identifying_cache_contents">شناسایی محتوای حافظهٔ نهان</h5>
+<div class="paragraph">
+<p>سپس، حافظهٔ نهان پس از یافتن خط مناسب باید تعیین کند آیا آن خط نشانی درخواستی را در خود دارد یا نه. چون چند
+بازهٔ حافظه به یک خط حافظهٔ نهان نگاشت می‌شوند، حافظهٔ نهان فرادادهٔ خط را بررسی می‌کند تا به
+دو پرسش مهم پاسخ دهد: <em>آیا این خط حافظهٔ نهان زیرمجموعهٔ معتبری از
+حافظه را در خود دارد؟</em> <em>اگر بله، از میان زیرمجموعه‌های بسیاری از حافظه که به این
+خط حافظهٔ نهان نگاشت می‌شوند، اکنون کدام را در خود دارد؟</em></p>
+</div>
+<div class="paragraph">
+<p>برای پاسخ به این پرسش‌ها، فرادادهٔ هر خط حافظهٔ نهان یک بیت معتبر و یک برچسب دارد.
+<strong>بیت معتبر</strong> (<span dir="ltr">valid bit</span>) بیتی تکی است که نشان می‌دهد خط در حال حاضر زیرمجموعهٔ معتبری از حافظه را نگه می‌دارد یا نه
+(اگر بیت معتبر ۱ باشد). یک خط نامعتبر
+(اگر بیت معتبر ۰ باشد) هرگز برخورد ایجاد نمی‌کند، چون هیچ داده‌ای در آن بار نشده است.
+خط‌های نامعتبر عملاً نمایندهٔ فضای آزاد در حافظهٔ نهان‌اند.</p>
+</div>
+<div class="paragraph">
+<p>افزون بر بیت معتبر، فرادادهٔ هر خط حافظهٔ نهان یک <strong>برچسب</strong> (<span dir="ltr">tag</span>) هم دارد که به‌طور یکتا مشخص می‌کند
+بلوک حافظهٔ نهانِ آن خط کدام زیرمجموعهٔ حافظه را در خود دارد. میدان برچسب
+بیت‌های پرارزش بازهٔ نشانی ذخیره‌شده در خط حافظهٔ نهان را نگه می‌دارد و به خط حافظهٔ نهان امکان می‌دهد ردگیری کند
+بلوک دادهٔ آن از کدام جای حافظه آمده است.
+به بیان دیگر، چون زیرمجموعه‌های بسیاری از حافظه به یک خط حافظهٔ نهان نگاشت می‌شوند (آن‌ها که بیت‌های اندیس یکسان دارند)،
+برچسب ثبت می‌کند اکنون کدام‌یک از این زیرمجموعه‌ها در خط حافظهٔ نهان حاضر است.</p>
+</div>
+<div class="paragraph">
+<p>برای اینکه جست‌وجو در حافظهٔ نهان به برخورد بینجامد، میدان برچسبِ ذخیره‌شده در خط حافظهٔ نهان
+باید دقیقاً با بخش برچسب (بیت‌های بالا) در نشانی حافظهٔ درخواستیِ برنامه یکی باشد. عدم تطابق برچسب نشان می‌دهد بلوک دادهٔ یک خط حافظهٔ نهان
+حافظهٔ درخواستی را در بر ندارد، حتی اگر آن خط داده‌ای معتبر نگه دارد.
+<a href="#FigAddressTag">شکل ۱۵۴</a> نشان می‌دهد حافظهٔ نهان چگونه نشانی حافظه را به یک برچسب
+و یک اندیس تقسیم می‌کند، با بیت‌های اندیس خط حافظهٔ نهان هدف را برمی‌گزیند، بیت معتبر خط را بررسی می‌کند
+و برچسب خط را برای تطابق وارسی می‌کند.</p>
+</div>
+<div class="imageblock" id="FigAddressTag">
+<div class="content">
+<img alt="حافظهٔ نهان برچسب نشانی را به یک مدار مقایسه‌گر می‌فرستد تا بررسی کند با برچسب ذخیره‌شده در خط حافظهٔ نهان یکی است یا نه." src="images/AddressTag.png"/>
+</div>
+<div class="title">شکل ۱۵۴. حافظهٔ نهان پس از یافتن خط حافظهٔ نهان مناسب با بیت‌های اندیس نشانی حافظهٔ درخواستی، هم‌زمان بیت معتبر خط را بررسی می‌کند و برچسب آن را با برچسب نشانی درخواستی می‌سنجد. اگر خط معتبر و برچسب مطابق باشد، جست‌وجو با برخورد موفق می‌شود.</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_retrieving_cached_data">بازیابی داده‌های ذخیره‌شده در حافظهٔ نهان</h5>
+<div class="paragraph">
+<p>سرانجام، پس از آنکه حافظهٔ نهان با نشانی حافظهٔ درخواستیِ برنامه خط مناسب را یافت و
+بررسی کرد که آن خط زیرمجموعه‌ای معتبر از حافظه را که شامل آن نشانی است در خود دارد، داده‌های درخواستی را به
+بخش‌هایی از CPU می‌فرستد که به آن‌ها نیاز دارند. چون اندازهٔ بلوک دادهٔ یک خط حافظهٔ نهان (برای مثال ۶۴
+بایت) معمولاً بسیار بزرگ‌تر از مقدار داده‌ای است که برنامه‌ها درخواست می‌کنند
+(برای مثال ۴ بایت)، حافظه‌های نهان از بیت‌های کم‌ارزش نشانی درخواستی به‌عنوان
+<strong>آفست</strong> (<span dir="ltr">offset</span>) در بلوک دادهٔ ذخیره‌شده استفاده می‌کنند. <a href="#FigAddressOffset">شکل ۱۵۵</a> نشان می‌دهد
+بخش آفست نشانی چگونه مشخص می‌کند برنامه انتظار دارد کدام بایت‌های بلوک حافظهٔ نهان را بازیابی کند.</p>
+</div>
+<div class="imageblock" id="FigAddressOffset">
+<div class="content">
+<img alt="زیرمجموعه‌ای از خانه‌های بلوک دادهٔ حافظهٔ نهان با همان رنگ بخش آفست نشانی پررنگ شده است." src="images/AddressOffset.png"/>
+</div>
+<div class="title">شکل ۱۵۵. با داشتن یک بلوک دادهٔ حافظهٔ نهان، بخش آفست نشانی مشخص می‌کند برنامه می‌خواهد کدام بایت‌ها را بازیابی کند.</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_memory_address_division">تقسیم نشانی حافظه</h5>
+<div class="paragraph">
+<p><em>ابعاد</em> یک حافظهٔ نهان تعیین می‌کنند چند بیت را باید آفست، اندیس و برچسبِ
+نشانی حافظه تعبیر کرد. به‌طور معادل، تعداد بیت‌های هر بخش از نشانی نشان می‌دهد
+ابعاد حافظهٔ نهان چه باید باشد. در تعیین اینکه کدام بیت‌ها به کدام بخش نشانی تعلق دارند،
+مفید است نشانی را از راست به چپ (یعنی از کم‌ارزش‌ترین بیت به پرارزش‌ترین بیت) در نظر بگیریم.</p>
+</div>
+<div class="paragraph">
+<p>سمت راست‌ترین بخش نشانی <em>آفست</em> است و طولش به بُعد اندازهٔ بلوک حافظهٔ نهان بستگی دارد. بخش آفست نشانی باید
+بیت‌های کافی داشته باشد تا به هر بایت ممکن درون یک بلوک دادهٔ حافظهٔ نهان اشاره کند. برای
+نمونه، فرض کنید یک حافظهٔ نهان بلوک‌های دادهٔ ۳۲ بایتی ذخیره می‌کند. چون ممکن است برنامه‌ای بیاید و هر یک از آن ۳۲ بایت را بخواهد،
+حافظهٔ نهان به بیت‌های آفست کافی نیاز دارد تا دقیقاً بگوید برنامه ممکن است کدام یک از ۳۲ موقعیت ممکن را بخواهد.
+در این حالت، پنج بیت برای آفست لازم است، چون برای نمایش ۳۲ مقدار یکتا
+پنج بیت لازم است (<span dir="ltr">log<sub>2</sub> 32 = 5</span>). در جهت عکس، حافظهٔ نهانی که برای آفست چهار بیت به کار می‌برد باید
+بلوک‌های دادهٔ ۱۶ بایتی ذخیره کند (<span dir="ltr">2<sup>4</sup> = 16</span>).</p>
+</div>
+<div class="paragraph">
+<p>بخش <em>اندیس</em> نشانی بلافاصله در سمت چپ آفست آغاز می‌شود. برای تعیین تعداد بیت‌های اندیس، تعداد خط‌های
+حافظهٔ نهان را در نظر بگیرید، چون اندیس باید بیت‌های کافی داشته باشد تا هر خط
+حافظهٔ نهان را یکتا مشخص کند. با منطقی مشابه آفست، حافظهٔ نهانی با ۱٬۰۲۴ خط برای اندیس به ۱۰ بیت نیاز دارد
+(<span dir="ltr">log<sub>2</sub> 1024 = 10</span>). به همین ترتیب، حافظهٔ نهانی که برای اندیس ۱۲ بیت به کار می‌برد باید
+۴٬۰۹۶ خط داشته باشد (<span dir="ltr">2<sup>12</sup> = 4096</span>).</p>
+</div>
+<div class="imageblock" id="FigAddressBits">
+<div class="content">
+<img alt="با i بیت اندیس، یک نشانی می‌تواند به 2^i^ خط اشاره کند. با f بیت آفست، یک نشانی می‌تواند به 2^f^ بایت در بلوک دادهٔ حافظهٔ نهان اشاره کند." src="images/AddressBits.png"/>
+</div>
+<div class="title">شکل ۱۵۶. بخش اندیس نشانی یک خط حافظهٔ نهان را یکتا مشخص می‌کند و بخش آفست یک موقعیت در بلوک دادهٔ خط را.</div>
+</div>
+<div class="paragraph">
+<p>بیت‌های باقی‌ماندهٔ نشانی برچسب را تشکیل می‌دهند. چون برچسب باید زیرمجموعهٔ حافظهٔ موجود در یک خط
+حافظهٔ نهان را یکتا مشخص کند، باید از <em>همهٔ</em> بیت‌های باقی‌ماندهٔ نشانی که هنوز به بخشی تعلق نگرفته‌اند استفاده کند. برای مثال، اگر
+ماشینی نشانی‌های ۳۲ بیتی به کار ببرد، حافظهٔ نهانی با ۵ بیت آفست و ۱۰ بیت اندیس
+از ۱۷ بیت باقی‌ماندهٔ نشانی (<span dir="ltr">32 - 15 = 17</span>) برای نمایش برچسب استفاده می‌کند.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_direct_mapped_read_examples">نمونه‌های خواندن در حافظهٔ نهان با نگاشت مستقیم</h5>
+<div class="paragraph">
+<p>CPUیی را با ویژگی‌های زیر در نظر بگیرید:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>نشانی‌های حافظهٔ ۱۶ بیتی</p>
+</li>
+<li>
+<p>یک حافظهٔ نهان با نگاشت مستقیم با ۱۲۸ خط حافظهٔ نهان</p>
+</li>
+<li>
+<p>بلوک‌های دادهٔ حافظهٔ نهان ۳۲ بایتی.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>حافظهٔ نهان خالی آغاز می‌شود (همهٔ خط‌ها نامعتبرند)، همان‌طور که در <a href="#FigDirectExample0">شکل ۱۵۷</a> دیده می‌شود.</p>
+</div>
+<div class="imageblock text-center" id="FigDirectExample0">
+<div class="content">
+<img alt="یک حافظهٔ نهان با خط‌های شمارهٔ ۰ تا ۱۲۷. هر خط در حال حاضر نامعتبر است." src="images/DirectExample0.png" width="500"/>
+</div>
+<div class="title">شکل ۱۵۷. یک حافظهٔ نهان خالی نمونه با نگاشت مستقیم</div>
+</div>
+<div class="paragraph">
+<p>فرض کنید برنامه‌ای که روی این CPU اجرا می‌شود به مکان‌های حافظهٔ زیر دسترسی پیدا می‌کند:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>خواندن از نشانی <span dir="ltr">1010000001100100</span></p>
+</li>
+<li>
+<p>خواندن از نشانی <span dir="ltr">1010000001100111</span></p>
+</li>
+<li>
+<p>خواندن از نشانی <span dir="ltr">1001000000100000</span></p>
+</li>
+<li>
+<p>خواندن از نشانی <span dir="ltr">1111000001100101</span></p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>برای کنار هم گذاشتن کل این رشته، هنگام ردگیری رفتار حافظهٔ نهان این گام‌ها را دنبال کنید:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>نشانی درخواستی را از راست (بیت‌های کم‌ارزش) به چپ (بیت‌های پرارزش) به سه بخش تقسیم کنید: یک آفست درون بلوک دادهٔ حافظهٔ نهان، یک اندیس به
+خط حافظهٔ نهان مناسب، و یک برچسب برای مشخص‌کردن اینکه خط کدام زیرمجموعهٔ حافظه را ذخیره کرده است.</p>
+</li>
+<li>
+<p>با بخش میانی نشانی درخواستی در حافظهٔ نهان اندیس‌گذاری کنید تا
+خط حافظهٔ نهانی را که نشانی به آن نگاشت می‌شود بیابید.</p>
+</li>
+<li>
+<p>بیت معتبر خط حافظهٔ نهان را بررسی کنید. اگر نامعتبر باشد، برنامه نمی‌تواند از
+محتوای خط حافظهٔ نهان استفاده کند (خطای حافظهٔ نهان)، هر برچسبی هم که داشته باشد.</p>
+</li>
+<li>
+<p>برچسب خط حافظهٔ نهان را بررسی کنید. اگر برچسب نشانی با برچسب خط حافظهٔ نهان یکی باشد و خط معتبر باشد،
+بلوک دادهٔ خط حافظهٔ نهان داده‌ای را که برنامه می‌جوید در خود دارد (برخورد حافظهٔ نهان). در غیر این صورت، حافظهٔ نهان باید
+داده را از حافظهٔ اصلی، در اندیس تعیین‌شده، بار کند (خطای حافظهٔ نهان).</p>
+</li>
+<li>
+<p>در صورت برخورد، از بیت‌های آفستِ کم‌ارزش نشانی استفاده کنید تا
+داده‌ای را که برنامه می‌خواهد از بلوک ذخیره‌شده بیرون بکشید. (در نمونه نشان داده نشده است.)</p>
+</li>
+</ol>
+</div>
+<div class="sect5">
+<h6 id="_address_division">تقسیم نشانی</h6>
+<div class="paragraph">
+<p>با تعیین اینکه نشانی‌های حافظه چگونه به بخش‌های <em>آفست</em>، <em>اندیس</em> و <em>برچسب</em> تقسیم می‌شوند آغاز کنید. بخش‌های نشانی را
+از بیت‌های کم‌ارزش به پرارزش (از راست به چپ) در نظر بگیرید:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><em>آفست</em>: اندازهٔ بلوک ۳۲ بایتی یعنی پنج بیت سمت راست نشانی
+(<span dir="ltr">log<sub>2</sub> 32 = 5</span>) بخش آفست را تشکیل می‌دهند. با پنج بیت، آفست می‌تواند هر یک از ۳۲ بایت بلوک را
+یکتا مشخص کند.</p>
+</li>
+<li>
+<p><em>اندیس</em>: حافظهٔ نهانی با ۱۲۸ خط یعنی هفت بیت بعدی نشانی
+(<span dir="ltr">log<sub>2</sub> 128 = 7</span>) بخش اندیس را تشکیل می‌دهند. با هفت بیت، اندیس می‌تواند هر خط حافظهٔ نهان را یکتا
+مشخص کند.</p>
+</li>
+<li>
+<p><em>برچسب</em>: برچسب از هر بیت باقی‌ماندهٔ نشانی تشکیل می‌شود که به آفست یا اندیس
+تعلق ندارد. اینجا چهار بیت از نشانی می‌ماند که برچسب را می‌سازند
+(<span dir="ltr">16 - (5 + 7) = 4</span>).</p>
+</li>
+</ul>
+</div>
+<hr/>
+<div class="imageblock" id="FigDirectExample1">
+<div class="content">
+<img alt="نتیجه: خطا؛ خط پیش از دسترسی نامعتبر بود." src="images/DirectExample1.png"/>
+</div>
+<div class="title">شکل ۱۵۸. خواندن از نشانی <span dir="ltr">1010000001100100</span>. اندیس <span dir="ltr">0000011</span> (خط ۳) نامعتبر است، پس درخواست با خطا روبه‌رو می‌شود و حافظهٔ نهان داده را از حافظهٔ اصلی بار می‌کند.</div>
+</div>
+<hr/>
+<div class="imageblock" id="FigDirectExample2">
+<div class="content">
+<img alt="نتیجه: برخورد؛ خط معتبر است و برچسب مطابقت دارد." src="images/DirectExample2.png"/>
+</div>
+<div class="title">شکل ۱۵۹. خواندن از نشانی <span dir="ltr">1010000001100111</span>. اندیس <span dir="ltr">0000011</span> (خط ۳) معتبر است و برچسب (<span dir="ltr">1010</span>) مطابقت دارد، پس برخورد رخ می‌دهد. حافظهٔ نهان داده را از بایت ۷ بلوک دادهٔ خود (آفست <span dir="ltr">0b00111</span>) به بعد تحویل می‌دهد.</div>
+</div>
+<hr/>
+<div class="imageblock" id="FigDirectExample3">
+<div class="content">
+<img alt="نتیجه: خطا؛ خط پیش از دسترسی نامعتبر بود." src="images/DirectExample3.png"/>
+</div>
+<div class="title">شکل ۱۶۰. خواندن از نشانی <span dir="ltr">1001000000100000</span>. اندیس <span dir="ltr">0000001</span> (خط ۱) نامعتبر است، پس درخواست با خطا روبه‌رو می‌شود و حافظهٔ نهان داده را از حافظهٔ اصلی بار می‌کند.</div>
+</div>
+<hr/>
+<div class="imageblock" id="FigDirectExample4">
+<div class="content">
+<img alt="نتیجه: خطا؛ خط معتبر است اما برچسب مطابقت ندارد." src="images/DirectExample4.png"/>
+</div>
+<div class="title">شکل ۱۶۱. خواندن از نشانی <span dir="ltr">1111000001100101</span>. اندیس <span dir="ltr">0000011</span> (خط ۳) معتبر است، اما برچسب مطابقت ندارد، پس درخواست با خطا روبه‌رو می‌شود و حافظهٔ نهان داده را از حافظهٔ اصلی بار می‌کند.</div>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_writing_to_cached_data">نوشتن در داده‌های ذخیره‌شده در حافظهٔ نهان</h5>
+<div class="paragraph">
+<p>این بخش تاکنون عمدتاً عملیات خواندن از حافظه را بررسی کرده است که CPU برای آن‌ها در حافظهٔ نهان جست‌وجو می‌کند.
+حافظه‌های نهان باید به برنامه‌ها اجازهٔ ذخیرهٔ مقدارها را هم بدهند، و عملیات ذخیره را با یکی از دو راهبرد پشتیبانی می‌کنند.</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>در <strong>حافظهٔ نهان با نوشتن همزمان</strong> (<span dir="ltr">write-through cache</span>)، عملیات نوشتن در حافظه مقدار را در
+حافظهٔ نهان تغییر می‌دهد و هم‌زمان محتوای حافظهٔ اصلی را به‌روز می‌کند. یعنی
+عملیات نوشتن <em>همواره</em> محتوای حافظهٔ نهان و حافظهٔ اصلی را بی‌درنگ همگام می‌کند.</p>
+</li>
+<li>
+<p>در <strong>حافظهٔ نهان با نوشتن تأخیری</strong> (<span dir="ltr">write-back cache</span>)، عملیات نوشتن در حافظه مقدار ذخیره‌شده
+در بلوک دادهٔ حافظهٔ نهان را تغییر می‌دهد، اما حافظهٔ اصلی را به‌روز <em>نمی‌کند</em>. بنابراین پس از
+به‌روزرسانی داده‌های حافظهٔ نهان، محتوای یک حافظهٔ نهان با نوشتن تأخیری با داده‌های متناظر در حافظهٔ اصلی تفاوت دارد.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>برای شناسایی بلوک‌های حافظهٔ نهانی که محتوایشان با همتاهایشان در حافظهٔ اصلی فرق دارد،
+هر خط در یک حافظهٔ نهان با نوشتن تأخیری یک بیت فرادادهٔ اضافی نگه می‌دارد که <strong>بیت کثیف</strong> (<span dir="ltr">dirty bit</span>) نام دارد. هنگام اخراج بلوک داده از یک
+خط کثیف حافظهٔ نهان، داده‌های بلوک حافظهٔ نهان باید نخست در حافظهٔ اصلی نوشته شوند تا
+محتوایشان همگام شود. <a href="#FigCacheDirty">شکل ۱۶۲</a> یک حافظهٔ نهان با نگاشت مستقیم را نشان می‌دهد که
+بیت کثیفی دارد تا خط‌هایی را که هنگام
+اخراج باید در حافظه نوشته شوند علامت بزند.</p>
+</div>
+<div class="imageblock" id="FigCacheDirty">
+<div class="content">
+<img alt="بیت کثیف پرچمی یک‌بیتی است که نشان می‌دهد داده‌های ذخیره‌شده در یک خط حافظهٔ نهان نوشته شده‌اند یا نه. وقتی برقرار باشد، داده‌های حافظهٔ نهان با حافظهٔ اصلی همگام نیستند و پیش از اخراج باید در حافظه نوشته شوند." src="images/CacheDirty.png"/>
+</div>
+<div class="title">شکل ۱۶۲. حافظهٔ نهان گسترش‌یافته با بیت کثیف</div>
+</div>
+<div class="paragraph">
+<p>مثل همیشه، تفاوت میان این دو طرح یک موازنه را آشکار می‌کند.
+حافظه‌های نهان با نوشتن همزمان از حافظه‌های نهان با نوشتن تأخیری ساده‌ترند و از ذخیرهٔ فرادادهٔ اضافی
+به شکل بیت کثیف برای هر خط بی‌نیازند. از سوی دیگر، حافظه‌های نهان با نوشتن تأخیری هزینهٔ نوشتن‌های مکرر در یک مکان
+یکسان حافظه را کاهش می‌دهند.</p>
+</div>
+<div class="paragraph">
+<p>برای مثال، فرض کنید برنامه‌ای مدام یک متغیر را به‌روز می‌کند بی‌آنکه حافظهٔ آن متغیر
+هرگز از حافظهٔ نهان اخراج شود. حافظهٔ نهان با نوشتن همزمان در هر به‌روزرسانی در حافظهٔ اصلی می‌نویسد، هرچند هر به‌روزرسانی بعدی
+فقط قرار است روی مقدار قبلی بنویسد، در حالی که حافظهٔ نهان با نوشتن تأخیری
+فقط هنگام اخراج نهایی بلوک حافظهٔ نهان در حافظه می‌نویسد. چون سرشکن‌کردن
+هزینهٔ یک دسترسی به حافظه میان نوشتن‌های بسیار عملکرد را به‌طور چشمگیری بهبود می‌دهد،
+بیشتر حافظه‌های نهان امروزی طرح نوشتن تأخیری را برمی‌گزینند.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_direct_mapped_write_examples_write_back">نمونه‌های نوشتن در حافظهٔ نهان با نگاشت مستقیم (نوشتن تأخیری)</h5>
+<div class="paragraph">
+<p>نوشتن در حافظهٔ نهان مثل خواندن رفتار می‌کند، با این تفاوت که بیت کثیف خط حافظهٔ نهانِ تغییریافته را هم برقرار می‌کند.
+هنگام اخراج یک خط کثیف، حافظهٔ نهان باید بلوک دادهٔ تغییریافته را پیش از دور انداختن آن در حافظه بنویسد.</p>
+</div>
+<div class="paragraph">
+<p>فرض کنید سناریوی نمونهٔ بالا با دو دسترسی دیگر به حافظه ادامه می‌یابد:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic" start="5">
+<li>
+<p>نوشتن در نشانی: <span dir="ltr">1111000001100000</span></p>
+</li>
+<li>
+<p>نوشتن در نشانی: <span dir="ltr">1010000001100100</span></p>
+</li>
+</ol>
+</div>
+<hr/>
+<div class="imageblock" id="FigDirectExample5">
+<div class="content">
+<img alt="نتیجه: برخورد؛ خط معتبر است و برچسب مطابقت دارد. هنگام نوشتن، بیت کثیف را ۱ کن." src="images/DirectExample5.png"/>
+</div>
+<div class="title">شکل ۱۶۳. نوشتن در نشانی <span dir="ltr">1111000001100000</span>. اندیس <span dir="ltr">0000011</span> (خط ۳) معتبر است و برچسب (<span dir="ltr">1111</span>) مطابقت دارد، پس برخورد رخ می‌دهد. چون این دسترسی نوشتن است، حافظهٔ نهان بیت کثیف خط را ۱ می‌کند.</div>
+</div>
+<hr/>
+<div class="imageblock" id="FigDirectExample6">
+<div class="content">
+<img alt="نتیجه: خطا؛ خط معتبر است اما برچسب مطابقت ندارد. بلوک دادهٔ حافظهٔ نهان را پیش از اخراج در حافظه ذخیره کن. هنگام نوشتن، بیت کثیف را (دوباره) ۱ کن." src="images/DirectExample6.png"/>
+</div>
+<div class="title">شکل ۱۶۴. نوشتن در نشانی <span dir="ltr">1010000001100100</span>. اندیس <span dir="ltr">0000011</span> (خط ۳) معتبر است، اما برچسب مطابقت ندارد، پس خطا رخ می‌دهد. چون خط هدف هم معتبر است و هم کثیف، حافظهٔ نهان باید پیش از بار کردن بلوک تازه، بلوک دادهٔ موجود را در حافظهٔ اصلی ذخیره کند. این دسترسی نوشتن است، پس حافظهٔ نهان بیت کثیف خطِ تازه‌بارشده را ۱ می‌کند.</div>
+</div>
+<div class="paragraph">
+<p>در دسترسی‌های چهارم و ششم این نمونه، حافظهٔ نهان داده را اخراج می‌کند،
+چون دو ناحیهٔ حافظه برای یک خط حافظهٔ نهان رقابت می‌کنند. در ادامه
+طرح دیگری از حافظهٔ نهان را بررسی می‌کنیم که هدفش کاستن از این نوع رقابت است.</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_cache_misses_and_associative_designs">۱۱.۴.۲ خطاهای حافظهٔ نهان و طرح‌های انجمنی</h4>
+<div class="paragraph">
+<p>طراحان حافظهٔ نهان می‌کوشند نرخ برخورد (<span dir="ltr">hit rate</span>) حافظهٔ نهان را بیشینه کنند تا مطمئن شوند تا جای ممکن
+درخواست‌های حافظه مجبور نشوند به حافظهٔ اصلی بروند. هرچند محلیت
+امید رسیدن به نرخ برخورد خوب را می‌دهد، حافظه‌های نهان واقعی به دلایل گوناگون نمی‌توانند انتظار داشته باشند
+در هر دسترسی به برخورد برسند:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>خطاهای اجباری</strong> (<span dir="ltr">compulsory misses</span>) یا <strong>خطاهای شروع سرد</strong> (<span dir="ltr">cold-start misses</span>): اگر برنامه‌ای هرگز به یک
+مکان حافظه (یا هیچ مکانی نزدیک آن) دسترسی نداشته باشد، امید چندانی ندارد که داده‌های آن
+مکان را در حافظهٔ نهان بیابد. بنابراین برنامه‌ها اغلب نمی‌توانند هنگام نخستین دسترسی به نشانی‌های تازهٔ حافظه از خطای حافظهٔ نهان بپرهیزند.</p>
+</li>
+<li>
+<p><strong>خطاهای ظرفیتی</strong> (<span dir="ltr">capacity misses</span>): حافظهٔ نهان زیرمجموعه‌ای از حافظهٔ اصلی را نگه می‌دارد و در حالت ایده‌آل
+<em>دقیقاً</em> همان زیرمجموعه‌ای از حافظه را ذخیره می‌کند که برنامه فعالانه از آن استفاده می‌کند.
+اما اگر برنامه فعالانه از حافظه‌ای بیشتر از گنجایش حافظهٔ نهان استفاده کند، نمی‌تواند <em>همهٔ</em> داده‌هایی را که می‌خواهد
+در حافظهٔ نهان بیابد، و این به خطا می‌انجامد.</p>
+</li>
+<li>
+<p><strong>خطاهای تداخلی</strong> (<span dir="ltr">conflict misses</span>): برای کم‌کردن پیچیدگی یافتن داده، برخی طرح‌های حافظهٔ نهان
+جایی از حافظهٔ نهان را که داده می‌تواند در آن جای بگیرد محدود می‌کنند، و این محدودیت‌ها می‌توانند
+به خطا بینجامند. برای مثال، حتی اگر یک حافظهٔ نهان با نگاشت مستقیم ۱۰۰٪ پر نباشد،
+ممکن است نشانی‌های دو متغیر پراستفادهٔ برنامه به یک مکان حافظهٔ نهان نگاشت شوند. در چنین مواردی، هر دسترسی به یکی از آن
+متغیرها دیگری را از حافظهٔ نهان اخراج می‌کند، چون برای یک خط حافظهٔ نهان با هم رقابت می‌کنند.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>فراوانی نسبی هر نوع خطا به الگوی دسترسی برنامه به حافظه بستگی دارد. اما به‌طور کلی، بدون افزایش
+اندازهٔ حافظهٔ نهان، طرح حافظهٔ نهان عمدتاً بر نرخ خطاهای تداخلی آن اثر می‌گذارد. هرچند حافظه‌های نهان با نگاشت مستقیم
+از طرح‌های دیگر ساده‌ترند، بیشترین آسیب را از تداخل‌ها می‌بینند.</p>
+</div>
+<div class="paragraph">
+<p>جایگزین حافظهٔ نهان با نگاشت مستقیم، حافظهٔ نهان <em>انجمنی</em> است. طرح
+انجمنی به حافظهٔ نهان انعطاف می‌دهد تا برای ذخیرهٔ یک ناحیه از حافظه از میان بیش از یک
+مکان انتخاب کند. به‌طور شهودی، داشتن گزینه‌های ذخیره‌سازی بیشتر احتمال تداخل را کم می‌کند، اما پیچیدگی را هم بالا می‌برد،
+چون در هر دسترسی باید مکان‌های بیشتری بررسی شوند.</p>
+</div>
+<div class="paragraph">
+<p>حافظهٔ نهان <strong>کاملاً انجمنی</strong> اجازه می‌دهد هر ناحیهٔ حافظه هر مکان حافظهٔ نهان را اشغال کند.
+حافظه‌های نهان کاملاً انجمنی بیشترین انعطاف را دارند، اما پیچیدگی جست‌وجو و اخراج در آن‌ها هم از همه بیشتر است، چون در هر عملیات باید همهٔ مکان‌ها
+هم‌زمان در نظر گرفته شوند. هرچند حافظه‌های نهان کاملاً انجمنی
+در برخی کاربردهای کوچک و تخصصی (برای مثال،
+<a href="#_making_page_accesses_faster">TLBها</a>) ارزشمندند، پیچیدگی بالایشان آن‌ها را
+برای حافظهٔ نهان CPU همه‌منظوره عموماً نامناسب می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>حافظه‌های نهان <strong>انجمنی مجموعه‌ای</strong> میان طرح‌های نگاشت مستقیم و
+کاملاً انجمنی جای دارند، و همین آن‌ها را برای CPUهای همه‌منظوره بسیار مناسب می‌کند. در یک حافظهٔ نهان انجمنی مجموعه‌ای، هر ناحیهٔ حافظه به دقیقاً یک
+<strong>مجموعهٔ حافظهٔ نهان</strong> (<span dir="ltr">cache set</span>) نگاشت می‌شود، اما هر مجموعه چند خط حافظهٔ نهان ذخیره می‌کند. تعداد خط‌های
+مجاز در یک مجموعه بُعد ثابتی از حافظهٔ نهان است، و حافظه‌های نهان انجمنی مجموعه‌ای
+معمولاً دو تا هشت خط در هر مجموعه ذخیره می‌کنند.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_set_associative_caches">۱۱.۴.۳ حافظه‌های نهان انجمنی مجموعه‌ای</h4>
+<div class="paragraph">
+<p>طرح انجمنی مجموعه‌ای سازشی خوب میان پیچیدگی و تداخل‌ها پیشنهاد می‌کند. تعداد خط‌های یک مجموعه تعیین می‌کند
+حافظهٔ نهان در هر جست‌وجو باید چند جا را بررسی کند، و چند ناحیهٔ حافظه که به یک مجموعه نگاشت می‌شوند
+تا وقتی کل مجموعه پر نشود خطای تداخلی پدید نمی‌آورند.</p>
+</div>
+<div class="paragraph">
+<p>در یک حافظهٔ نهان انجمنی مجموعه‌ای، بخش <em>اندیس</em> نشانی حافظه،
+نشانی را به یک مجموعه از خط‌های حافظهٔ نهان نگاشت می‌کند. هنگام جست‌وجوی یک نشانی،
+حافظهٔ نهان هم‌زمان همهٔ خط‌های آن مجموعه را بررسی می‌کند. <a href="#FigAssocLookup">شکل ۱۶۵</a>
+بررسی برچسب و بیت معتبر را در یک حافظهٔ نهان انجمنی مجموعه‌ای دوراهه نشان می‌دهد.</p>
+</div>
+<div class="paragraph">
+<p>اگر هر یک از خط‌های معتبر یک مجموعه برچسبی داشته باشد که با بخش برچسب نشانی مطابقت کند،
+همان خط جست‌وجو را کامل می‌کند. وقتی جست‌وجو دامنه را به تنها یک خط حافظهٔ نهان محدود کند، مانند حافظهٔ نهان با نگاشت مستقیم پیش می‌رود:
+حافظهٔ نهان با <em>آفست</em> نشانی، بایت‌های موردنظر را از
+بلوک حافظهٔ نهان آن خط به بخش‌های محاسباتی CPU می‌فرستد.</p>
+</div>
+<div class="imageblock" id="FigAssocLookup">
+<div class="content">
+<img alt="حافظهٔ نهان برچسب نشانی را هم‌زمان به دو مدار مقایسه‌گر می‌فرستد تا بررسی کند با برچسب ذخیره‌شده در هر یک از دو خط حافظهٔ نهان مجموعه یکی است یا نه." src="images/AssocLookup.png"/>
+</div>
+<div class="title">شکل ۱۶۵. وارسی بیت معتبر و تطبیق برچسب در یک حافظهٔ نهان انجمنی مجموعه‌ای دوراهه</div>
+</div>
+<div class="paragraph">
+<p>انعطاف افزودهٔ چند خط حافظهٔ نهان در یک مجموعه تداخل‌ها را کم می‌کند، اما گره تازه‌ای هم پدید می‌آورد: هنگام بار کردن یک مقدار در حافظهٔ نهان
+(و هنگام اخراج داده‌ای که از پیش در حافظهٔ نهان مقیم است)، حافظهٔ نهان باید تصمیم بگیرد
+از <em>کدام</em> یک از خط‌های گزینه استفاده کند.</p>
+</div>
+<div class="paragraph">
+<p>برای حل این مسئلهٔ انتخاب، حافظه‌های نهان به ایدهٔ محلیت رو می‌آورند.
+به‌طور مشخص، محلیت زمانی می‌گوید داده‌ای که اخیراً استفاده شده احتمالاً دوباره
+استفاده می‌شود. بنابراین حافظه‌های نهان همان راهبردی را برمی‌گزینند که بخش پیشین برای
+<a href="#_temporal_locality">اداره‌کردن قفسهٔ کتاب نمونه‌مان</a> به کار برد: هنگام تصمیم‌گیری دربارهٔ اینکه کدام خط یک مجموعه اخراج شود، خطی را برگزین که
+کمترین استفادهٔ اخیر را داشته است (<span dir="ltr">LRU</span>). LRU یک <strong>سیاست جایگزینی حافظهٔ نهان</strong> (<span dir="ltr">cache replacement policy</span>) شمرده می‌شود،
+چون سازوکار اخراج حافظهٔ نهان را تعیین می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>سیاست LRU مستلزم آن است که هر مجموعه بیت‌های فرادادهٔ اضافی نگه دارد تا مشخص شود
+کدام خط مجموعه کمترین استفادهٔ اخیر را داشته است. با افزایش تعداد خط‌های
+یک مجموعه، تعداد بیت‌های لازم برای کدگذاری وضعیت LRU مجموعه هم بیشتر می‌شود. این بیت‌های فرادادهٔ اضافی
+به «پیچیدگی بالاتر» طرح‌های انجمنی مجموعه‌ای در قیاس با گونه‌های ساده‌تر
+نگاشت مستقیم می‌افزایند.</p>
+</div>
+<div class="paragraph">
+<p><a href="#FigCacheLRU">شکل ۱۶۶</a> یک حافظهٔ نهان انجمنی مجموعه‌ای دوراهه را نشان می‌دهد، یعنی هر مجموعه
+دو خط دارد. با فقط دو خط، هر مجموعه برای ردگیری اینکه کدام خط کمترین استفادهٔ اخیر را داشته
+به یک بیت فرادادهٔ LRU نیاز دارد. در این شکل، مقدار LRU برابر صفر یعنی خط سمت چپ‌ترین
+کمترین استفادهٔ اخیر را داشته و مقدار یک یعنی خط سمت راست‌ترین کمترین استفادهٔ اخیر را داشته است.</p>
+</div>
+<div class="imageblock" id="FigCacheLRU">
+<div class="content">
+<img alt="بیت LRU پرچمی یک‌بیتی است که نشان می‌دهد خط سمت چپ‌ترین مجموعه کمترین استفادهٔ اخیر را داشته است (LRU = 0) یا خط سمت راست‌ترین مجموعه (LRU = 1)." src="images/CacheLRU.png"/>
+</div>
+<div class="title">شکل ۱۶۶. یک حافظهٔ نهان انجمنی مجموعه‌ای دوراهه که در آن هر مجموعه یک بیت فرادادهٔ LRU برای تصمیم‌های اخراج ذخیره می‌کند</div>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-warning" title="هشدار"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>انتخاب صفر برای «چپ» و یک برای «راست» در <a href="#FigCacheLRU">شکل ۱۶۶</a>
+قراردادی است. تعبیر بیت‌های LRU در حافظه‌های نهان گوناگون فرق می‌کند. اگر
+در تکلیفی از شما خواستند با حافظه‌های نهان کار کنید، فرض نکنید تکلیف
+از همین طرح کدگذاری LRU استفاده می‌کند!</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+<div class="sect4">
+<h5 id="_set_associative_cache_examples">نمونه‌های حافظهٔ نهان انجمنی مجموعه‌ای</h5>
+<div class="paragraph">
+<p>CPUیی را با ویژگی‌های زیر در نظر بگیرید:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>نشانی‌های حافظهٔ ۱۶ بیتی.</p>
+</li>
+<li>
+<p>یک حافظهٔ نهان انجمنی مجموعه‌ای دوراهه با ۶۴ مجموعه. توجه کنید که دوراهه‌کردن
+حافظهٔ نهان ظرفیت ذخیره‌سازی آن را دو برابر می‌کند (دو خط در هر مجموعه)،
+پس در این نمونه تعداد مجموعه‌ها نصف شده است تا همان تعداد خطی را
+که در نمونهٔ پیشین با نگاشت مستقیم بود ذخیره کند.</p>
+</li>
+<li>
+<p>بلوک‌های حافظهٔ نهان ۳۲ بایتی.</p>
+</li>
+<li>
+<p>یک سیاست جایگزینی حافظهٔ نهان LRU که نشان می‌دهد خط سمت چپ‌ترین
+مجموعه کمترین استفادهٔ اخیر را داشته (LRU = 0) یا خط سمت راست‌ترین مجموعه
+کمترین استفادهٔ اخیر را داشته است (LRU = 1).</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>در آغاز، حافظهٔ نهان خالی است (همهٔ خط‌ها نامعتبر و بیت‌های LRU برابر ۰)، همان‌طور که در <a href="#FigAssocExample0">شکل ۱۶۷</a> دیده می‌شود.</p>
+</div>
+<div class="imageblock text-center" id="FigAssocExample0">
+<div class="content">
+<img alt="یک حافظهٔ نهان با مجموعه‌های شمارهٔ ۰ تا ۶۳. هر مجموعه دو خط دارد که هر دو نامعتبرند. بیت LRU هر مجموعه از ۰ آغاز می‌شود." src="images/AssocExample0.png" width="700"/>
+</div>
+<div class="title">شکل ۱۶۷. یک حافظهٔ نهان خالی نمونهٔ انجمنی مجموعه‌ای دوراهه</div>
+</div>
+<div class="paragraph">
+<p>فرض کنید برنامه‌ای که روی این CPU اجرا می‌شود به مکان‌های حافظهٔ زیر دسترسی پیدا می‌کند
+(همانند نمونهٔ نگاشت مستقیم):</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>خواندن از نشانی <span dir="ltr">1010000001100100</span></p>
+</li>
+<li>
+<p>خواندن از نشانی <span dir="ltr">1010000001100111</span></p>
+</li>
+<li>
+<p>خواندن از نشانی <span dir="ltr">1001000000100000</span></p>
+</li>
+<li>
+<p>خواندن از نشانی <span dir="ltr">1111000001100101</span></p>
+</li>
+<li>
+<p>نوشتن در نشانی <span dir="ltr">1111000001100000</span></p>
+</li>
+<li>
+<p>نوشتن در نشانی <span dir="ltr">1010000001100100</span></p>
+</li>
+</ol>
+</div>
+<div class="sect5">
+<h6 id="_address_division_2">تقسیم نشانی</h6>
+<div class="paragraph">
+<p>با تعیین اینکه نشانی‌های حافظه چگونه به بخش‌های <em>آفست</em>، <em>اندیس</em> و <em>برچسب</em> تقسیم می‌شوند آغاز کنید. بخش‌های نشانی را
+از بیت‌های کم‌ارزش به پرارزش (از راست به چپ) در نظر بگیرید:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><em>آفست</em>: اندازهٔ بلوک ۳۲ بایتی یعنی پنج بیت سمت راست نشانی
+(<span dir="ltr">log<sub>2</sub> 32 = 5</span>) بخش آفست را تشکیل می‌دهند. پنج بیت به آفست امکان می‌دهد هر یک از بایت‌های یک بلوک را
+یکتا مشخص کند.</p>
+</li>
+<li>
+<p><em>اندیس</em>: حافظهٔ نهانی با ۶۴ مجموعه یعنی شش بیت بعدی نشانی (<span dir="ltr">log<sub>2</sub> 64 = 6</span>) بخش اندیس را تشکیل می‌دهند. شش بیت به اندیس امکان می‌دهد هر مجموعهٔ حافظهٔ نهان را یکتا مشخص کند.</p>
+</li>
+<li>
+<p><em>برچسب</em>: برچسب از هر بیت باقی‌ماندهٔ نشانی تشکیل می‌شود که به آفست یا اندیس
+تعلق ندارد. اینجا پنج بیت از نشانی برای برچسب می‌ماند
+(<span dir="ltr">16 - (5 + 6) = 5</span>).</p>
+</li>
+</ul>
+</div>
+<hr/>
+<div class="imageblock" id="FigAssocExample1">
+<div class="content">
+<img alt="خطا؛ هر دو خط مجموعهٔ ۳ پیش از دسترسی نامعتبرند. بیت LRU را ۱ کن." src="images/AssocExample1.png"/>
+</div>
+<div class="title">شکل ۱۶۸. خواندن از نشانی <span dir="ltr">1010000001100100</span>. هر دو خط در اندیس <span dir="ltr">000011</span> (مجموعهٔ ۳) نامعتبرند، پس درخواست با خطا روبه‌رو می‌شود و حافظهٔ نهان داده را از حافظهٔ اصلی بار می‌کند. بیت LRU مجموعه ۰ است، پس حافظهٔ نهان داده را در خط چپ بار می‌کند و بیت LRU را ۱ می‌کند.</div>
+</div>
+<hr/>
+<div class="imageblock" id="FigAssocExample2">
+<div class="content">
+<img alt="برخورد؛ یک خط مجموعه معتبر است و برچسبی مطابق دارد." src="images/AssocExample2.png"/>
+</div>
+<div class="title">شکل ۱۶۹. خواندن از نشانی <span dir="ltr">1010000001100111</span>. خط چپ در اندیس <span dir="ltr">000011</span> (مجموعهٔ ۳) برچسبی مطابق دارد، پس برخورد رخ می‌دهد.</div>
+</div>
+<hr/>
+<div class="imageblock" id="FigAssocExample3">
+<div class="content">
+<img alt="خطا؛ هر دو خط مجموعهٔ ۱ پیش از دسترسی نامعتبرند. بیت LRU را ۱ کن." src="images/AssocExample3.png"/>
+</div>
+<div class="title">شکل ۱۷۰. خواندن از نشانی <span dir="ltr">1001000000100000</span>. هر دو خط در اندیس <span dir="ltr">000001</span> (مجموعهٔ ۱) نامعتبرند، پس درخواست با خطا روبه‌رو می‌شود و حافظهٔ نهان داده را از حافظهٔ اصلی بار می‌کند. بیت LRU مجموعه ۰ است، پس حافظهٔ نهان داده را در خط چپ بار می‌کند و بیت LRU را ۱ می‌کند.</div>
+</div>
+<hr/>
+<div class="imageblock" id="FigAssocExample4">
+<div class="content">
+<img alt="خطا؛ برچسب یک خط مطابقت ندارد و خط دیگر نامعتبر است. بیت LRU را ۰ کن." src="images/AssocExample4.png"/>
+</div>
+<div class="title">شکل ۱۷۱. خواندن از نشانی <span dir="ltr">1111000001100101</span>. در اندیس <span dir="ltr">000011</span> (مجموعهٔ ۳)، برچسب یک خط مطابقت ندارد و خط دیگر نامعتبر است، پس درخواست با خطا روبه‌رو می‌شود. بیت LRU مجموعه ۱ است، پس حافظهٔ نهان داده را در خط راست بار می‌کند و بیت LRU را ۰ می‌کند.</div>
+</div>
+<hr/>
+<div class="imageblock" id="FigAssocExample5">
+<div class="content">
+<img alt="برخورد؛ یکی از خط‌های معتبر برچسبی مطابق دارد. بیت کثیف خط را ۱ کن." src="images/AssocExample5.png"/>
+</div>
+<div class="title">شکل ۱۷۲. نوشتن در نشانی <span dir="ltr">1111000001100000</span>. خط راست در اندیس <span dir="ltr">000011</span> (مجموعهٔ ۳) معتبر است و برچسبی مطابق دارد، پس برخورد رخ می‌دهد. چون این دسترسی نوشتن است، حافظهٔ نهان بیت کثیف خط را ۱ می‌کند. بیت LRU برابر ۰ می‌ماند تا نشان دهد خط چپ همچنان کمترین استفادهٔ اخیر را دارد.</div>
+</div>
+<hr/>
+<div class="imageblock" id="FigAssocExample6">
+<div class="content">
+<img alt="برخورد؛ یکی از خط‌های معتبر برچسبی مطابق دارد. بیت کثیف خط را ۱ کن. بیت LRU را ۱ کن." src="images/AssocExample6.png"/>
+</div>
+<div class="title">شکل ۱۷۳. نوشتن در نشانی <span dir="ltr">1010000001100100</span>. خط چپ در اندیس <span dir="ltr">000011</span> (مجموعهٔ ۳) معتبر است و برچسبی مطابق دارد، پس برخورد رخ می‌دهد. چون این دسترسی نوشتن است، حافظهٔ نهان بیت کثیف خط را ۱ می‌کند. پس از دسترسی به خط چپ، حافظهٔ نهان بیت LRU آن خط را ۱ می‌کند.</div>
+</div>
+<div class="paragraph">
+<p>در این نمونه، همان رشتهٔ دسترسی‌های حافظه که در حافظهٔ نهان با نگاشت مستقیم دو خطای تداخلی پدید آورد،
+در حافظهٔ نهان انجمنی مجموعه‌ای دوراهه هیچ تداخلی ندارد.</p>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_cache_analysis_and_valgrind">۱۱.۵ تحلیل حافظهٔ نهان و Valgrind</h3>
+<div class="paragraph">
+<p>از آنجا که حافظه‌های نهان بر عملکرد برنامه تأثیر چشمگیری دارند، بیشتر سیستم‌ها ابزارهای پروفایل‌گیری برای سنجش میزان استفادهٔ برنامه از حافظهٔ نهان در اختیار می‌گذارند. یکی از این ابزارها
+حالت <code>cachegrind</code> در Valgrind است که در این بخش برای ارزیابی عملکرد حافظهٔ نهان از آن استفاده می‌کنیم.</p>
+</div>
+<div class="paragraph">
+<p>برنامهٔ زیر را در نظر بگیرید که یک ماتریس تصادفی <em>N</em>×<em>N</em> می‌سازد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">&lt;stdio.h&gt;</span>
+<span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">&lt;stdlib.h&gt;</span>
+<span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">&lt;sys/time.h&gt;</span>
+<span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">&lt;time.h&gt;</span>
+
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-nf">genRandomMatrix</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">max</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">mat</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">malloc</span><span class="tok-p">(</span><span class="tok-n">n</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-p">));</span>
+
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">mat</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">]</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">malloc</span><span class="tok-p">(</span><span class="tok-n">n</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-p">));</span>
+
+<span class="tok-w">        </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">j</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">            </span><span class="tok-n">mat</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">][</span><span class="tok-n">j</span><span class="tok-p">]</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-w"> </span><span class="tok-o">+</span><span class="tok-w"> </span><span class="tok-n">rand</span><span class="tok-p">()</span><span class="tok-w"> </span><span class="tok-o">%</span><span class="tok-w"> </span><span class="tok-n">max</span><span class="tok-p">;</span>
+<span class="tok-w">        </span><span class="tok-p">}</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-n">mat</span><span class="tok-p">;</span>
+<span class="tok-p">}</span>
+
+<span class="tok-kt">void</span><span class="tok-w"> </span><span class="tok-nf">free_all</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">mat</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">free</span><span class="tok-p">(</span><span class="tok-n">mat</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">]);</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-n">free</span><span class="tok-p">(</span><span class="tok-n">mat</span><span class="tok-p">);</span>
+<span class="tok-p">}</span>
+
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-nf">main</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">argc</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">argv</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">matrix</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-k">if</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">argc</span><span class="tok-w"> </span><span class="tok-o">!=</span><span class="tok-w"> </span><span class="tok-mi">2</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">fprintf</span><span class="tok-p">(</span><span class="tok-n">stderr</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-s">"usage: %s &lt;n&gt;</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">argv</span><span class="tok-p">[</span><span class="tok-mi">0</span><span class="tok-p">]);</span>
+<span class="tok-w">        </span><span class="tok-n">fprintf</span><span class="tok-p">(</span><span class="tok-n">stderr</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-s">"where &lt;n&gt; is the dimension of the matrix</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">);</span>
+<span class="tok-w">        </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-n">n</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">strtol</span><span class="tok-p">(</span><span class="tok-n">argv</span><span class="tok-p">[</span><span class="tok-mi">1</span><span class="tok-p">],</span><span class="tok-w"> </span><span class="tok-nb">NULL</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">10</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-n">srand</span><span class="tok-p">(</span><span class="tok-n">time</span><span class="tok-p">(</span><span class="tok-nb">NULL</span><span class="tok-p">));</span>
+
+<span class="tok-w">    </span><span class="tok-n">matrix</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">genRandomMatrix</span><span class="tok-p">(</span><span class="tok-n">n</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">100</span><span class="tok-p">);</span>
+
+<span class="tok-w">    </span><span class="tok-n">free_all</span><span class="tok-p">(</span><span class="tok-n">matrix</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>در بخش‌های پیشین این فصل دو تابع برای میانگین‌گیری از همهٔ عنصرهای یک ماتریس معرفی شد.
+این دو تابع فقط در شیوهٔ اندیس‌گذاری ماتریس با هم تفاوت دارند:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 50%;"/>
+<col style="width: 50%;"/>
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">float</span><span class="tok-w"> </span><span class="tok-nf">averageMat_v1</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">mat</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">j</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">            </span><span class="tok-c1">// Note indexing: [i][j]</span>
+<span class="tok-w">            </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">+=</span><span class="tok-w"> </span><span class="tok-n">mat</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">][</span><span class="tok-n">j</span><span class="tok-p">];</span>
+<span class="tok-w">        </span><span class="tok-p">}</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-kt">float</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">/</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">n</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">);</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">float</span><span class="tok-w"> </span><span class="tok-nf">averageMat_v2</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">mat</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">j</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">j</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">            </span><span class="tok-c1">// Note indexing: [j][i]</span>
+<span class="tok-w">            </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">+=</span><span class="tok-w"> </span><span class="tok-n">mat</span><span class="tok-p">[</span><span class="tok-n">j</span><span class="tok-p">][</span><span class="tok-n">i</span><span class="tok-p">];</span>
+<span class="tok-w">        </span><span class="tok-p">}</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-kt">float</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">/</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">n</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">);</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>در این بخش با ابزارهای پروفایل‌گیری حافظهٔ نهان تفاوت میان این دو تابع را به‌صورت کمّی می‌سنجیم.</p>
+</div>
+<div class="sect3">
+<h4 id="_a_first_cut_theoretical_analysis_and_benchmarking">۱۱.۵.۱ نخستین برش: تحلیل نظری و اندازه‌گیری با برنامهٔ محک</h4>
+<div class="paragraph">
+<p>تحلیل نظری بر پایهٔ محلیت و سلسله‌مراتب حافظه نشان می‌دهد که نسخهٔ اول محلیت مکانی بهتری (روی ماتریس <code>mat</code>) دارد،
+چون <code>mat</code> در حافظه به‌صورت
+<a href="#_two_dimensional_array_memory_layout">ترتیب سطری</a> ذخیره می‌شود. راه‌حل دوم محلیت مکانی ضعیفی دارد، چون هر عنصر ماتریس
+به‌صورت ترتیب ستونی (<span dir="ltr">column-major order</span>) پیمایش می‌شود. به یاد بیاورید که داده‌ها در حافظهٔ نهان به‌صورت
+<em>بلوک</em> بارگذاری می‌شوند. پیمایش ماتریس با ترتیب ستونی به احتمال زیاد
+خطاهای حافظهٔ نهان بیشتری پدید می‌آورد و در نتیجه عملکرد را کاهش می‌دهد.</p>
+</div>
+<div class="paragraph">
+<p>بیایید تابع اصلی را طوری تغییر دهیم که فراخوانی‌هایی به تابع <code>gettimeofday</code> داشته باشد تا
+تفاوت عملکرد دو نسخه را دقیق اندازه بگیریم:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-nf">main</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">argc</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">char</span><span class="tok-o">**</span><span class="tok-w"> </span><span class="tok-n">argv</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">   </span><span class="tok-cm">/* Validate command line parameters. */</span>
+<span class="tok-w">   </span><span class="tok-k">if</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">argc</span><span class="tok-w"> </span><span class="tok-o">!=</span><span class="tok-w"> </span><span class="tok-mi">2</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">       </span><span class="tok-n">fprintf</span><span class="tok-p">(</span><span class="tok-n">stderr</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-s">"usage: %s &lt;n&gt;</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">argv</span><span class="tok-p">[</span><span class="tok-mi">0</span><span class="tok-p">]);</span>
+<span class="tok-w">       </span><span class="tok-n">fprintf</span><span class="tok-p">(</span><span class="tok-n">stderr</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-s">"where &lt;n&gt; is the dimension of the matrix</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">);</span>
+<span class="tok-w">       </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-p">;</span>
+<span class="tok-w">   </span><span class="tok-p">}</span>
+
+<span class="tok-w">   </span><span class="tok-cm">/* Declare and initialize variables. */</span>
+<span class="tok-w">   </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+<span class="tok-w">   </span><span class="tok-kt">float</span><span class="tok-w"> </span><span class="tok-n">res</span><span class="tok-p">;</span>
+<span class="tok-w">   </span><span class="tok-kt">double</span><span class="tok-w"> </span><span class="tok-n">timer</span><span class="tok-p">;</span>
+<span class="tok-w">   </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">strtol</span><span class="tok-p">(</span><span class="tok-n">argv</span><span class="tok-p">[</span><span class="tok-mi">1</span><span class="tok-p">],</span><span class="tok-w"> </span><span class="tok-nb">NULL</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">10</span><span class="tok-p">);</span>
+<span class="tok-w">   </span><span class="tok-n">srand</span><span class="tok-p">(</span><span class="tok-n">time</span><span class="tok-p">(</span><span class="tok-nb">NULL</span><span class="tok-p">));</span>
+<span class="tok-w">   </span><span class="tok-k">struct</span><span class="tok-w"> </span><span class="tok-nc">timeval</span><span class="tok-w"> </span><span class="tok-n">tstart</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">tend</span><span class="tok-p">;</span>
+<span class="tok-w">   </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-w"> </span><span class="tok-n">matrix</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">genRandomMatrix</span><span class="tok-p">(</span><span class="tok-n">n</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">100</span><span class="tok-p">);</span>
+
+<span class="tok-w">   </span><span class="tok-cm">/* Time version 1. */</span>
+<span class="tok-w">   </span><span class="tok-n">gettimeofday</span><span class="tok-p">(</span><span class="tok-o">&amp;</span><span class="tok-n">tstart</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-nb">NULL</span><span class="tok-p">);</span>
+<span class="tok-w">   </span><span class="tok-n">res</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">averageMat_v1</span><span class="tok-p">(</span><span class="tok-n">matrix</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">);</span>
+<span class="tok-w">   </span><span class="tok-n">gettimeofday</span><span class="tok-p">(</span><span class="tok-o">&amp;</span><span class="tok-n">tend</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-nb">NULL</span><span class="tok-p">);</span>
+<span class="tok-w">   </span><span class="tok-n">timer</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">tend</span><span class="tok-p">.</span><span class="tok-n">tv_sec</span><span class="tok-w"> </span><span class="tok-o">-</span><span class="tok-w"> </span><span class="tok-n">tstart</span><span class="tok-p">.</span><span class="tok-n">tv_sec</span><span class="tok-w"> </span><span class="tok-o">+</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">tend</span><span class="tok-p">.</span><span class="tok-n">tv_usec</span><span class="tok-w"> </span><span class="tok-o">-</span><span class="tok-w"> </span><span class="tok-n">tstart</span><span class="tok-p">.</span><span class="tok-n">tv_usec</span><span class="tok-p">)</span><span class="tok-o">/</span><span class="tok-mf">1.</span><span class="tok-n">e6</span><span class="tok-p">;</span>
+<span class="tok-w">   </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"v1 average is: %.2f; time is %g</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">res</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">timer</span><span class="tok-p">);</span>
+
+<span class="tok-w">   </span><span class="tok-cm">/* Time version 2. */</span>
+<span class="tok-w">   </span><span class="tok-n">gettimeofday</span><span class="tok-p">(</span><span class="tok-o">&amp;</span><span class="tok-n">tstart</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-nb">NULL</span><span class="tok-p">);</span>
+<span class="tok-w">   </span><span class="tok-n">res</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">averageMat_v2</span><span class="tok-p">(</span><span class="tok-n">matrix</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">);</span>
+<span class="tok-w">   </span><span class="tok-n">gettimeofday</span><span class="tok-p">(</span><span class="tok-o">&amp;</span><span class="tok-n">tend</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-nb">NULL</span><span class="tok-p">);</span>
+<span class="tok-w">   </span><span class="tok-n">timer</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">tend</span><span class="tok-p">.</span><span class="tok-n">tv_sec</span><span class="tok-w"> </span><span class="tok-o">-</span><span class="tok-w"> </span><span class="tok-n">tstart</span><span class="tok-p">.</span><span class="tok-n">tv_sec</span><span class="tok-w"> </span><span class="tok-o">+</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">tend</span><span class="tok-p">.</span><span class="tok-n">tv_usec</span><span class="tok-w"> </span><span class="tok-o">-</span><span class="tok-w"> </span><span class="tok-n">tstart</span><span class="tok-p">.</span><span class="tok-n">tv_usec</span><span class="tok-p">)</span><span class="tok-o">/</span><span class="tok-mf">1.</span><span class="tok-n">e6</span><span class="tok-p">;</span>
+<span class="tok-w">   </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"v2 average is: %.2f; time is %g</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">res</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">timer</span><span class="tok-p">);</span>
+
+<span class="tok-w">   </span><span class="tok-cm">/* Clean up. */</span>
+<span class="tok-w">   </span><span class="tok-n">free_all</span><span class="tok-p">(</span><span class="tok-n">matrix</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">n</span><span class="tok-p">);</span>
+<span class="tok-w">   </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>کامپایل و اجرای این کد نتیجهٔ زیر را می‌دهد (توجه کنید که زمان‌ها به ماشینی که برنامه روی آن اجرا می‌شود بستگی دارند):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ gcc -o cachex cachex.c
+$ ./cachex 5000
+v1 average is: 50.49; time is 0.053641
+v2 average is: 50.49; time is 0.247644</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>تفاوت بزرگی است! در واقع راه‌حلی که از ترتیب سطری استفاده می‌کند
+۴٫۶۱ برابر سریع‌تر از راه‌حل دوم است!</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_cache_analysis_in_the_real_world_cachegrind">۱۱.۵.۲ تحلیل حافظهٔ نهان در دنیای واقعی: Cachegrind</h4>
+<div class="paragraph">
+<p>تحلیل نظری دو راه‌حل و سپس اجرای آن‌ها تأیید می‌کند که نسخهٔ اول از نسخهٔ دوم سریع‌تر است.
+اما جزئیات تحلیل حافظهٔ نهان را تأیید نمی‌کند. خوشبختانه مجموعه‌ابزارهای Valgrind
+می‌توانند کمک کنند. پیش‌تر در این کتاب دیدیم که Valgrind چگونه می‌تواند
+<a href="#_debugging_memory_with_valgrind">نشت حافظه</a> را در یک
+برنامه بیابد. این بخش Cachegrind را معرفی می‌کند که شبیه‌ساز حافظهٔ نهان (<span dir="ltr">cache simulator</span>) در Valgrind است.
+Cachegrind به برنامه‌نویس امکان می‌دهد بررسی کند یک برنامه یا یک تابع خاص
+چگونه بر حافظهٔ نهان اثر می‌گذارد.</p>
+</div>
+<div class="paragraph">
+<p>Cachegrind چگونگی تعامل یک برنامه را با سلسله‌مراتب حافظهٔ نهان
+رایانه شبیه‌سازی می‌کند. در بسیاری از موارد Cachegrind می‌تواند سازمان حافظهٔ نهان
+یک ماشین را به‌طور خودکار تشخیص دهد. در مواردی که نمی‌تواند، باز هم حافظهٔ نهان
+سطح یک (L1) و حافظهٔ نهان سطح آخر (<span dir="ltr">last level</span>، LL) را شبیه‌سازی می‌کند. فرض می‌کند حافظهٔ نهان سطح یک
+دو جزء مستقل دارد: حافظهٔ نهان دستورالعمل (<span dir="ltr">instruction cache</span>) و حافظهٔ نهان
+داده. دلیلش این است که حافظهٔ نهان سطح آخر بیشترین
+اثر را بر زمان اجرا دارد. حافظه‌های نهان L1 همچنین پایین‌ترین
+درجهٔ انجمنی‌بودن (<span dir="ltr">level of associativity</span>) را دارند، پس مهم است که برنامه‌ها با آن تعامل خوبی داشته باشند.
+این فرض‌ها با ساختار بیشتر ماشین‌های امروزی همخوانی دارند.</p>
+</div>
+<div class="paragraph">
+<p>Cachegrind اطلاعات زیر را گردآوری و خروجی می‌دهد:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>خواندن‌های حافظهٔ نهان دستورالعمل (<code>Ir</code>)</p>
+</li>
+<li>
+<p>خطاهای خواندن در حافظهٔ نهان دستورالعمل L1 (<code>I1mr</code>) و خطاهای خواندن دستورالعمل در حافظهٔ نهان LL
+(<code>ILmr</code>)</p>
+</li>
+<li>
+<p>خواندن‌های حافظهٔ نهان داده (<code>Dr</code>)</p>
+</li>
+<li>
+<p>خطاهای خواندن در حافظهٔ نهان D1 (<code>D1mr</code>) و خطاهای داده در حافظهٔ نهان LL (<code>DLmr</code>)</p>
+</li>
+<li>
+<p>نوشتن‌های حافظهٔ نهان داده (<code>Dw</code>)</p>
+</li>
+<li>
+<p>خطاهای نوشتن در حافظهٔ نهان D1 (<code>D1mw</code>) و خطاهای نوشتن داده در حافظهٔ نهان LL (<code>DLmw</code>)</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>توجه کنید که کل دسترسی‌ها به D1 با <code>D1 = D1mr + D1mw</code> محاسبه می‌شود و کل دسترسی‌ها به LL
+از <code>ILmr + DLmr + DLmw</code> به دست می‌آید.</p>
+</div>
+<div class="paragraph">
+<p>ببینیم نسخهٔ ۱ کد زیر Cachegrind چگونه عمل می‌کند. برای اجرای آن،
+Valgrind را روی کد کامپایل‌شده با فرمان زیر اجرا کنید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ valgrind --tool=cachegrind --cache-sim=yes ./cachex 1000</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>در این فراخوانی، ابزار <code>cachegrind</code> در Valgrind همچون پوشانندهٔ (<span dir="ltr">wrapper</span>) فایل اجرایی
+<code>cachex</code> عمل می‌کند. انتخاب اندازهٔ ماتریس کوچک‌تر برای Cachegrind به سریع‌تر شدن اجرا کمک می‌کند.
+Cachegrind دربارهٔ تعداد برخوردها و خطاهای حافظهٔ نهان در کل برنامه اطلاعاتی را خروجی می‌دهد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>==28657== Cachegrind, a cache and branch-prediction profiler
+==28657== Copyright (C) 2002-2017, and GNU GPL'd by Nicholas Nethercote et al.
+==28657== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==28657== Command: ./cachex 1000
+==28657==
+--28657-- warning: L3 cache found, using its data for the LL simulation.
+average is: 50.49; time is 0.080304
+average is: 50.49; time is 0.09733
+==28657==
+==28657== I   refs:      122,626,329
+==28657== I1  misses:          1,070
+==28657== LLi misses:          1,053
+==28657== I1  miss rate:        0.00%
+==28657== LLi miss rate:        0.00%
+==28657==
+==28657== D   refs:       75,292,076  (56,205,598 rd   + 19,086,478 wr)
+==28657== D1  misses:      1,192,118  ( 1,129,099 rd   +     63,019 wr)
+==28657== LLd misses:         64,399  (     1,543 rd   +     62,856 wr)
+==28657== D1  miss rate:         1.6% (       2.0%     +        0.3%  )
+==28657== LLd miss rate:         0.1% (       0.0%     +        0.3%  )
+==28657==
+==28657== LL refs:         1,193,188  ( 1,130,169 rd   +     63,019 wr)
+==28657== LL misses:          65,452  (     2,596 rd   +     62,856 wr)
+==28657== LL miss rate:          0.0% (       0.0%     +        0.3%  )</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>اما این تحلیل <em>به‌طور خاص</em> به برخوردها و خطاهای دو نسخهٔ این تابع میانگین‌گیری علاقه‌مند است. برای دیدن آن اطلاعات، از
+ابزار <code>cg_annotate</code> در Cachegrind استفاده کنید. اجرای Cachegrind باید فایلی
+در پوشهٔ کاری جاری تولید کرده باشد که شبیه <code>cachegrind.out.n</code> است،
+و <code>n</code> شمارهٔ شناسهٔ فرایند است. برای اجرای <code>cg_annotate</code> فرمان زیر را بنویسید
+(و <code>cachegrind.out.28657</code> را با نام فایل خروجی خودتان جایگزین کنید):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ cg_annotate cachegrind.out.28657
+
+I1 cache:         32768 B, 64 B, 8-way associative
+D1 cache:         32768 B, 64 B, 8-way associative
+LL cache:         8388608 B, 64 B, 16-way associative
+Command:          ./cachex 1000
+Data file:        cachegrind.out.28657
+Events recorded:  Ir I1mr ILmr Dr D1mr DLmr Dw D1mw DLmw
+Events shown:     Ir I1mr ILmr Dr D1mr DLmr Dw D1mw DLmw
+Event sort order: Ir I1mr ILmr Dr D1mr DLmr Dw D1mw DLmw
+Thresholds:       0.1 100 100 100 100 100 100 100 100
+Include dirs:
+User annotated:
+Auto-annotation:  off
+
+ ----------------------------------------------------------------------------
+         Ir  I1mr  ILmr         Dr      D1mr  DLmr         Dw   D1mw   DLmw
+ ----------------------------------------------------------------------------
+122,626,329 1,070 1,053 56,205,598 1,129,099 1,543 19,086,478 63,019 62,856  PROGRAM TOTALS
+
+ ----------------------------------------------------------------------------
+        Ir I1mr ILmr         Dr      D1mr DLmr        Dw   D1mw   DLmw  file:function
+ ----------------------------------------------------------------------------
+14,009,017    3    3  9,005,008    62,688    0     1,004      0      0  averageMat_v1
+14,009,017    0    0  9,005,008 1,062,996    0     1,004      0      0  averageMat_v2</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>خروجی این فرمان را اندکی ویرایش کرده‌ایم تا بر دو
+نسخهٔ تابع میانگین‌گیری تمرکز کند. این خروجی نشان می‌دهد
+نسخهٔ ۲ مقدار ۱٬۰۶۲٬۹۹۶ خطای داده دارد، در برابر تنها <code>62,688</code> خطا در
+نسخهٔ ۱. Cachegrind شاهدی محکم است که تحلیل ما درست بوده است!</p>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_looking_ahead_caching_on_multicore_processors">۱۱.۶ نگاهی به آینده: حافظهٔ نهان در پردازنده‌های چندهسته‌ای</h3>
+<div class="paragraph">
+<p>تا اینجا بحث ما دربارهٔ حافظهٔ نهان بر یک سطح حافظهٔ نهان در پردازندهٔ تک‌هسته‌ای متمرکز بوده است. اما پردازنده‌های امروزی
+چندهسته‌ای‌اند و چند سطح حافظهٔ نهان دارند. معمولاً هر هسته در بالاترین سطح (یا سطح‌های) سلسله‌مراتب حافظه
+حافظهٔ نهان اختصاصی خودش را نگه می‌دارد و در سطح‌های پایین‌تر یک حافظهٔ نهان را با همهٔ هسته‌ها به اشتراک می‌گذارد.
+<a href="#multicorememhierarchy">شکل ۱۷۴</a> نمونه‌ای از سلسله‌مراتب حافظه را در یک پردازندهٔ چهارهسته‌ای نشان می‌دهد که در آن هر هسته
+یک حافظهٔ نهان سطح یک (L1) اختصاصی دارد و حافظهٔ نهان سطح دو (L2) میان هر چهار هسته مشترک است.</p>
+</div>
+<div class="imageblock text-center" id="multicorememhierarchy">
+<div class="content">
+<img alt="نمونه‌ای از یک سیستم پردازندهٔ چهارهسته‌ای که در آن هر هسته حافظهٔ نهان L1 خودش را دارد و همهٔ هسته‌ها یک حافظهٔ نهان L2 مشترک دارند، و RAM مشترک در زیر آن‌هاست." src="images/MulticoreCache.png" width="500"/>
+</div>
+<div class="title">شکل ۱۷۴. نمونه‌ای از سلسله‌مراتب حافظه در یک پردازندهٔ چندهسته‌ای. هر یک از چهار هسته حافظهٔ نهان L1 اختصاصی خود را دارد و هر چهار هسته یک حافظهٔ نهان L2 مشترک دارند که از راه یک گذرگاه مشترک به آن دسترسی پیدا می‌کنند. پردازندهٔ چندهسته‌ای از راه گذرگاه حافظه به RAM متصل می‌شود.</div>
+</div>
+<div class="paragraph">
+<p>به یاد بیاورید که سطح‌های بالاتر سلسله‌مراتب حافظه سریع‌تر در دسترس‌اند و ظرفیت کمتری از سطح‌های پایین‌تر دارند.
+بنابراین حافظهٔ نهان L1 از حافظهٔ نهان L2 کوچک‌تر و سریع‌تر است، و آن نیز از RAM کوچک‌تر و
+سریع‌تر است. همچنین به یاد بیاورید که حافظهٔ نهان نسخه‌ای از یک مقدار را از سطح پایین‌تر سلسله‌مراتب حافظه نگه می‌دارد؛
+مقداری که در حافظهٔ نهان L1 ذخیره شده نسخه‌ای از همان مقدار در حافظهٔ نهان L2 است، و آن نیز نسخه‌ای از همان مقدار ذخیره‌شده
+در RAM است. پس سطح‌های بالاتر سلسله‌مراتب حافظه نقش حافظهٔ نهان را برای
+سطح‌های پایین‌تر دارند. در نتیجه، در نمونهٔ <a href="#multicorememhierarchy">شکل ۱۷۴</a>، حافظهٔ نهان L2 حافظهٔ نهانِ محتوای
+RAM است و حافظهٔ نهان L1 هر هسته حافظهٔ نهانِ محتوای حافظهٔ نهان L2 است.</p>
+</div>
+<div class="paragraph">
+<p>هر هسته در یک پردازندهٔ چندهسته‌ای هم‌زمان جریان مستقلی از دستورالعمل‌ها را اجرا می‌کند که اغلب
+از برنامه‌های جداگانه‌اند. اختصاص یک حافظهٔ نهان L1 به هر هسته به آن اجازه می‌دهد نسخه‌های داده‌ها و دستورالعمل‌های
+جریانی را که اجرا می‌کند به‌طور انحصاری در سریع‌ترین حافظهٔ نهانش نگه دارد. به بیان دیگر، حافظهٔ نهان L1 هر هسته فقط نسخهٔ
+بلوک‌هایی از حافظه را نگه می‌دارد که از جریان اجرای خودش‌اند، نه اینکه برای
+فضای یک حافظهٔ نهان L1 مشترک میان همهٔ هسته‌ها رقابت کنند. این طراحی در حافظهٔ نهان L1 اختصاصی هر هسته (در سریع‌ترین
+حافظهٔ نهانش) نرخ برخورد بالاتری می‌دهد تا طراحی‌ای که در آن همهٔ هسته‌ها یک حافظهٔ نهان L1 مشترک داشته باشند.</p>
+</div>
+<div class="paragraph">
+<p>پردازنده‌های امروزی اغلب بیش از دو سطح حافظهٔ نهان دارند. در سیستم‌های رومیزی سه سطح رایج است، و بالاترین سطح (L1) معمولاً
+به دو حافظهٔ نهان L1 جداگانه تقسیم می‌شود، یکی برای دستورالعمل‌های برنامه و دیگری برای
+دادهٔ برنامه. حافظه‌های نهان سطح پایین‌تر معمولاً <strong>حافظه‌های نهان یکپارچه</strong> (<span dir="ltr">unified caches</span>) هستند، یعنی
+هم دادهٔ برنامه و هم دستورالعمل‌ها را ذخیره می‌کنند. هر هسته معمولاً یک
+حافظهٔ نهان L1 اختصاصی نگه می‌دارد و یک حافظهٔ نهان L3 را با همهٔ هسته‌ها به اشتراک می‌گذارد. لایهٔ حافظهٔ نهان L2 که میان L1 اختصاصی هر هسته و L3 مشترک قرار دارد،
+در طراحی‌های CPU امروزی تفاوت چشمگیری دارد. L2 ممکن است حافظهٔ نهان L2 اختصاصی باشد،
+ممکن است میان همهٔ هسته‌ها مشترک باشد، یا ممکن است سازمانی ترکیبی با چند حافظهٔ نهان L2 باشد
+که هرکدام میان زیرمجموعه‌ای از هسته‌ها مشترک است.</p>
+</div>
+<div class="sidebarblock">
+<div class="content">
+<div class="title">اطلاعات پردازنده و حافظهٔ نهان در سیستم‌های Linux</div>
+<div class="paragraph">
+<p>اگر دربارهٔ طراحی CPU خودتان کنجکاو هستید، چند راه برای به‌دست‌آوردن
+اطلاعات دربارهٔ پردازنده و سازمان حافظهٔ نهان آن در سیستم شما وجود دارد. برای
+نمونه، فرمان <code>lscpu</code> اطلاعاتی دربارهٔ پردازنده نمایش می‌دهد،
+از جمله تعداد هسته‌ها و سطح‌ها و اندازهٔ حافظه‌های نهان آن:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="sh"><span></span>$<span class="tok-w"> </span>lscpu
+...
+CPU<span class="tok-o">(</span>s<span class="tok-o">)</span>:<span class="tok-w">                          </span><span class="tok-m">12</span>
+Thread<span class="tok-o">(</span>s<span class="tok-o">)</span><span class="tok-w"> </span>per<span class="tok-w"> </span>core:<span class="tok-w">              </span><span class="tok-m">2</span>
+Core<span class="tok-o">(</span>s<span class="tok-o">)</span><span class="tok-w"> </span>per<span class="tok-w"> </span>socket:<span class="tok-w">              </span><span class="tok-m">6</span>
+Socket<span class="tok-o">(</span>s<span class="tok-o">)</span>:<span class="tok-w">                       </span><span class="tok-m">1</span>
+...
+L1d<span class="tok-w"> </span>cache:<span class="tok-w">                       </span><span class="tok-m">192</span><span class="tok-w"> </span>KiB
+L1i<span class="tok-w"> </span>cache:<span class="tok-w">                       </span><span class="tok-m">384</span><span class="tok-w"> </span>KiB
+L2<span class="tok-w"> </span>cache:<span class="tok-w">                        </span><span class="tok-m">3</span><span class="tok-w"> </span>MiB
+L3<span class="tok-w"> </span>cache:<span class="tok-w">                        </span><span class="tok-m">16</span><span class="tok-w"> </span>MiB</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>این خروجی نشان می‌دهد که روی‌هم شش هسته وجود دارد (تعداد <code>Socket(s)</code> ضرب در
+<code>Core(s) per socket</code>)، و هر هسته هایپرتردینگ دوراهه دارد
+(<code>Thread(s) per core</code>) تا شش هستهٔ فیزیکی برای
+سیستم‌عامل ۱۲ CPU به نظر برسند (برای
+اطلاعات بیشتر دربارهٔ چندنخی‌سازی سخت‌افزاری به
+<a href="#_multicore_and_hardware_multithreading">بخش ۵.۹.۲</a> مراجعه کنید). افزون بر این، خروجی نشان می‌دهد
+که سه سطح حافظهٔ نهان (<code>L1</code>، <code>L2</code> و <code>L3</code>) وجود دارد، و دو حافظهٔ نهان L1 جداگانه هست، یکی برای نگه‌داری داده (<code>L1d</code>) و دیگری برای نگه‌داری
+دستورالعمل‌ها (<code>L1i</code>).</p>
+</div>
+<div class="paragraph">
+<p>افزون بر <code>lscpu</code>، فایل‌های موجود در سیستم‌های فایل <code>/proc</code> و <code>/sys</code> نیز
+اطلاعاتی دربارهٔ پردازنده دارند. برای نمونه، فرمان <code>cat /proc/cpuinfo</code>
+اطلاعاتی دربارهٔ پردازنده خروجی می‌دهد، و فرمان زیر
+اطلاعات حافظه‌های نهان یک هستهٔ پردازندهٔ مشخص را فهرست می‌کند (توجه کنید که نام این
+فایل‌ها بر پایهٔ CPUهای هایپرتردِ هر هسته است، و در این مثال
+<code>cpu0</code> و <code>cpu6</code> دو CPU هایپرتردِ هستهٔ ۰ هستند):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="sh"><span></span>$<span class="tok-w"> </span>ls<span class="tok-w"> </span>/sys/devices/system/cpu/cpu0/cache
+index0/<span class="tok-w">  </span>index1/<span class="tok-w">  </span>index2/<span class="tok-w">  </span>index3/</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>این خروجی نشان می‌دهد هستهٔ ۰ چهار حافظهٔ نهان دارد (<code>index0</code> تا <code>index3</code>).
+برای دیدن جزئیات هر حافظهٔ نهان، فایل‌های <code>type</code>،
+<code>level</code> و <code>shared_cpu_list</code> پوشهٔ index را بررسی کنید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="sh"><span></span>$<span class="tok-w"> </span>cat<span class="tok-w"> </span>/sys/devices/system/cpu/cpu0/cache/index*/type
+Data
+Instruction
+Unified
+Unified
+$<span class="tok-w"> </span>cat<span class="tok-w"> </span>/sys/devices/system/cpu/cpu0/cache/index*/level
+<span class="tok-m">1</span>
+<span class="tok-m">1</span>
+<span class="tok-m">2</span>
+<span class="tok-m">3</span>
+$<span class="tok-w"> </span>cat<span class="tok-w"> </span>/sys/devices/system/cpu/cpu0/cache/index*/shared_cpu_list
+<span class="tok-m">0</span>,6
+<span class="tok-m">0</span>,6
+<span class="tok-m">0</span>,6
+<span class="tok-m">0</span>-11</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>خروجی <code>type</code> نشان می‌دهد هستهٔ ۰ حافظه‌های نهان جداگانه برای داده و دستورالعمل
+و نیز دو حافظهٔ نهان یکپارچهٔ دیگر دارد. تطبیق خروجی <code>level</code>
+با خروجی <code>type</code> آشکار می‌کند که حافظه‌های نهان داده و دستورالعمل هر دو
+حافظهٔ نهان L1 هستند، در حالی که حافظه‌های نهان یکپارچه به‌ترتیب L2 و L3 هستند.
+<code>shared_cpu_list</code> افزون بر این نشان می‌دهد که حافظه‌های نهان L1 و L2 اختصاصی هستهٔ ۰ هستند
+(فقط میان CPU <code>0</code> و <code>6</code>، دو CPU هایپرتردِ هستهٔ ۰، مشترک‌اند)، و
+حافظهٔ نهان L3 میان هر شش هسته (میان هر ۱۲ CPU هایپرترد، <code>0-11</code>) مشترک است.</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_cache_coherency">۱۱.۶.۱ همدوسی حافظهٔ نهان</h4>
+<div class="paragraph">
+<p>از آنجا که برنامه‌ها معمولاً درجهٔ بالایی از محلیت ارجاع نشان می‌دهند،
+داشتن حافظهٔ نهان L1 جداگانه برای هر هسته به‌منظور نگه‌داری نسخه‌های
+داده‌ها و دستورالعمل‌های جریان دستورالعملی که اجرا می‌کند سودمند است. اما
+چند حافظهٔ نهان L1 می‌توانند به مشکل‌های <strong>همدوسی حافظهٔ نهان</strong> (<span dir="ltr">cache coherency</span>) بینجامند. مشکل‌های
+همدوسی حافظهٔ نهان وقتی پیش می‌آیند که مقدار نسخهٔ یک بلوک حافظه در حافظهٔ نهان L1
+یک هسته با مقدار نسخهٔ همان بلوک در حافظهٔ نهان L1 هستهٔ دیگر متفاوت باشد.
+این وضعیت وقتی رخ می‌دهد که یک هسته روی بلوکی بنویسد که در حافظهٔ نهان L1 خودش نگه داشته شده و در حافظه‌های نهان L1 هسته‌های دیگر هم هست.
+چون بلوک حافظهٔ نهان نسخه‌ای از محتوای حافظه دارد، سیستم
+باید یک مقدار همدوس و یگانه از محتوای حافظه را میان همهٔ
+نسخه‌های بلوک ذخیره‌شده در حافظهٔ نهان حفظ کند.</p>
+</div>
+<div class="paragraph">
+<p>پردازنده‌های چندهسته‌ای یک <strong>پروتکل همدوسی حافظهٔ نهان</strong> (<span dir="ltr">cache-coherence protocol</span>) پیاده‌سازی می‌کنند تا
+دیدی همدوس از حافظه‌ای فراهم شود که چند هسته می‌توانند آن را در حافظهٔ نهان نگه دارند و به آن دسترسی بیابند.
+پروتکل همدوسی حافظهٔ نهان تضمین می‌کند هر هسته‌ای که به یک مکان حافظه
+دسترسی پیدا می‌کند، تازه‌ترین مقدار تغییریافتهٔ آن مکان را ببیند،
+نه نسخهٔ قدیمی‌تر (کهنه)ای از مقدار را که ممکن است در
+حافظهٔ نهان L1 آن هسته ذخیره شده باشد.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_the_msi_protocol">۱۱.۶.۲ پروتکل MSI</h4>
+<div class="paragraph">
+<p>پروتکل‌های همدوسی حافظهٔ نهان بسیارند. در اینجا جزئیات یک نمونه، یعنی پروتکل MSI، را بررسی می‌کنیم.
+<strong>پروتکل MSI</strong> (<span dir="ltr">Modified, Shared, Invalid</span>؛ تغییریافته، مشترک، نامعتبر) سه پرچم (یا بیت) به هر خط حافظهٔ نهان می‌افزاید. مقدار هر پرچم
+یا پاک‌شده (۰) است یا تنظیم‌شده (۱). مقدارهای این سه پرچم وضعیت
+بلوک دادهٔ آن را نسبت به همدوسی با دیگر نسخه‌های ذخیره‌شدهٔ بلوک رمز می‌کنند، و مقدارشان
+در دسترسی‌های خواندن یا نوشتن به بلوک داده در خط حافظهٔ نهان، کنش‌های همدوسی حافظهٔ نهان را به راه می‌اندازد. سه پرچمی که پروتکل MSI
+به کار می‌برد این‌هاست:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>پرچم <strong>M</strong> که اگر تنظیم شده باشد نشان می‌دهد بلوک تغییر کرده است،
+یعنی این هسته روی نسخهٔ خودش از مقدار ذخیره‌شده نوشته است.</p>
+</li>
+<li>
+<p>پرچم <strong>S</strong> که اگر تنظیم شده باشد نشان می‌دهد بلوک تغییر نکرده
+و می‌توان آن را با خیال راحت به اشتراک گذاشت، یعنی چند حافظهٔ نهان L1 می‌توانند
+با اطمینان نسخه‌ای از بلوک را نگه دارند و از نسخهٔ خود بخوانند.</p>
+</li>
+<li>
+<p>پرچم <strong>I</strong> که اگر تنظیم شده باشد نشان می‌دهد بلوک ذخیره‌شده نامعتبر
+است یا دادهٔ کهنه دارد (نسخهٔ قدیمی‌تری از داده است که
+مقدار کنونی بلوک حافظه را بازتاب نمی‌دهد).</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>پروتکل MSI با دسترسی‌های خواندن و نوشتن به مدخل‌های حافظهٔ نهان به راه می‌افتد.</p>
+</div>
+<div class="paragraph">
+<p>در دسترسی خواندن:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>اگر بلوک حافظهٔ نهان در وضعیت M یا S باشد، از مقدار ذخیره‌شده
+برای برآوردن خواندن استفاده می‌شود (مقدار نسخهٔ آن جاری‌ترین
+مقدار بلوک حافظه است).</p>
+</li>
+<li>
+<p>اگر بلوک حافظهٔ نهان در وضعیت I باشد، نسخهٔ ذخیره‌شده
+نسبت به نسخهٔ تازه‌تر بلوک قدیمی است، و مقدار جدید بلوک
+باید پیش از برآوردن خواندن در خط حافظهٔ نهان بارگذاری شود.</p>
+<div class="paragraph">
+<p>اگر حافظهٔ نهان L1 هستهٔ دیگری مقدار جدید را نگه داشته باشد (مقدار را با
+پرچم M تنظیم‌شده نگه می‌دارد که نشان می‌دهد نسخهٔ تغییریافتهٔ مقدار را دارد)،
+آن هستهٔ دیگر باید نخست مقدارش را به سطح پایین‌تر (برای نمونه
+حافظهٔ نهان L2) بنویسد (نوشتن تأخیری). پس از انجام این نوشتن،
+پرچم M خط حافظهٔ نهان را پاک می‌کند (نسخهٔ آن و نسخهٔ سطح
+پایین‌تر اکنون سازگارند) و بیت S را تنظیم می‌کند تا نشان دهد
+بلوک این خط حافظهٔ نهان در وضعیتی است که هسته‌های دیگر می‌توانند با اطمینان آن را در حافظهٔ نهان نگه دارند
+(بلوک L1 با نسخه‌اش در حافظهٔ نهان L2 سازگار است
+و هسته مقدار جاری بلوک را از همین نسخهٔ L1 خوانده است).</p>
+</div>
+<div class="paragraph">
+<p>هسته‌ای که دسترسی خواندن را روی خطی با پرچم I تنظیم‌شده آغاز کرده است
+می‌تواند آنگاه مقدار جدید بلوک را در خط حافظهٔ نهانش بارگذاری کند. پرچم I را
+پاک می‌کند تا نشان دهد بلوک اکنون معتبر است و مقدار جدید
+بلوک را ذخیره می‌کند، پرچم S را تنظیم می‌کند تا نشان دهد بلوک را می‌توان با خیال راحت به اشتراک گذاشت
+(آخرین مقدار را دارد و با دیگر نسخه‌های ذخیره‌شده سازگار است)، و
+پرچم M را پاک می‌کند تا نشان دهد مقدار بلوک L1 با
+نسخهٔ ذخیره‌شده در حافظهٔ نهان L2 یکی است (خواندن نسخهٔ L1 حافظه را
+تغییر نمی‌دهد).</p>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>در دسترسی نوشتن:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>اگر بلوک در وضعیت M باشد، روی نسخهٔ ذخیره‌شدهٔ
+بلوک بنویسید. نیازی به تغییر پرچم‌ها نیست (بلوک در
+وضعیت M می‌ماند).</p>
+</li>
+<li>
+<p>اگر بلوک در وضعیت I یا S باشد، به هسته‌های دیگر خبر دهید
+که روی بلوک نوشته می‌شود (تغییر می‌کند). حافظه‌های نهان L1 دیگری
+که بلوک را در وضعیت S نگه می‌دارند باید بیت S را پاک کنند
+و بیت I را روی بلوکشان تنظیم کنند (نسخه‌های آن‌ها از بلوک اکنون
+نسبت به نسخه‌ای که هستهٔ دیگر روی آن می‌نویسد قدیمی‌اند).
+اگر حافظهٔ نهان L1 دیگری بلوک را در وضعیت M داشته باشد، بلوکش را به سطح پایین‌تر
+می‌نویسد و نسخهٔ خود را روی I می‌گذارد.
+سپس هستهٔ نویسنده مقدار جدید بلوک را در حافظهٔ نهان L1
+خود بارگذاری می‌کند، پرچم M را تنظیم می‌کند (نسخهٔ آن با نوشتن تغییر خواهد کرد)،
+پرچم I را پاک می‌کند (نسخهٔ آن اکنون معتبر است) و روی بلوک ذخیره‌شده می‌نویسد.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><a href="#mesistart">شکل ۱۷۵</a> تا <a href="#mesiread">شکل ۱۷۷</a> گام‌به‌گام مثالی از پروتکل MSI را نشان می‌دهند که برای تضمین همدوسی
+دسترسی‌های خواندن و نوشتن به یک بلوک حافظه به کار می‌رود و این بلوک در حافظه‌های نهان L1 اختصاصی دو هسته نگه داشته شده است. در
+<a href="#mesistart">شکل ۱۷۵</a> مثال ما با بلوک دادهٔ مشترکی آغاز می‌شود که با پرچم S تنظیم‌شده
+در حافظهٔ نهان L1 هر دو هسته کپی شده است، یعنی نسخه‌های ذخیره‌شدهٔ L1
+با مقدار بلوک در حافظهٔ نهان L2 یکی‌اند (همهٔ نسخه‌ها
+مقدار جاری بلوک، یعنی ۶، را دارند). در این نقطه هم هستهٔ ۰
+و هم هستهٔ ۱ می‌توانند بی‌خطر از نسخهٔ ذخیره‌شده در حافظهٔ نهان L1 خود بخوانند، بی‌آنکه
+کنش همدوسی به راه بیفتد (پرچم S نشان می‌دهد نسخهٔ مشترکشان
+به‌روز است).</p>
+</div>
+<div class="imageblock text-center" id="mesistart">
+<div class="content">
+<img alt="مثالی که نشان می‌دهد یک بلوک حافظه در حافظه‌های نهان L1 دو هسته کپی شده و هر دو در وضعیت S هستند." src="images/MSIstart.png" width="500"/>
+</div>
+<div class="title">شکل ۱۷۵. در آغاز، هر دو هسته نسخه‌ای از بلوک را با پرچم S تنظیم‌شده (در حالت مشترک) در حافظه‌های نهان L1 اختصاصی خود دارند</div>
+</div>
+<div class="paragraph">
+<p>اگر هستهٔ ۰ سپس روی نسخهٔ بلوک ذخیره‌شده در
+حافظهٔ نهان L1 خود بنویسد، کنترلر حافظهٔ نهان L1 آن به حافظه‌های نهان L1 دیگر خبر می‌دهد
+که نسخهٔ خود را از بلوک نامعتبر کنند. سپس کنترلر حافظهٔ نهان L1 هستهٔ ۱
+پرچم S را پاک و پرچم I را روی نسخهٔ خود تنظیم می‌کند و نشان می‌دهد
+نسخه‌اش از بلوک کهنه است. هستهٔ ۰ روی نسخهٔ خود از
+بلوک در حافظهٔ نهان L1 می‌نویسد (در مثال ما مقدار را به ۷ تغییر می‌دهد) و
+پرچم M را تنظیم و پرچم S را روی خط حافظهٔ نهان پاک می‌کند تا نشان دهد
+نسخه‌اش تغییر کرده و مقدار جاری بلوک را دارد.
+در این نقطه نسخهٔ حافظهٔ نهان L2 و نسخهٔ حافظهٔ نهان L1 هستهٔ ۱ کهنه‌اند.
+وضعیت حاصل حافظه‌های نهان در <a href="#mesiwrite">شکل ۱۷۶</a> دیده می‌شود.</p>
+</div>
+<div class="imageblock text-center" id="mesiwrite">
+<div class="content">
+<img alt="مثالی که گام‌های پروتکل MSI را هنگام نوشتن روی بلوکی از حافظه نشان می‌دهد که میان بیش از یک حافظهٔ نهان L1 مشترک است." src="images/MSIwrite.png" width="500"/>
+</div>
+<div class="title">شکل ۱۷۶. وضعیت حاصل حافظه‌های نهان پس از آنکه هستهٔ ۰ روی نسخهٔ خود از بلوک می‌نویسد</div>
+</div>
+<div class="paragraph">
+<p>در این نقطه هستهٔ ۰ می‌تواند بی‌خطر از نسخهٔ خود از بلوک ذخیره‌شده بخواند،
+چون نسخه‌اش در وضعیت M است، یعنی تازه‌ترین مقدار نوشته‌شدهٔ بلوک را
+دارد.</p>
+</div>
+<div class="paragraph">
+<p>اگر هستهٔ ۱ سپس از بلوک حافظه بخواند، پرچم I روی نسخهٔ L1 ذخیره‌شدهٔ آن
+نشان می‌دهد نسخهٔ L1 آن از بلوک کهنه است و نمی‌توان
+برای برآوردن خواندن از آن استفاده کرد. کنترلر حافظهٔ نهان L1 هستهٔ ۱
+باید پیش از برآوردن خواندن، ابتدا مقدار جدید بلوک را در حافظهٔ نهان L1 بارگذاری کند. برای این کار،
+کنترلر حافظهٔ نهان L1 هستهٔ ۰ باید نخست مقدار تغییریافتهٔ بلوک را
+به حافظهٔ نهان L2 بنویسد تا حافظهٔ نهان L1 هستهٔ ۱ بتواند مقدار جدید
+بلوک را در حافظهٔ نهان L1 خود بخواند. نتیجهٔ این کنش‌ها
+(که در <a href="#mesiread">شکل ۱۷۷</a> دیده می‌شود) این است که نسخه‌های ذخیره‌شدهٔ L1 بلوک در هستهٔ ۰ و هستهٔ ۱
+اکنون هر دو در وضعیت S‌اند و نشان می‌دهند نسخهٔ L1 هر
+هسته به‌روز است و می‌توان با اطمینان از آن برای برآوردن
+خواندن‌های بعدی بلوک استفاده کرد.</p>
+</div>
+<div class="imageblock text-center" id="mesiread">
+<div class="content">
+<img alt="مثالی که گام‌های پروتکل MSI را هنگام خواندن از بلوکی از حافظه نشان می‌دهد که در وضعیت I ذخیره شده است." src="images/MSIread.png" width="500"/>
+</div>
+<div class="title">شکل ۱۷۷. وضعیت حاصل حافظه‌های نهان پس از آنکه هستهٔ ۱ سپس بلوک را می‌خواند</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_implementing_cache_coherency_protocols">۱۱.۶.۳ پیاده‌سازی پروتکل‌های همدوسی حافظهٔ نهان</h4>
+<div class="paragraph">
+<p>برای پیاده‌سازی یک پروتکل همدوسی حافظهٔ نهان، پردازنده به سازوکاری نیاز دارد
+که تشخیص دهد چه زمانی دسترسی به محتوای حافظهٔ نهان L1 یک هسته
+مستلزم تغییر وضعیت همدوسی محتوای حافظهٔ نهان L1 هسته‌های دیگر است.
+یکی از راه‌های پیاده‌سازی این سازوکار <strong>شنود</strong> (<span dir="ltr">snooping</span>) گذرگاهی است
+که میان همهٔ حافظه‌های نهان L1 مشترک است. کنترلر حافظهٔ نهانِ شنودکننده
+روی گذرگاه به خواندن‌ها یا نوشتن‌هایی گوش می‌دهد (یا شنود می‌کند) که به بلوک‌های حافظهٔ نهان خودش مربوط‌اند.
+چون هر درخواست خواندن و نوشتن بر پایهٔ یک نشانی حافظه است،
+کنترلر حافظهٔ نهان L1 شنودکننده می‌تواند هر خواندن یا نوشتنی را که حافظهٔ نهان
+L1 دیگری برای بلوکی که خودش نگه داشته انجام می‌دهد تشخیص دهد، و سپس
+بر پایهٔ پروتکل همدوسی پاسخ مناسب بدهد. برای مثال، وقتی نوشتنی را به همان نشانی
+از سوی حافظهٔ نهان L1 دیگری شنود کند، می‌تواند پرچم I را روی یک
+خط حافظهٔ نهان تنظیم کند.
+این مثال نشان می‌دهد <strong>پروتکل نامعتبرسازی هنگام نوشتن</strong> (<span dir="ltr">write-invalidate protocol</span>) چگونه
+با شنود پیاده‌سازی می‌شود.</p>
+</div>
+<div class="paragraph">
+<p>MSI و پروتکل‌های مشابه دیگر مانند MESI و MOESI پروتکل‌های نامعتبرسازی هنگام نوشتن‌اند؛
+یعنی پروتکل‌هایی که نسخه‌های ذخیره‌شدهٔ مدخل‌ها را هنگام نوشتن نامعتبر می‌کنند.
+شنود را پروتکل‌های همدوسی حافظهٔ نهان با به‌روزرسانی هنگام نوشتن هم می‌توانند به کار ببرند، که در آن‌ها
+مقدار جدید یک داده از روی گذرگاه شنود می‌شود و برای به‌روزکردن همهٔ
+نسخه‌های ذخیره‌شده در حافظه‌های نهان L1 دیگر اعمال می‌شود.</p>
+</div>
+<div class="paragraph">
+<p>به‌جای شنود، می‌توان از سازوکار همدوسی حافظهٔ نهان مبتنی بر دایرکتوری برای
+راه‌اندازی پروتکل‌های همدوسی حافظهٔ نهان استفاده کرد. این روش به‌دلیل محدودیت‌های عملکردیِ
+اشتراک یک گذرگاه میان چند هسته، بهتر از شنود مقیاس‌پذیر است.
+با این حال، سازوکارهای مبتنی بر دایرکتوری برای تشخیص اشتراک بلوک‌های حافظه
+وضعیت بیشتری لازم دارند و از شنود کندترند.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_more_about_multicore_caching">۱۱.۶.۴ بیشتر دربارهٔ حافظهٔ نهان در پردازنده‌های چندهسته‌ای</h4>
+<div class="paragraph">
+<p>سودی که از نظر عملکرد از داشتن حافظه‌(های) نهان جداگانه برای هر هسته
+در بالاترین سطح‌های سلسله‌مراتب حافظه به دست می‌آید، که فقط برای نگه‌داری نسخهٔ داده‌ها و دستورالعمل‌های برنامه‌ای
+به کار می‌روند که همان هسته اجرا می‌کند، ارزش پیچیدگی اضافیِ پیاده‌سازی
+یک پروتکل همدوسی حافظهٔ نهان در پردازنده را دارد.</p>
+</div>
+<div class="paragraph">
+<p>هرچند همدوسی حافظهٔ نهان مسئلهٔ همدوسی حافظه را در
+پردازنده‌های چندهسته‌ای با حافظه‌های نهان L1 جداگانه حل می‌کند، مشکل دیگری هم
+می‌تواند در نتیجهٔ پروتکل‌های همدوسی حافظهٔ نهان در
+پردازنده‌های چندهسته‌ای پیش بیاید. این مشکل که <strong>اشتراک کاذب</strong> (<span dir="ltr">false sharing</span>) نام دارد،
+ممکن است وقتی رخ دهد که چند نخ از یک برنامهٔ موازیِ چندنخی هم‌زمان روی هسته‌های گوناگون اجرا شوند
+و به مکان‌های حافظه‌ای دسترسی داشته باشند که نزدیک مکان‌هایی است که
+نخ‌های دیگر به آن‌ها دسترسی دارند. در بخش
+<a href="#_cache_coherence_and_false_sharing">۱۴.۵</a> مسئلهٔ اشتراک کاذب و چند راه‌حل آن را بررسی می‌کنیم.</p>
+</div>
+<div class="paragraph">
+<p>برای اطلاعات و جزئیات بیشتر دربارهٔ حافظهٔ نهان سخت‌افزاری در
+پردازنده‌های چندهسته‌ای، از جمله پروتکل‌های گوناگون و نحوهٔ پیاده‌سازی آن‌ها، به
+یک کتاب درسی معماری کامپیوتر<sup>۱</sup> مراجعه کنید.</p>
+</div>
+<h4 class="discrete" id="_footnotes_3">پانوشت‌ها</h4>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>یک پیشنهاد، «<span dir="ltr">Computer Organization and Design: The Hardware and Software Interface</span>» نوشتهٔ دیوید ای. پترسون (David A. Patterson) و جان ال. هنسی (John L. Hennessy) است.</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_summary_6">۱۱.۷ جمع‌بندی</h3>
+<div class="paragraph">
+<p>در این فصل ویژگی‌های دستگاه‌های ذخیره‌سازی رایانه و موازنه‌های آن‌ها را در برابر سنجه‌های کلیدی مانند تأخیر دسترسی، ظرفیت ذخیره‌سازی،
+تأخیر انتقال و هزینه بررسی کردیم. چون دستگاه‌ها طراحی‌ها و موازنه‌های عملکردیِ بسیار متفاوتی را در خود دارند، به‌طور طبیعی سلسله‌مراتب حافظه را شکل می‌دهند
+که آن‌ها را بر پایهٔ ظرفیت و زمان دسترسی می‌چیند. در بالای سلسله‌مراتب،
+دستگاه‌های ذخیره‌سازی اولیه مانند حافظه‌های نهان CPU و حافظهٔ اصلی داده را سریع و مستقیم به CPU می‌رسانند،
+اما ظرفیتشان محدود است. پایین‌تر در سلسله‌مراتب، دستگاه‌های ذخیره‌سازی ثانویه مانند حافظه‌های حالت جامد و دیسک‌های سخت
+ذخیره‌سازی متراکم و انبوه را به بهای عملکرد عرضه می‌کنند.</p>
+</div>
+<div class="paragraph">
+<p>چون سیستم‌های امروزی هم ظرفیت بالا و هم عملکرد خوب می‌خواهند، طراحان سیستم
+رایانه‌ها را با چند شکل ذخیره‌سازی می‌سازند. نکتهٔ حیاتی این است که
+سیستم باید مدیریت کند کدام دستگاه ذخیره‌سازی هر تکهٔ مشخص از داده را نگه می‌دارد.
+سیستم‌ها می‌کوشند دادهٔ در حال استفادهٔ فعال را در دستگاه‌های ذخیره‌سازی
+سریع‌تر نگه دارند و دادهٔ کم‌استفاده را به دستگاه‌های ذخیره‌سازی کندتر منتقل کنند.</p>
+</div>
+<div class="paragraph">
+<p>برای تشخیص اینکه کدام داده در حال استفاده است، سیستم‌ها به الگوهای دسترسی برنامه به داده تکیه می‌کنند
+که محلیت نام دارند. برنامه‌ها دو نوع مهم محلیت نشان می‌دهند:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><em>محلیت زمانی</em>: برنامه‌ها میل دارند در طول زمان بارها به یک داده دسترسی پیدا کنند.</p>
+</li>
+<li>
+<p><em>محلیت مکانی</em>: برنامه‌ها میل دارند به داده‌ای دسترسی پیدا کنند که نزدیک دادهٔ دیگری است که
+پیش‌تر به آن دسترسی داشته‌اند.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>محلیت پایهٔ حافظه‌های نهان CPU است که زیرمجموعهٔ کوچکی از حافظهٔ اصلی را
+در ذخیره‌سازی سریع، مستقیم روی تراشهٔ CPU، نگه می‌دارند. وقتی برنامه می‌خواهد
+به حافظهٔ اصلی دسترسی پیدا کند، CPU نخست داده را در حافظهٔ نهان جست‌وجو می‌کند؛ اگر
+آن را آنجا بیابد، می‌تواند از سفر پرهزینه‌تر به حافظهٔ اصلی بپرهیزد.</p>
+</div>
+<div class="paragraph">
+<p>وقتی برنامه‌ای درخواست خواندن یا نوشتن حافظه را صادر می‌کند، نشانی
+مکان حافظه‌ای را که می‌خواهد به آن دسترسی پیدا کند می‌دهد. حافظه‌های نهان CPU از سه
+بخش از بیت‌های نشانی حافظه برای شناسایی اینکه یک خط حافظهٔ نهان کدام زیرمجموعهٔ حافظهٔ اصلی را
+نگه می‌دارد استفاده می‌کنند:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>بیت‌های <em>اندیس</em> میانیِ یک نشانی، آن نشانی را به یک مکان ذخیره‌سازی در حافظهٔ نهان نگاشت می‌کنند.</p>
+</li>
+<li>
+<p>بیت‌های <em>برچسب</em> پرارزش به‌طور یکتا مشخص می‌کنند مکان حافظهٔ نهان کدام زیرمجموعهٔ حافظه را ذخیره می‌کند.</p>
+</li>
+<li>
+<p>بیت‌های <em>آفست</em> کم‌ارزش مشخص می‌کنند برنامه می‌خواهد به کدام بایت‌های دادهٔ ذخیره‌شده دسترسی پیدا کند.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>سرانجام، این فصل با نمایش اینکه ابزار Cachegrind چگونه می‌تواند
+پروفایل‌گیری عملکرد حافظهٔ نهان را برای برنامه‌ای در حال اجرا ممکن کند به پایان رسید. Cachegrind
+تعامل یک برنامه را با سلسله‌مراتب حافظهٔ نهان شبیه‌سازی می‌کند و آمارهایی دربارهٔ
+استفادهٔ برنامه از حافظهٔ نهان (برای مثال، نرخ برخورد و خطا) گرد می‌آورد.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_exercises_5">۱۱.۸ تمرین‌ها</h3>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="/exercises/dive-into-systems-exercises-14.html">همهٔ تمرین‌های فصل ۱۱</a></p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>

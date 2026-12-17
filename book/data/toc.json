@@ -1,0 +1,2997 @@
+[
+{
+"id": "_about_persian_edition",
+"title": "دربارهٔ ترجمهٔ فارسی",
+"kind": "front",
+"words": 173,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 2.1,
+"sections": []
+},
+{
+"id": "_translator_preface",
+"title": "پیشگفتار مترجم",
+"kind": "front",
+"words": 295,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 3.1,
+"sections": []
+},
+{
+"id": "_authors",
+"title": "نویسندگان",
+"kind": "front",
+"words": 42,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 0.9,
+"sections": [
+{
+"id": "_book_version",
+"title": "نسخهٔ کتاب",
+"words": 9,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 0.2,
+"subs": []
+}
+]
+},
+{
+"id": "_copyright",
+"title": "حق نشر",
+"kind": "front",
+"words": 146,
+"imgs": 1,
+"code": 0,
+"tables": 0,
+"kb": 2.0,
+"sections": []
+},
+{
+"id": "_acknowledgements",
+"title": "سپاسگزاری‌ها",
+"kind": "front",
+"words": 1129,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 16.2,
+"sections": []
+},
+{
+"id": "_preface",
+"title": "پیشگفتار",
+"kind": "front",
+"words": 1829,
+"imgs": 1,
+"code": 0,
+"tables": 1,
+"kb": 21.3,
+"sections": []
+},
+{
+"id": "_0_introduction",
+"title": "فصل ۰: مقدمه",
+"kind": "chapter",
+"words": 3066,
+"imgs": 3,
+"code": 4,
+"tables": 2,
+"kb": 34.9,
+"sections": []
+},
+{
+"id": "_by_the_c_by_the_c_by_the_beautiful_c",
+"title": "فصل ۱: کنارِ دریای C، کنارِ دریای C، کنارِ دریای زیبای C",
+"kind": "chapter",
+"words": 14186,
+"imgs": 7,
+"code": 87,
+"tables": 11,
+"kb": 265.7,
+"sections": [
+{
+"id": "_getting_started_programming_in_c",
+"title": "۱.۱ شروع برنامه‌نویسی در C",
+"words": 3448,
+"imgs": 2,
+"code": 26,
+"tables": 3,
+"kb": 50.6,
+"subs": [
+{
+"id": "_compiling_and_running_c_programs",
+"title": "۱.۱.۱ کامپایل و اجرای برنامه‌های C"
+},
+{
+"id": "_variables_and_c_numeric_types",
+"title": "۱.۱.۲ متغیرها و نوع‌های عددی C"
+},
+{
+"id": "_c_types",
+"title": "۱.۱.۳ نوع‌های C"
+}
+]
+},
+{
+"id": "_inputoutput_printf_and_scanf",
+"title": "۱.۲ ورودی/خروجی (printf و scanf)",
+"words": 1246,
+"imgs": 0,
+"code": 11,
+"tables": 2,
+"kb": 21.2,
+"subs": [
+{
+"id": "_printf",
+"title": "۱.۲.۱ printf"
+},
+{
+"id": "_scanf",
+"title": "۱.۲.۲ scanf"
+}
+]
+},
+{
+"id": "_conditionals_and_loops",
+"title": "۱.۳ شرط‌ها و حلقه‌ها",
+"words": 1982,
+"imgs": 0,
+"code": 18,
+"tables": 3,
+"kb": 52.1,
+"subs": [
+{
+"id": "_boolean_values_in_c",
+"title": "۱.۳.۱ مقدارهای بولی در C"
+},
+{
+"id": "_loops_in_c",
+"title": "۱.۳.۲ حلقه‌ها در C"
+}
+]
+},
+{
+"id": "_functions",
+"title": "۱.۴ توابع",
+"words": 1519,
+"imgs": 1,
+"code": 8,
+"tables": 0,
+"kb": 32.9,
+"subs": [
+{
+"id": "_the_stack",
+"title": "۱.۴.۱ پشته"
+}
+]
+},
+{
+"id": "_arrays_and_strings",
+"title": "۱.۵ آرایه‌ها و رشته‌ها",
+"words": 2888,
+"imgs": 1,
+"code": 11,
+"tables": 2,
+"kb": 51.8,
+"subs": [
+{
+"id": "_introduction_to_arrays",
+"title": "۱.۵.۱ آشنایی با آرایه‌ها"
+},
+{
+"id": "_array_access_methods",
+"title": "۱.۵.۲ روش‌های دسترسی به آرایه"
+},
+{
+"id": "_arrays_and_functions",
+"title": "۱.۵.۳ آرایه‌ها و توابع"
+},
+{
+"id": "_introduction_to_strings_and_the_c_string_library",
+"title": "۱.۵.۴ آشنایی با رشته‌ها و کتابخانهٔ رشتهٔ C"
+}
+]
+},
+{
+"id": "_structs",
+"title": "۱.۶ ساختارها ( struct )",
+"words": 2348,
+"imgs": 3,
+"code": 13,
+"tables": 1,
+"kb": 48.9,
+"subs": [
+{
+"id": "_defining_a_struct_type",
+"title": "۱.۶.۱ تعریف نوع ساختار"
+},
+{
+"id": "_declaring_variables_of_struct_types",
+"title": "۱.۶.۲ اعلان متغیرهایی از نوع ساختار"
+},
+{
+"id": "_accessing_field_values",
+"title": "۱.۶.۳ دسترسی به مقدارهای فیلدها"
+},
+{
+"id": "_passing_structs_to_functions",
+"title": "۱.۶.۴ ارسال ساختارها به توابع"
+}
+]
+},
+{
+"id": "_summary",
+"title": "۱.۷ جمع‌بندی",
+"words": 199,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 1.8,
+"subs": []
+},
+{
+"id": "_exercises",
+"title": "۱.۸ تمرین‌ها",
+"words": 9,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 0.2,
+"subs": []
+}
+]
+},
+{
+"id": "_a_deeper_dive_into_c_programming",
+"title": "فصل ۲: نگاهی ژرف‌تر به برنامه‌نویسی C",
+"kind": "chapter",
+"words": 29459,
+"imgs": 23,
+"code": 208,
+"tables": 12,
+"kb": 531.3,
+"sections": [
+{
+"id": "_parts_of_program_memory_and_scope",
+"title": "۲.۱ بخش‌های حافظهٔ برنامه و دامنه",
+"words": 982,
+"imgs": 1,
+"code": 1,
+"tables": 0,
+"kb": 16.2,
+"subs": []
+},
+{
+"id": "_cs_pointer_variables",
+"title": "۲.۲ متغیرهای اشاره‌گر در C",
+"words": 1362,
+"imgs": 9,
+"code": 13,
+"tables": 1,
+"kb": 25.0,
+"subs": [
+{
+"id": "_pointer_variables",
+"title": "۲.۲.۱ متغیرهای اشاره‌گر"
+}
+]
+},
+{
+"id": "_pointers_and_functions",
+"title": "۲.۳ اشاره‌گرها و تابع‌ها",
+"words": 782,
+"imgs": 1,
+"code": 5,
+"tables": 1,
+"kb": 13.5,
+"subs": []
+},
+{
+"id": "_dynamic_memory_allocation",
+"title": "۲.۴ تخصیص حافظهٔ پویا",
+"words": 2603,
+"imgs": 3,
+"code": 10,
+"tables": 1,
+"kb": 41.6,
+"subs": [
+{
+"id": "_heap_memory",
+"title": "۲.۴.۱ حافظهٔ هیپ"
+},
+{
+"id": "_malloc_and_free",
+"title": "۲.۴.۲ malloc و free"
+},
+{
+"id": "_dynamically_allocated_arrays_and_strings",
+"title": "۲.۴.۳ آرایه‌ها و رشته‌های تخصیص‌یافتهٔ پویا"
+},
+{
+"id": "_pointers_to_heap_memory_and_functions",
+"title": "۲.۴.۴ اشاره‌گرها به حافظهٔ هیپ و تابع‌ها"
+}
+]
+},
+{
+"id": "_arrays_in_c",
+"title": "۲.۵ آرایه‌ها در C",
+"words": 3387,
+"imgs": 4,
+"code": 18,
+"tables": 2,
+"kb": 68.6,
+"subs": [
+{
+"id": "_single_dimensional_arrays",
+"title": "۲.۵.۱ آرایه‌های یک‌بعدی"
+},
+{
+"id": "_two_dimensional_arrays",
+"title": "۲.۵.۲ آرایه‌های دوبعدی"
+}
+]
+},
+{
+"id": "_strings_and_the_string_library",
+"title": "۲.۶ رشته‌ها و کتابخانهٔ رشته",
+"words": 3307,
+"imgs": 0,
+"code": 23,
+"tables": 3,
+"kb": 74.5,
+"subs": [
+{
+"id": "_cs_support_for_statically_allocated_strings_arrays_of_char",
+"title": "۲.۶.۱ پشتیبانی C از رشته‌های تخصیص‌یافتهٔ ایستا (آرایه‌هایی از char)"
+},
+{
+"id": "_dynamically_allocating_strings",
+"title": "۲.۶.۲ تخصیص پویای رشته‌ها"
+},
+{
+"id": "_libraries_for_manipulating_c_strings_and_characters",
+"title": "۲.۶.۳ کتابخانه‌هایی برای کار با رشته‌ها و نویسه‌های C"
+}
+]
+},
+{
+"id": "_c_structs",
+"title": "۲.۷ ساختارها در C",
+"words": 2566,
+"imgs": 4,
+"code": 37,
+"tables": 2,
+"kb": 58.3,
+"subs": [
+{
+"id": "_review_of_the_c_struct_type",
+"title": "۲.۷.۱ مروری بر نوع struct در C"
+},
+{
+"id": "_pointers_and_structs",
+"title": "۲.۷.۲ اشاره‌گرها و ساختارها"
+},
+{
+"id": "_pointer_fields_in_structs",
+"title": "۲.۷.۳ فیلدهای اشاره‌گر در ساختارها"
+},
+{
+"id": "_arrays_of_structs",
+"title": "۲.۷.۴ آرایه‌هایی از ساختارها"
+},
+{
+"id": "_self_referential_structs",
+"title": "۲.۷.۵ ساختارهای خودارجاع"
+}
+]
+},
+{
+"id": "_io_in_c",
+"title": "۲.۸ ورودی/خروجی در C (استاندارد و فایل)",
+"words": 3151,
+"imgs": 0,
+"code": 24,
+"tables": 0,
+"kb": 61.6,
+"subs": [
+{
+"id": "_standard_inputoutput",
+"title": "۲.۸.۱ ورودی/خروجی استاندارد"
+},
+{
+"id": "_file_inputoutput",
+"title": "۲.۸.۲ ورودی/خروجی فایل"
+},
+{
+"id": "_using_text_files_in_c",
+"title": "۲.۸.۳ استفاده از فایل‌های متنی در C"
+},
+{
+"id": "_standard_and_file_io_functions_in_stdio_h",
+"title": "۲.۸.۴ تابع‌های ورودی/خروجی استاندارد و فایل در stdio.h"
+}
+]
+},
+{
+"id": "_some_advanced_c_features",
+"title": "۲.۹ برخی ویژگی‌های پیشرفتهٔ C",
+"words": 10988,
+"imgs": 1,
+"code": 77,
+"tables": 2,
+"kb": 168.9,
+"subs": [
+{
+"id": "_c_switch_stmt_",
+"title": "۲.۹.۱ ثابت‌ها، switch، enum و typedef"
+},
+{
+"id": "_c_cmd_line_args_",
+"title": "۲.۹.۲ آرگومان‌های خط فرمان"
+},
+{
+"id": "_c_voidstar_recasting_",
+"title": "۲.۹.۳ نوع void * و تبدیل صریح نوع"
+},
+{
+"id": "_c_ptr_arith_",
+"title": "۲.۹.۴ حساب اشاره‌گرها"
+},
+{
+"id": "_c_link_load_",
+"title": "۲.۹.۵ کتابخانه‌های C: استفاده، کامپایل و پیوند"
+},
+{
+"id": "_c_libraries_",
+"title": "۲.۹.۶ نوشتن و استفاده از کتابخانه‌های C خودتان"
+},
+{
+"id": "_c_compiling_to_assemb_",
+"title": "۲.۹.۷ کامپایل C به اسمبلی، و کامپایل و پیوند کد اسمبلی و C"
+}
+]
+},
+{
+"id": "_summary_2",
+"title": "۲.۱۰ جمع‌بندی",
+"words": 100,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 1.0,
+"subs": []
+},
+{
+"id": "_exercises_2",
+"title": "۲.۱۱ تمرین‌ها",
+"words": 9,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 0.2,
+"subs": []
+}
+]
+},
+{
+"id": "_c_debugging_tools",
+"title": "فصل ۳: ابزارهای اشکال‌زدایی C",
+"kind": "chapter",
+"words": 13079,
+"imgs": 0,
+"code": 105,
+"tables": 3,
+"kb": 148.0,
+"sections": [
+{
+"id": "_debugging_with_gdb",
+"title": "۳.۱ اشکال‌زدایی با GDB",
+"words": 3606,
+"imgs": 0,
+"code": 27,
+"tables": 1,
+"kb": 35.6,
+"subs": [
+{
+"id": "_getting_started_with_gdb",
+"title": "۳.۱.۱ شروع کار با GDB"
+},
+{
+"id": "_example_gdb_sessions",
+"title": "۳.۱.۲ جلسه‌های نمونهٔ GDB"
+}
+]
+},
+{
+"id": "_gdb_commands_in_detail",
+"title": "۳.۲ دستورهای GDB به‌تفصیل",
+"words": 2326,
+"imgs": 0,
+"code": 26,
+"tables": 1,
+"kb": 23.5,
+"subs": [
+{
+"id": "_keyboard_shortcuts_in_gdb",
+"title": "۳.۲.۱ میان‌برهای صفحه‌کلید در GDB"
+},
+{
+"id": "_common_gdb_commands",
+"title": "۳.۲.۲ دستورهای رایج GDB"
+}
+]
+},
+{
+"id": "_debugging_memory_with_valgrind",
+"title": "۳.۳ اشکال‌زدایی حافظه با Valgrind",
+"words": 2787,
+"imgs": 0,
+"code": 14,
+"tables": 0,
+"kb": 40.7,
+"subs": [
+{
+"id": "_an_example_program_with_a_heap_memory_access_error",
+"title": "۳.۳.۱ برنامهٔ نمونه‌ای با خطای دسترسی به حافظهٔ هیپ"
+},
+{
+"id": "_how_to_use_memcheck",
+"title": "۳.۳.۲ نحوهٔ استفاده از Memcheck"
+}
+]
+},
+{
+"id": "_advanced_gdb_features",
+"title": "۳.۴ قابلیت‌های پیشرفتهٔ GDB",
+"words": 1121,
+"imgs": 0,
+"code": 8,
+"tables": 0,
+"kb": 11.1,
+"subs": [
+{
+"id": "_gdb_and_make",
+"title": "۳.۴.۱ GDB و make"
+},
+{
+"id": "_attaching_gdb_to_a_running_process",
+"title": "۳.۴.۲ متصل کردن GDB به یک فرایند در حال اجرا"
+},
+{
+"id": "_following_a_process_on_a_fork",
+"title": "۳.۴.۳ دنبال کردن یک فرایند هنگام fork"
+},
+{
+"id": "_signal_control",
+"title": "۳.۴.۴ کنترل سیگنال‌ها"
+},
+{
+"id": "_ddd_settings_and_bug_fixes",
+"title": "۳.۴.۵ تنظیمات DDD و رفع باگ‌ها"
+}
+]
+},
+{
+"id": "_debugging_assembly_code",
+"title": "۳.۵ اشکال‌زدایی کد اسمبلی",
+"words": 1415,
+"imgs": 0,
+"code": 20,
+"tables": 1,
+"kb": 19.0,
+"subs": [
+{
+"id": "_using_gdb_to_examine_binary_code",
+"title": "۳.۵.۱ بررسی کد دودویی با GDB"
+},
+{
+"id": "_using_ddd_to_debug_at_the_assembly_level",
+"title": "۳.۵.۲ اشکال‌زدایی در سطح اسمبلی با DDD"
+},
+{
+"id": "_gdb_assembly_code_debugging_commands_and_examples",
+"title": "۳.۵.۳ دستورها و نمونه‌های اشکال‌زدایی کد اسمبلی در GDB"
+},
+{
+"id": "_quick_summary_of_common_commands_for_assembly_debugging",
+"title": "۳.۵.۴ خلاصهٔ سریع دستورهای رایج اشکال‌زدایی اسمبلی"
+}
+]
+},
+{
+"id": "_debugging_multithreaded_programs_with_gdb",
+"title": "۳.۶ اشکال‌زدایی برنامه‌های چندنخی با GDB",
+"words": 1438,
+"imgs": 0,
+"code": 10,
+"tables": 0,
+"kb": 13.9,
+"subs": [
+{
+"id": "_gdb_and_pthreads",
+"title": "۳.۶.۱ GDB و Pthreads"
+},
+{
+"id": "_gdb_thread_specific_commands",
+"title": "۳.۶.۲ دستورهای ویژهٔ نخ در GDB:"
+},
+{
+"id": "_examples",
+"title": "۳.۶.۳ نمونه‌ها:"
+}
+]
+},
+{
+"id": "_summary_3",
+"title": "۳.۷ جمع‌بندی",
+"words": 156,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 1.5,
+"subs": []
+}
+]
+},
+{
+"id": "_binary_and_data_representation",
+"title": "فصل ۴: نمایش دودویی و نمایش داده‌ها",
+"kind": "chapter",
+"words": 16160,
+"imgs": 15,
+"code": 42,
+"tables": 31,
+"kb": 207.7,
+"sections": [
+{
+"id": "_number_bases_and_unsigned_integers",
+"title": "۴.۱ مبنای عددی و عددهای صحیح بدون علامت",
+"words": 2341,
+"imgs": 2,
+"code": 0,
+"tables": 3,
+"kb": 27.3,
+"subs": [
+{
+"id": "_decimal_numbers",
+"title": "۴.۱.۱ عددهای دهدهی"
+},
+{
+"id": "_unsigned_binary_numbers",
+"title": "۴.۱.۲ عددهای دودویی بدون علامت"
+},
+{
+"id": "_hexadecimal",
+"title": "۴.۱.۳ هگزادسیمال"
+},
+{
+"id": "_storage_limitations",
+"title": "۴.۱.۴ محدودیت‌های ذخیره‌سازی"
+}
+]
+},
+{
+"id": "_converting_between_bases",
+"title": "۴.۲ تبدیل میان مبناها",
+"words": 1452,
+"imgs": 0,
+"code": 2,
+"tables": 8,
+"kb": 24.4,
+"subs": [
+{
+"id": "_converting_between_binary_and_hexadecimal",
+"title": "۴.۲.۱ تبدیل میان دودویی و هگزادسیمال"
+},
+{
+"id": "_converting_to_decimal",
+"title": "۴.۲.۲ تبدیل به دهدهی"
+},
+{
+"id": "_converting_from_decimal",
+"title": "۴.۲.۳ تبدیل از دهدهی"
+}
+]
+},
+{
+"id": "_signed_binary_integers",
+"title": "۴.۳ عددهای صحیح دودویی علامت‌دار",
+"words": 2199,
+"imgs": 2,
+"code": 6,
+"tables": 4,
+"kb": 25.2,
+"subs": [
+{
+"id": "_signed_magnitude",
+"title": "۴.۳.۱ علامت و اندازه"
+},
+{
+"id": "_twos_complement",
+"title": "۴.۳.۲ مکمل دو"
+}
+]
+},
+{
+"id": "_binary_integer_arithmetic",
+"title": "۴.۴ محاسبات عدد صحیح دودویی",
+"words": 1617,
+"imgs": 0,
+"code": 12,
+"tables": 6,
+"kb": 22.9,
+"subs": [
+{
+"id": "_addition",
+"title": "۴.۴.۱ جمع"
+},
+{
+"id": "_subtraction",
+"title": "۴.۴.۲ تفریق"
+},
+{
+"id": "_multiplication_and_division",
+"title": "۴.۴.۳ ضرب و تقسیم"
+}
+]
+},
+{
+"id": "_integer_overflow",
+"title": "۴.۵ سرریز عدد صحیح",
+"words": 2340,
+"imgs": 5,
+"code": 6,
+"tables": 2,
+"kb": 26.9,
+"subs": [
+{
+"id": "_odometer_analogy",
+"title": "۴.۵.۱ تشبیه کیلومترشمار"
+},
+{
+"id": "_binary_integer_overflow",
+"title": "۴.۵.۲ سرریز عدد صحیح دودویی"
+},
+{
+"id": "_overflow_summary",
+"title": "۴.۵.۳ خلاصهٔ سرریز"
+},
+{
+"id": "_overflow_consequences",
+"title": "۴.۵.۴ پیامدهای سرریز"
+}
+]
+},
+{
+"id": "_bitwise_operators",
+"title": "۴.۶ عملگرهای بیتی",
+"words": 1864,
+"imgs": 0,
+"code": 11,
+"tables": 7,
+"kb": 29.7,
+"subs": [
+{
+"id": "_bitwise_and",
+"title": "۴.۶.۱ AND بیتی"
+},
+{
+"id": "_bitwise_or",
+"title": "۴.۶.۲ OR بیتی"
+},
+{
+"id": "_bitwise_xor_exclusive_or",
+"title": "۴.۶.۳ XOR بیتی (OR انحصاری)"
+},
+{
+"id": "_bitwise_not",
+"title": "۴.۶.۴ NOT بیتی"
+},
+{
+"id": "_bit_shifting",
+"title": "۴.۶.۵ انتقال بیت‌ها"
+}
+]
+},
+{
+"id": "_integer_byte_order",
+"title": "۴.۷ ترتیب بایت‌های عدد صحیح",
+"words": 843,
+"imgs": 2,
+"code": 2,
+"tables": 0,
+"kb": 12.3,
+"subs": [
+{
+"id": "_references_2",
+"title": "۴.۷.۱ مراجع"
+}
+]
+},
+{
+"id": "_real_numbers_in_binary",
+"title": "۴.۸ عددهای حقیقی در مبنای دودویی",
+"words": 1614,
+"imgs": 2,
+"code": 1,
+"tables": 0,
+"kb": 16.9,
+"subs": [
+{
+"id": "_fixed_point_representation",
+"title": "۴.۸.۱ نمایش ممیز ثابت"
+},
+{
+"id": "_floating_point_representation",
+"title": "۴.۸.۲ نمایش ممیز شناور"
+},
+{
+"id": "_rounding_consequences",
+"title": "۴.۸.۳ پیامدهای گرد کردن"
+}
+]
+},
+{
+"id": "_summary_4",
+"title": "۴.۹ جمع‌بندی",
+"words": 206,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 2.0,
+"subs": []
+},
+{
+"id": "_exercises_3",
+"title": "۴.۱۰ تمرین‌ها",
+"words": 449,
+"imgs": 0,
+"code": 2,
+"tables": 0,
+"kb": 5.8,
+"subs": []
+}
+]
+},
+{
+"id": "_what_von_neumann_knew_computer_architecture",
+"title": "فصل ۵: آنچه فون نویمان می‌دانست: معماری کامپیوتر",
+"kind": "chapter",
+"words": 23114,
+"imgs": 47,
+"code": 13,
+"tables": 9,
+"kb": 247.4,
+"sections": [
+{
+"id": "_the_origin_of_modern_computing_architectures",
+"title": "۵.۱ خاستگاه معماری‌های کامپیوتری امروزی",
+"words": 2685,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 26.8,
+"subs": [
+{
+"id": "_the_turing_machine",
+"title": "۵.۱.۱ ماشین تورینگ"
+},
+{
+"id": "_early_electronic_computers",
+"title": "۵.۱.۲ کامپیوترهای الکترونیکی نخستین"
+},
+{
+"id": "_so_what_did_von_neumann_know",
+"title": "۵.۱.۳ پس فون نویمان چه می‌دانست؟"
+},
+{
+"id": "_references_4",
+"title": "۵.۱.۴ مراجع"
+}
+]
+},
+{
+"id": "_the_von_neumann_architecture",
+"title": "۵.۲ معماری فون نویمان",
+"words": 2110,
+"imgs": 3,
+"code": 0,
+"tables": 0,
+"kb": 22.9,
+"subs": [
+{
+"id": "_the_cpu",
+"title": "۵.۲.۱ واحد پردازش مرکزی"
+},
+{
+"id": "_the_processing_unit",
+"title": "۵.۲.۲ واحد پردازش"
+},
+{
+"id": "_the_control_unit",
+"title": "۵.۲.۳ واحد کنترل"
+},
+{
+"id": "_the_memory_unit",
+"title": "۵.۲.۴ واحد حافظه"
+},
+{
+"id": "_the_input_and_output_io_units",
+"title": "۵.۲.۵ واحدهای ورودی و خروجی (I/O)"
+},
+{
+"id": "_the_von_neumann_machine_in_action_executing_a_program",
+"title": "۵.۲.۶ ماشین فون نویمان در عمل: اجرای یک برنامه"
+}
+]
+},
+{
+"id": "_logic_gates",
+"title": "۵.۳ گیت‌های منطقی",
+"words": 1130,
+"imgs": 4,
+"code": 0,
+"tables": 2,
+"kb": 15.3,
+"subs": [
+{
+"id": "_basic_logic_gates",
+"title": "۵.۳.۱ گیت‌های منطقی پایه"
+},
+{
+"id": "_other_logic_gates",
+"title": "۵.۳.۲ گیت‌های منطقی دیگر"
+}
+]
+},
+{
+"id": "_circuits",
+"title": "۵.۴ مدارها",
+"words": 5437,
+"imgs": 19,
+"code": 5,
+"tables": 6,
+"kb": 60.1,
+"subs": [
+{
+"id": "_arithmetic_and_logic_circuits",
+"title": "۵.۴.۱ مدارهای حسابی و منطقی"
+},
+{
+"id": "_control_circuits",
+"title": "۵.۴.۲ مدارهای کنترلی"
+},
+{
+"id": "_storage_circuits",
+"title": "۵.۴.۳ مدارهای ذخیره‌سازی"
+}
+]
+},
+{
+"id": "_building_a_processor_putting_it_all_together",
+"title": "۵.۵ ساختن یک پردازنده: کنار هم گذاشتن همهٔ اجزا",
+"words": 2056,
+"imgs": 5,
+"code": 3,
+"tables": 0,
+"kb": 21.6,
+"subs": [
+{
+"id": "_the_alu",
+"title": "۵.۵.۱ ALU"
+},
+{
+"id": "_the_register_file",
+"title": "۵.۵.۲ فایل ثبات"
+},
+{
+"id": "_the_cpu_2",
+"title": "۵.۵.۳ CPU"
+}
+]
+},
+{
+"id": "_the_processors_execution_of_program_instructions",
+"title": "۵.۶ اجرای دستورالعمل‌های برنامه توسط پردازنده",
+"words": 2518,
+"imgs": 9,
+"code": 0,
+"tables": 0,
+"kb": 25.9,
+"subs": [
+{
+"id": "_clock_driven_execution",
+"title": "۵.۶.۱ اجرای مبتنی بر ساعت"
+},
+{
+"id": "_putting_it_all_together_the_cpu_in_a_full_computer",
+"title": "۵.۶.۲ کنار هم گذاشتن همه‌چیز: CPU در یک کامپیوتر کامل"
+},
+{
+"id": "_footnotes",
+"title": "۵.۶.۳ پانوشت‌ها"
+}
+]
+},
+{
+"id": "_pipelining_making_the_cpu_faster",
+"title": "۵.۷ خط لوله‌سازی: سریع‌تر کردن CPU",
+"words": 1036,
+"imgs": 2,
+"code": 0,
+"tables": 0,
+"kb": 10.0,
+"subs": []
+},
+{
+"id": "_advanced_pipelined_instruction_considerations",
+"title": "۵.۸ ملاحظات پیشرفته دربارهٔ دستورالعمل‌ها در خط لوله",
+"words": 1887,
+"imgs": 4,
+"code": 5,
+"tables": 1,
+"kb": 21.6,
+"subs": [
+{
+"id": "_pipelining_consideration_data_hazards",
+"title": "۵.۸.۱ ملاحظهٔ خط لوله‌سازی: مخاطره‌های داده"
+},
+{
+"id": "_pipelining_hazards_control_hazards",
+"title": "۵.۸.۲ مخاطره‌های خط لوله‌سازی: مخاطره‌های کنترل"
+}
+]
+},
+{
+"id": "_looking_ahead_cpus_today",
+"title": "۵.۹ نگاهی به آینده: CPUهای امروزی",
+"words": 2534,
+"imgs": 1,
+"code": 0,
+"tables": 0,
+"kb": 25.6,
+"subs": [
+{
+"id": "_instruction_level_parallelism",
+"title": "۵.۹.۱ موازی‌سازی در سطح دستورالعمل"
+},
+{
+"id": "_multicore_and_hardware_multithreading",
+"title": "۵.۹.۲ چندهسته‌ای و چندنخی‌سازی سخت‌افزاری"
+},
+{
+"id": "_some_example_processors",
+"title": "۵.۹.۳ چند پردازندهٔ نمونه"
+}
+]
+},
+{
+"id": "_summary_5",
+"title": "۵.۱۰ جمع‌بندی",
+"words": 282,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 3.0,
+"subs": []
+},
+{
+"id": "_exercises_4",
+"title": "۵.۱۱ تمرین‌ها",
+"words": 297,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 2.9,
+"subs": []
+}
+]
+},
+{
+"id": "_assembly_chapter",
+"title": "فصل ۶: زیرِ C، شیرجه در اسمبلی",
+"kind": "chapter",
+"words": 1442,
+"imgs": 0,
+"code": 2,
+"tables": 0,
+"kb": 17.7,
+"sections": []
+},
+{
+"id": "_x64_assembly_chapter",
+"title": "فصل ۷: اسمبلی ۶۴ بیتی x86 (x86-64)",
+"kind": "chapter",
+"words": 23400,
+"imgs": 50,
+"code": 100,
+"tables": 35,
+"kb": 352.1,
+"sections": [
+{
+"id": "_diving_into_assembly_basics",
+"title": "۷.۱ شیرجه در اسمبلی: مبانی",
+"words": 2213,
+"imgs": 1,
+"code": 4,
+"tables": 7,
+"kb": 38.1,
+"subs": [
+{
+"id": "_registers",
+"title": "۷.۱.۱ ثبات‌ها"
+},
+{
+"id": "_advanced_register_notation",
+"title": "۷.۱.۲ نمادگذاری پیشرفتهٔ ثبات‌ها"
+},
+{
+"id": "_instruction_structure",
+"title": "۷.۱.۳ ساختار دستورالعمل"
+},
+{
+"id": "_an_example_with_operands",
+"title": "۷.۱.۴ مثالی با عملوندها"
+},
+{
+"id": "_instruction_suffixes",
+"title": "۷.۱.۵ پسوندهای دستورالعمل"
+}
+]
+},
+{
+"id": "_common_instructions",
+"title": "۷.۲ دستورالعمل‌های رایج",
+"words": 1569,
+"imgs": 8,
+"code": 9,
+"tables": 2,
+"kb": 19.5,
+"subs": [
+{
+"id": "_putting_it_all_together_a_more_concrete_example",
+"title": "۷.۲.۱ کنار هم گذاشتن همه‌چیز: یک مثال ملموس‌تر"
+}
+]
+},
+{
+"id": "_arithmetic_instructions",
+"title": "۷.۳ دستورالعمل‌های حسابی",
+"words": 1089,
+"imgs": 0,
+"code": 0,
+"tables": 6,
+"kb": 16.9,
+"subs": [
+{
+"id": "_bit_shifting_instructions",
+"title": "۷.۳.۱ دستورالعمل‌های انتقال بیتی"
+},
+{
+"id": "_bitwise_instructions",
+"title": "۷.۳.۲ دستورالعمل‌های بیتی"
+},
+{
+"id": "_the_load_effective_address_instruction",
+"title": "۷.۳.۳ دستورالعمل بارگذاری نشانی مؤثر"
+}
+]
+},
+{
+"id": "_conditional_control_and_loops",
+"title": "۷.۴ کنترل شرطی و حلقه‌ها",
+"words": 5395,
+"imgs": 0,
+"code": 33,
+"tables": 12,
+"kb": 96.7,
+"subs": [
+{
+"id": "_preliminaries",
+"title": "۷.۴.۱ مقدمات"
+},
+{
+"id": "_if_statements_in_assembly",
+"title": "۷.۴.۲ جمله‌های if در اسمبلی"
+},
+{
+"id": "_loops_in_assembly",
+"title": "۷.۴.۳ حلقه‌ها در اسمبلی"
+}
+]
+},
+{
+"id": "_functions_in_assembly",
+"title": "۷.۵ توابع در اسمبلی",
+"words": 3004,
+"imgs": 27,
+"code": 9,
+"tables": 3,
+"kb": 40.8,
+"subs": [
+{
+"id": "_function_parameters",
+"title": "۷.۵.۱ پارامترهای تابع"
+},
+{
+"id": "_tracing_through_an_example",
+"title": "۷.۵.۲ ردیابی یک مثال"
+},
+{
+"id": "_tracing_through_main",
+"title": "۷.۵.۳ ردیابی main"
+}
+]
+},
+{
+"id": "_recursion",
+"title": "۷.۶ بازگشت",
+"words": 575,
+"imgs": 1,
+"code": 5,
+"tables": 2,
+"kb": 13.3,
+"subs": [
+{
+"id": "_animation_observing_how_the_call_stack_changes",
+"title": "۷.۶.۱ پویانمایی: مشاهدهٔ تغییر پشتهٔ فراخوانی"
+}
+]
+},
+{
+"id": "_arrays",
+"title": "۷.۷ آرایه‌ها",
+"words": 1463,
+"imgs": 1,
+"code": 3,
+"tables": 1,
+"kb": 17.9,
+"subs": []
+},
+{
+"id": "_matrices",
+"title": "۷.۸ ماتریس‌ها",
+"words": 2677,
+"imgs": 5,
+"code": 11,
+"tables": 0,
+"kb": 33.2,
+"subs": [
+{
+"id": "_contiguous_two_dimensional_arrays",
+"title": "۷.۸.۱ آرایه‌های دوبعدی پیوسته"
+},
+{
+"id": "_noncontiguous_matrix",
+"title": "۷.۸.۲ ماتریس ناپیوسته (noncontiguous)"
+}
+]
+},
+{
+"id": "_structs_in_assembly",
+"title": "۷.۹ ساختارها (struct) در اسمبلی",
+"words": 1383,
+"imgs": 3,
+"code": 9,
+"tables": 0,
+"kb": 18.6,
+"subs": [
+{
+"id": "_data_alignment_and_structs",
+"title": "۷.۹.۱ هم‌ترازی (alignment) داده و ساختارها"
+}
+]
+},
+{
+"id": "_real_world_buffer_overflow",
+"title": "۷.۱۰ دنیای واقعی: سرریز بافر",
+"words": 3711,
+"imgs": 4,
+"code": 16,
+"tables": 2,
+"kb": 53.9,
+"subs": [
+{
+"id": "_famous_examples_of_buffer_overflow",
+"title": "۷.۱۰.۱ نمونه‌های مشهور سرریز بافر"
+},
+{
+"id": "_a_first_look_the_guessing_game",
+"title": "۷.۱۰.۲ نگاهی نخست: بازی حدس زدن"
+},
+{
+"id": "_taking_a_closer_look_under_the_c",
+"title": "۷.۱۰.۳ نگاهی دقیق‌تر (زیرِ C)"
+},
+{
+"id": "_buffer_overflow_first_attempt",
+"title": "۷.۱۰.۴ سرریز بافر: نخستین تلاش"
+},
+{
+"id": "_a_smarter_buffer_overflow_second_attempt",
+"title": "۷.۱۰.۵ سرریز بافری هوشمندانه‌تر: دومین تلاش"
+},
+{
+"id": "_protecting_against_buffer_overflow",
+"title": "۷.۱۰.۶ مقابله با سرریز بافر"
+}
+]
+}
+]
+},
+{
+"id": "_IA32_assembly_chapter",
+"title": "فصل ۸: اسمبلی ۳۲ بیتی x86 (IA32)",
+"kind": "chapter",
+"words": 21591,
+"imgs": 49,
+"code": 98,
+"tables": 33,
+"kb": 329.2,
+"sections": [
+{
+"id": "_diving_into_assembly_basics_2",
+"title": "۸.۱ شیرجه در اسمبلی: مبانی",
+"words": 1837,
+"imgs": 0,
+"code": 4,
+"tables": 6,
+"kb": 29.4,
+"subs": [
+{
+"id": "_registers_2",
+"title": "۸.۱.۱ ثبات‌ها"
+},
+{
+"id": "_advanced_register_notation_2",
+"title": "۸.۱.۲ نمادگذاری پیشرفتهٔ ثبات‌ها"
+},
+{
+"id": "_instruction_structure_2",
+"title": "۸.۱.۳ ساختار دستورالعمل"
+},
+{
+"id": "_an_example_with_operands_2",
+"title": "۸.۱.۴ مثالی با عملوندها"
+},
+{
+"id": "_instruction_suffixes_2",
+"title": "۸.۱.۵ پسوندهای دستورالعمل"
+}
+]
+},
+{
+"id": "_common_instructions_2",
+"title": "۸.۲ دستورالعمل‌های رایج",
+"words": 1453,
+"imgs": 7,
+"code": 9,
+"tables": 2,
+"kb": 18.2,
+"subs": [
+{
+"id": "_putting_it_all_together_a_more_concrete_example_2",
+"title": "۸.۲.۱ کنار هم گذاشتن همه‌چیز: یک مثال ملموس‌تر"
+}
+]
+},
+{
+"id": "_arithmetic_instructions_2",
+"title": "۸.۳ دستورالعمل‌های حسابی",
+"words": 1072,
+"imgs": 0,
+"code": 0,
+"tables": 6,
+"kb": 16.8,
+"subs": [
+{
+"id": "_bit_shifting_instructions_2",
+"title": "۸.۳.۱ دستورالعمل‌های انتقال بیتی"
+},
+{
+"id": "_bitwise_instructions_2",
+"title": "۸.۳.۲ دستورالعمل‌های بیتی"
+},
+{
+"id": "_the_load_effective_address_instruction_2",
+"title": "۸.۳.۳ دستورالعمل بارگذاری نشانی مؤثر"
+}
+]
+},
+{
+"id": "_conditional_control_and_loops_2",
+"title": "۸.۴ کنترل شرطی و حلقه‌ها",
+"words": 4991,
+"imgs": 0,
+"code": 31,
+"tables": 12,
+"kb": 92.4,
+"subs": [
+{
+"id": "_preliminaries_2",
+"title": "۸.۴.۱ مقدمات"
+},
+{
+"id": "_if_statements_in_assembly_2",
+"title": "۸.۴.۲ جمله‌های if در اسمبلی"
+},
+{
+"id": "_loops_in_assembly_2",
+"title": "۸.۴.۳ حلقه‌ها در اسمبلی"
+}
+]
+},
+{
+"id": "_functions_in_assembly_2",
+"title": "۸.۵ توابع در اسمبلی",
+"words": 2761,
+"imgs": 28,
+"code": 9,
+"tables": 2,
+"kb": 37.5,
+"subs": [
+{
+"id": "_tracing_through_an_example_2",
+"title": "۸.۵.۱ ردیابی یک مثال"
+},
+{
+"id": "_tracing_through_main_2",
+"title": "۸.۵.۲ ردیابی main"
+}
+]
+},
+{
+"id": "_recursion_2",
+"title": "۸.۶ بازگشت",
+"words": 545,
+"imgs": 1,
+"code": 5,
+"tables": 2,
+"kb": 13.2,
+"subs": [
+{
+"id": "_animation_observing_how_the_call_stack_changes_2",
+"title": "۸.۶.۱ پویانمایی: مشاهدهٔ تغییر پشتهٔ فراخوانی"
+}
+]
+},
+{
+"id": "_arrays_2",
+"title": "۸.۷ آرایه‌ها",
+"words": 1143,
+"imgs": 1,
+"code": 3,
+"tables": 1,
+"kb": 14.9,
+"subs": []
+},
+{
+"id": "_matrices_2",
+"title": "۸.۸ ماتریس‌ها",
+"words": 2384,
+"imgs": 5,
+"code": 11,
+"tables": 0,
+"kb": 30.9,
+"subs": [
+{
+"id": "_contiguous_two_dimensional_arrays_2",
+"title": "۸.۸.۱ آرایه‌های دوبعدی پیوسته"
+},
+{
+"id": "_noncontiguous_matrix_2",
+"title": "۸.۸.۲ ماتریس ناپیوسته"
+}
+]
+},
+{
+"id": "_structs_in_assembly_2",
+"title": "۸.۹ ساختارها (struct) در اسمبلی",
+"words": 1183,
+"imgs": 3,
+"code": 8,
+"tables": 0,
+"kb": 17.0,
+"subs": [
+{
+"id": "_data_alignment_and_structs_2",
+"title": "۸.۹.۱ هم‌ترازی (alignment) داده و ساختارها"
+}
+]
+},
+{
+"id": "_real_world_buffer_overflow_2",
+"title": "۸.۱۰ دنیای واقعی: سرریز بافر",
+"words": 3797,
+"imgs": 4,
+"code": 16,
+"tables": 2,
+"kb": 54.5,
+"subs": [
+{
+"id": "_famous_examples_of_buffer_overflow_2",
+"title": "۸.۱۰.۱ نمونه‌های مشهور سرریز بافر"
+},
+{
+"id": "_a_first_look_the_guessing_game_2",
+"title": "۸.۱۰.۲ نگاهی نخست: بازی حدس زدن"
+},
+{
+"id": "_taking_a_closer_look_under_the_c_2",
+"title": "۸.۱۰.۳ نگاهی دقیق‌تر (زیرِ C)"
+},
+{
+"id": "_buffer_overflow_first_attempt_2",
+"title": "۸.۱۰.۴ سرریز بافر: نخستین تلاش"
+},
+{
+"id": "_a_smarter_buffer_overflow_second_attempt_2",
+"title": "۸.۱۰.۵ سرریز بافری هوشمندانه‌تر: دومین تلاش"
+},
+{
+"id": "_protecting_against_buffer_overflow_2",
+"title": "۸.۱۰.۶ مقابله با سرریز بافر"
+}
+]
+}
+]
+},
+{
+"id": "_a64_assembly_chapter",
+"title": "فصل ۹: اسمبلی ARM",
+"kind": "chapter",
+"words": 23286,
+"imgs": 48,
+"code": 92,
+"tables": 32,
+"kb": 330.5,
+"sections": [
+{
+"id": "_diving_into_assembly_basics_3",
+"title": "۹.۱ شیرجه در اسمبلی: مبانی",
+"words": 1683,
+"imgs": 1,
+"code": 5,
+"tables": 5,
+"kb": 24.6,
+"subs": [
+{
+"id": "_registers_3",
+"title": "۹.۱.۱ ثبات‌ها"
+},
+{
+"id": "_advanced_register_notation_3",
+"title": "۹.۱.۲ نمادگذاری پیشرفتهٔ ثبات‌ها"
+},
+{
+"id": "_instruction_structure_3",
+"title": "۹.۱.۳ ساختار دستورالعمل"
+},
+{
+"id": "_an_example_with_operands_3",
+"title": "۹.۱.۴ مثالی با عملوندها"
+}
+]
+},
+{
+"id": "_common_instructions_3",
+"title": "۹.۲ دستورالعمل‌های رایج",
+"words": 1799,
+"imgs": 8,
+"code": 3,
+"tables": 2,
+"kb": 21.3,
+"subs": [
+{
+"id": "_putting_it_all_together_a_more_concrete_example_3",
+"title": "۹.۲.۱ کنار هم گذاشتن همه‌چیز: یک مثال ملموس‌تر"
+}
+]
+},
+{
+"id": "_arithmetic_instructions_3",
+"title": "۹.۳ دستورالعمل‌های حسابی",
+"words": 1084,
+"imgs": 0,
+"code": 0,
+"tables": 8,
+"kb": 17.2,
+"subs": [
+{
+"id": "_common_arithmetic_instructions",
+"title": "۹.۳.۱ دستورالعمل‌های حسابی رایج"
+},
+{
+"id": "_bit_shifting_instructions_3",
+"title": "۹.۳.۲ دستورالعمل‌های انتقال بیتی"
+},
+{
+"id": "_bitwise_instructions_3",
+"title": "۹.۳.۳ دستورالعمل‌های بیتی"
+}
+]
+},
+{
+"id": "_conditional_control_and_loops_3",
+"title": "۹.۴ کنترل شرطی و حلقه‌ها",
+"words": 5707,
+"imgs": 0,
+"code": 34,
+"tables": 10,
+"kb": 94.9,
+"subs": [
+{
+"id": "_preliminaries_3",
+"title": "۹.۴.۱ مقدمات"
+},
+{
+"id": "_if_statements_in_assembly_3",
+"title": "۹.۴.۲ جمله‌های if در اسمبلی"
+},
+{
+"id": "_loops_in_assembly_3",
+"title": "۹.۴.۳ حلقه‌ها در اسمبلی"
+}
+]
+},
+{
+"id": "_functions_in_assembly_3",
+"title": "۹.۵ توابع در اسمبلی",
+"words": 2564,
+"imgs": 25,
+"code": 4,
+"tables": 2,
+"kb": 34.0,
+"subs": [
+{
+"id": "_function_parameters_2",
+"title": "۹.۵.۱ پارامترهای تابع"
+},
+{
+"id": "_tracing_through_an_example_3",
+"title": "۹.۵.۲ دنبال‌کردن یک مثال"
+},
+{
+"id": "_tracing_through_main_3",
+"title": "۹.۵.۳ دنبال‌کردن اجرای main"
+}
+]
+},
+{
+"id": "_recursion_3",
+"title": "۹.۶ بازگشت",
+"words": 573,
+"imgs": 1,
+"code": 5,
+"tables": 2,
+"kb": 13.2,
+"subs": [
+{
+"id": "_animation_observing_how_the_call_stack_changes_3",
+"title": "۹.۶.۱ پویانمایی: مشاهدهٔ تغییر پشتهٔ فراخوانی"
+}
+]
+},
+{
+"id": "_arrays_3",
+"title": "۹.۷ آرایه‌ها",
+"words": 1467,
+"imgs": 1,
+"code": 3,
+"tables": 1,
+"kb": 17.7,
+"subs": []
+},
+{
+"id": "_matrices_3",
+"title": "۹.۸ ماتریس‌ها",
+"words": 2772,
+"imgs": 5,
+"code": 11,
+"tables": 0,
+"kb": 31.8,
+"subs": [
+{
+"id": "_contiguous_two_dimensional_arrays_3",
+"title": "۹.۸.۱ آرایه‌های دوبعدی پیوسته"
+},
+{
+"id": "_noncontiguous_matrix_3",
+"title": "۹.۸.۲ ماتریس ناپیوسته (noncontiguous)"
+}
+]
+},
+{
+"id": "_structs_in_assembly_3",
+"title": "۹.۹ ساختارها در اسمبلی",
+"words": 1244,
+"imgs": 3,
+"code": 9,
+"tables": 0,
+"kb": 17.4,
+"subs": [
+{
+"id": "_data_alignment_and_structs_3",
+"title": "۹.۹.۱ هم‌ترازی (alignment) داده و ساختارها"
+}
+]
+},
+{
+"id": "_real_world_buffer_overflow_3",
+"title": "۹.۱۰ دنیای واقعی: سرریز بافر",
+"words": 3880,
+"imgs": 4,
+"code": 17,
+"tables": 2,
+"kb": 53.4,
+"subs": [
+{
+"id": "_famous_examples_of_buffer_overflow_3",
+"title": "۹.۱۰.۱ نمونه‌های مشهور سرریز بافر"
+},
+{
+"id": "_a_first_look_the_guessing_game_3",
+"title": "۹.۱۰.۲ نگاهی نخست: بازی حدس زدن"
+},
+{
+"id": "_taking_a_closer_look_under_the_c_3",
+"title": "۹.۱۰.۳ نگاهی دقیق‌تر (زیرِ C)"
+},
+{
+"id": "_buffer_overflow_first_attempt_3",
+"title": "۹.۱۰.۴ سرریز بافر: نخستین تلاش"
+},
+{
+"id": "_a_smarter_buffer_overflow_second_attempt_3",
+"title": "۹.۱۰.۵ سرریز بافری هوشمندانه‌تر: دومین تلاش"
+},
+{
+"id": "_protecting_against_buffer_overflow_3",
+"title": "۹.۱۰.۶ مقابله با سرریز بافر"
+}
+]
+}
+]
+},
+{
+"id": "_assembly_summary",
+"title": "فصل ۱۰: نکته‌های کلیدی اسمبلی",
+"kind": "chapter",
+"words": 895,
+"imgs": 0,
+"code": 0,
+"tables": 1,
+"kb": 10.7,
+"sections": []
+},
+{
+"id": "_storage_and_the_memory_hierarchy",
+"title": "فصل ۱۱: ذخیره‌سازی و سلسله‌مراتب حافظه",
+"kind": "chapter",
+"words": 16688,
+"imgs": 32,
+"code": 16,
+"tables": 7,
+"kb": 215.4,
+"sections": [
+{
+"id": "_the_memory_hierarchy",
+"title": "۱۱.۱ سلسله‌مراتب حافظه",
+"words": 513,
+"imgs": 1,
+"code": 0,
+"tables": 0,
+"kb": 5.5,
+"subs": []
+},
+{
+"id": "_storage_devices",
+"title": "۱۱.۲ دستگاه‌های ذخیره‌سازی",
+"words": 2640,
+"imgs": 4,
+"code": 0,
+"tables": 3,
+"kb": 30.6,
+"subs": [
+{
+"id": "_primary_storage",
+"title": "۱۱.۲.۱ ذخیره‌سازی اولیه"
+},
+{
+"id": "_secondary_storage",
+"title": "۱۱.۲.۲ ذخیره‌سازی ثانویه"
+}
+]
+},
+{
+"id": "_locality",
+"title": "۱۱.۳ محلیت",
+"words": 2138,
+"imgs": 1,
+"code": 3,
+"tables": 1,
+"kb": 29.5,
+"subs": [
+{
+"id": "_locality_examples_in_code",
+"title": "۱۱.۳.۱ نمونه‌هایی از محلیت در کد"
+},
+{
+"id": "_from_locality_to_caches",
+"title": "۱۱.۳.۲ از محلیت تا حافظهٔ نهان"
+},
+{
+"id": "_temporal_locality",
+"title": "۱۱.۳.۳ محلیت زمانی"
+},
+{
+"id": "_spatial_locality",
+"title": "۱۱.۳.۴ محلیت مکانی"
+}
+]
+},
+{
+"id": "_cpu_caches",
+"title": "۱۱.۴ حافظه‌های نهان CPU",
+"words": 5602,
+"imgs": 22,
+"code": 0,
+"tables": 1,
+"kb": 62.6,
+"subs": [
+{
+"id": "_direct_mapped_caches",
+"title": "۱۱.۴.۱ حافظه‌های نهان با نگاشت مستقیم"
+},
+{
+"id": "_cache_misses_and_associative_designs",
+"title": "۱۱.۴.۲ خطاهای حافظهٔ نهان و طرح‌های انجمنی"
+},
+{
+"id": "_set_associative_caches",
+"title": "۱۱.۴.۳ حافظه‌های نهان انجمنی مجموعه‌ای"
+}
+]
+},
+{
+"id": "_cache_analysis_and_valgrind",
+"title": "۱۱.۵ تحلیل حافظهٔ نهان و Valgrind",
+"words": 1571,
+"imgs": 0,
+"code": 8,
+"tables": 1,
+"kb": 37.7,
+"subs": [
+{
+"id": "_a_first_cut_theoretical_analysis_and_benchmarking",
+"title": "۱۱.۵.۱ نخستین برش: تحلیل نظری و اندازه‌گیری با برنامهٔ محک"
+},
+{
+"id": "_cache_analysis_in_the_real_world_cachegrind",
+"title": "۱۱.۵.۲ تحلیل حافظهٔ نهان در دنیای واقعی: Cachegrind"
+}
+]
+},
+{
+"id": "_looking_ahead_caching_on_multicore_processors",
+"title": "۱۱.۶ نگاهی به آینده: حافظهٔ نهان در پردازنده‌های چندهسته‌ای",
+"words": 3162,
+"imgs": 4,
+"code": 3,
+"tables": 0,
+"kb": 32.5,
+"subs": [
+{
+"id": "_cache_coherency",
+"title": "۱۱.۶.۱ همدوسی حافظهٔ نهان"
+},
+{
+"id": "_the_msi_protocol",
+"title": "۱۱.۶.۲ پروتکل MSI"
+},
+{
+"id": "_implementing_cache_coherency_protocols",
+"title": "۱۱.۶.۳ پیاده‌سازی پروتکل‌های همدوسی حافظهٔ نهان"
+},
+{
+"id": "_more_about_multicore_caching",
+"title": "۱۱.۶.۴ بیشتر دربارهٔ حافظهٔ نهان در پردازنده‌های چندهسته‌ای"
+}
+]
+},
+{
+"id": "_summary_6",
+"title": "۱۱.۷ جمع‌بندی",
+"words": 526,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 5.2,
+"subs": []
+},
+{
+"id": "_exercises_5",
+"title": "۱۱.۸ تمرین‌ها",
+"words": 9,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 0.2,
+"subs": []
+}
+]
+},
+{
+"id": "_code_optimization",
+"title": "فصل ۱۲: بهینه‌سازی کد",
+"kind": "chapter",
+"words": 9767,
+"imgs": 0,
+"code": 41,
+"tables": 12,
+"kb": 173.2,
+"sections": [
+{
+"id": "_code_optimization_first_steps_code_profiling",
+"title": "۱۲.۱ نخستین گام‌های بهینه‌سازی کد: پروفایل‌گیری کد",
+"words": 2507,
+"imgs": 0,
+"code": 7,
+"tables": 2,
+"kb": 37.7,
+"subs": [
+{
+"id": "_using_callgrind_to_profile",
+"title": "۱۲.۱.۱ استفاده از Callgrind برای پروفایل‌گیری"
+},
+{
+"id": "_loop_invariant_code_motion",
+"title": "۱۲.۱.۲ جابه‌جایی کد ناوردای حلقه"
+}
+]
+},
+{
+"id": "_other_compiler_optimizations_loop_unrolling_and_function_inlining",
+"title": "۱۲.۲ دیگر بهینه‌سازی‌های کامپایلر: باز کردن حلقه و درون‌خطی‌سازی تابع",
+"words": 1375,
+"imgs": 0,
+"code": 4,
+"tables": 2,
+"kb": 26.2,
+"subs": [
+{
+"id": "_function_inlining",
+"title": "۱۲.۲.۱ درون‌خطی‌سازی تابع"
+},
+{
+"id": "_loop_unrolling",
+"title": "۱۲.۲.۲ باز کردن حلقه"
+}
+]
+},
+{
+"id": "_memory_considerations",
+"title": "۱۲.۳ ملاحظات حافظه",
+"words": 2110,
+"imgs": 0,
+"code": 13,
+"tables": 4,
+"kb": 43.3,
+"subs": [
+{
+"id": "_loop_interchange",
+"title": "۱۲.۳.۱ تعویض حلقه‌ها"
+},
+{
+"id": "_some_other_compiler_optimizations_for_improving_locality_fission_and_fusion",
+"title": "۱۲.۳.۲ چند بهینه‌سازی دیگر کامپایلر برای بهبود محلیت: شکافت و ادغام"
+},
+{
+"id": "_memory_profiling_with_massif",
+"title": "۱۲.۳.۳ پروفایل‌گیری حافظه با Massif"
+}
+]
+},
+{
+"id": "_key_takeaways_and_summary",
+"title": "۱۲.۴ نکته‌های کلیدی و جمع‌بندی",
+"words": 960,
+"imgs": 0,
+"code": 1,
+"tables": 0,
+"kb": 10.0,
+"subs": []
+}
+]
+},
+{
+"id": "_the_operating_system",
+"title": "فصل ۱۳: سیستم‌عامل",
+"kind": "chapter",
+"words": 20798,
+"imgs": 29,
+"code": 21,
+"tables": 7,
+"kb": 264.5,
+"sections": [
+{
+"id": "_how_the_os_works_and_how_it_runs",
+"title": "۱۳.۱ سیستم‌عامل چگونه کار می‌کند و چگونه اجرا می‌شود",
+"words": 2259,
+"imgs": 5,
+"code": 1,
+"tables": 0,
+"kb": 26.0,
+"subs": [
+{
+"id": "_os_booting",
+"title": "۱۳.۱.۱ راه‌اندازی سیستم‌عامل"
+},
+{
+"id": "_getting_the_os_to_do_something_interrupts_and_traps",
+"title": "۱۳.۱.۲ وادار کردن سیستم‌عامل به انجام کار: وقفه‌ها و تله‌ها"
+},
+{
+"id": "_references_13",
+"title": "۱۳.۱.۳ مراجع"
+}
+]
+},
+{
+"id": "_processes",
+"title": "۱۳.۲ فرایندها",
+"words": 6011,
+"imgs": 7,
+"code": 10,
+"tables": 2,
+"kb": 81.5,
+"subs": [
+{
+"id": "_multiprogramming_and_context_switching",
+"title": "۱۳.۲.۱ چندبرنامگی و تعویض زمینه"
+},
+{
+"id": "_process_state",
+"title": "۱۳.۲.۲ وضعیت فرایند"
+},
+{
+"id": "_creating_and_destroying_processes",
+"title": "۱۳.۲.۳ ساخت (و نابودی) فرایندها"
+},
+{
+"id": "_exec",
+"title": "۱۳.۲.۴ exec"
+},
+{
+"id": "_exit_and_wait",
+"title": "۱۳.۲.۵ exit و wait"
+}
+]
+},
+{
+"id": "_virtual_memory",
+"title": "۱۳.۳ حافظهٔ مجازی",
+"words": 6914,
+"imgs": 11,
+"code": 3,
+"tables": 3,
+"kb": 80.2,
+"subs": [
+{
+"id": "_memory_addresses",
+"title": "۱۳.۳.۱ نشانی‌های حافظه"
+},
+{
+"id": "_virtual_address_to_physical_address_translation",
+"title": "۱۳.۳.۲ ترجمهٔ نشانی مجازی به نشانی فیزیکی"
+},
+{
+"id": "_paging",
+"title": "۱۳.۳.۳ صفحه‌بندی"
+},
+{
+"id": "_memory_efficiency",
+"title": "۱۳.۳.۴ کارایی حافظه"
+}
+]
+},
+{
+"id": "_interprocess_communication",
+"title": "۱۳.۴ ارتباط بین‌فرایندی",
+"words": 3511,
+"imgs": 3,
+"code": 4,
+"tables": 2,
+"kb": 48.4,
+"subs": [
+{
+"id": "_signals",
+"title": "۱۳.۴.۱ سیگنال‌ها"
+},
+{
+"id": "_message_passing",
+"title": "۱۳.۴.۲ ارسال پیام"
+},
+{
+"id": "_shared_memory",
+"title": "۱۳.۴.۳ حافظهٔ اشتراکی"
+}
+]
+},
+{
+"id": "_summary_and_other_os_functionality",
+"title": "۱۳.۵ جمع‌بندی و دیگر کارکردهای سیستم‌عامل",
+"words": 751,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 7.4,
+"subs": [
+{
+"id": "_references_14",
+"title": "۱۳.۵.۱ مراجع"
+}
+]
+},
+{
+"id": "_exercises_6",
+"title": "۱۳.۶ تمرین‌ها",
+"words": 240,
+"imgs": 1,
+"code": 3,
+"tables": 0,
+"kb": 9.2,
+"subs": []
+}
+]
+},
+{
+"id": "_leveraging_shared_memory_in_the_multicore_era",
+"title": "فصل ۱۴: بهره‌گیری از حافظهٔ اشتراکی در عصر چندهسته‌ای",
+"kind": "chapter",
+"words": 23119,
+"imgs": 14,
+"code": 73,
+"tables": 13,
+"kb": 394.0,
+"sections": [
+{
+"id": "_programming_multicore_systems",
+"title": "۱۴.۱ برنامه‌نویسی سیستم‌های چندهسته‌ای",
+"words": 1705,
+"imgs": 6,
+"code": 1,
+"tables": 0,
+"kb": 19.4,
+"subs": [
+{
+"id": "_the_impact_of_multicore_systems_on_process_execution",
+"title": "۱۴.۱.۱ تأثیر سیستم‌های چندهسته‌ای بر اجرای فرایندها"
+},
+{
+"id": "_expediting_process_execution_with_threads",
+"title": "۱۴.۱.۲ تسریع اجرای فرایند با نخ‌ها"
+}
+]
+},
+{
+"id": "_hello_threading_writing_your_first_multithreaded_program",
+"title": "۱۴.۲ سلام نخ‌ها! نوشتن نخستین برنامهٔ چندنخی شما",
+"words": 2827,
+"imgs": 0,
+"code": 20,
+"tables": 2,
+"kb": 63.1,
+"subs": [
+{
+"id": "_creating_and_joining_threads",
+"title": "۱۴.۲.۱ ساخت و پیوستن نخ‌ها"
+},
+{
+"id": "_the_thread_function",
+"title": "۱۴.۲.۲ تابع نخ"
+},
+{
+"id": "_running_the_code",
+"title": "۱۴.۲.۳ اجرای کد"
+},
+{
+"id": "_revisiting_scalar_multiplication",
+"title": "۱۴.۲.۴ بازبینی ضرب اسکالر"
+},
+{
+"id": "_improving_scalar_multiplication_multiple_arguments",
+"title": "۱۴.۲.۵ بهبود ضرب اسکالر: چند آرگومان"
+}
+]
+},
+{
+"id": "_synchronizing_threads",
+"title": "۱۴.۳ همگام‌سازی نخ‌ها",
+"words": 7557,
+"imgs": 1,
+"code": 30,
+"tables": 3,
+"kb": 151.8,
+"subs": [
+{
+"id": "_mutual_exclusion",
+"title": "۱۴.۳.۱ انحصار متقابل"
+},
+{
+"id": "_semaphores",
+"title": "۱۴.۳.۲ سمافورها"
+},
+{
+"id": "_other_synchronization_constructs",
+"title": "۱۴.۳.۳ دیگر سازه‌های همگام‌سازی"
+}
+]
+},
+{
+"id": "_measuring_the_performance_of_parallel_programs",
+"title": "۱۴.۴ اندازه‌گیری عملکرد برنامه‌های موازی",
+"words": 2830,
+"imgs": 5,
+"code": 1,
+"tables": 3,
+"kb": 32.8,
+"subs": [
+{
+"id": "_parallel_performance_basics",
+"title": "۱۴.۴.۱ مبانی عملکرد موازی"
+},
+{
+"id": "_advanced_topics",
+"title": "۱۴.۴.۲ موضوع‌های پیشرفته"
+}
+]
+},
+{
+"id": "_cache_coherence_and_false_sharing",
+"title": "۱۴.۵ همدوسی حافظهٔ نهان و اشتراک کاذب",
+"words": 2489,
+"imgs": 2,
+"code": 7,
+"tables": 2,
+"kb": 38.3,
+"subs": [
+{
+"id": "_caches_on_multicore_systems",
+"title": "۱۴.۵.۱ حافظه‌های نهان در سیستم‌های چندهسته‌ای"
+},
+{
+"id": "_false_sharing",
+"title": "۱۴.۵.۲ اشتراک کاذب"
+},
+{
+"id": "_fixing_false_sharing",
+"title": "۱۴.۵.۳ رفع اشتراک کاذب"
+}
+]
+},
+{
+"id": "_thread_safety",
+"title": "۱۴.۶ ایمنی نخ",
+"words": 1225,
+"imgs": 0,
+"code": 6,
+"tables": 0,
+"kb": 27.3,
+"subs": [
+{
+"id": "_fixing_issues_of_thread_safety",
+"title": "۱۴.۶.۱ رفع مشکلات ایمنی نخ"
+}
+]
+},
+{
+"id": "_implicit_threading_with_openmp",
+"title": "۱۴.۷ نخ‌بندی ضمنی با OpenMP",
+"words": 2303,
+"imgs": 0,
+"code": 7,
+"tables": 1,
+"kb": 37.5,
+"subs": [
+{
+"id": "_common_pragmas",
+"title": "۱۴.۷.۱ پراگماهای رایج"
+},
+{
+"id": "_hello_threading_openmp_flavored",
+"title": "۱۴.۷.۲ سلام نخ‌ها: به سبک OpenMP"
+},
+{
+"id": "_a_more_complex_example_countsort_in_openmp",
+"title": "۱۴.۷.۳ نمونه‌ای پیچیده‌تر: CountSort در OpenMP"
+},
+{
+"id": "_learning_more_about_openmp",
+"title": "۱۴.۷.۴ یادگیری بیشتر دربارهٔ OpenMP"
+}
+]
+},
+{
+"id": "_summary_7",
+"title": "۱۴.۸ جمع‌بندی",
+"words": 594,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 6.5,
+"subs": []
+},
+{
+"id": "_exercises_7",
+"title": "۱۴.۹ تمرین‌ها",
+"words": 247,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 2.7,
+"subs": []
+}
+]
+},
+{
+"id": "_looking_ahead_other_parallel_systems_and_parallel_programming_models",
+"title": "فصل ۱۵: نگاهی به آینده: دیگر سیستم‌های موازی و مدل‌های برنامه‌نویسی موازی",
+"kind": "chapter",
+"words": 14114,
+"imgs": 7,
+"code": 23,
+"tables": 5,
+"kb": 193.4,
+"sections": [
+{
+"id": "_GPUs",
+"title": "۱۵.۱ محاسبات ناهمگن: شتاب‌دهنده‌های سخت‌افزاری، محاسبات GPGPU و CUDA",
+"words": 3873,
+"imgs": 2,
+"code": 7,
+"tables": 0,
+"kb": 48.9,
+"subs": [
+{
+"id": "_hardware_accelerators",
+"title": "۱۵.۱.۱ شتاب‌دهنده‌های سخت‌افزاری"
+},
+{
+"id": "_gpu_architecture_overview",
+"title": "۱۵.۱.۲ نگاهی کلی به معماری GPU"
+},
+{
+"id": "_gpgpu_computing",
+"title": "۱۵.۱.۳ محاسبات GPGPU"
+},
+{
+"id": "_cuda",
+"title": "۱۵.۱.۴ CUDA"
+},
+{
+"id": "_other_languages_for_gpgpu_programming",
+"title": "۱۵.۱.۵ زبان‌های دیگر برای برنامه‌نویسی GPGPU"
+},
+{
+"id": "_references_18",
+"title": "۱۵.۱.۶ مراجع"
+}
+]
+},
+{
+"id": "_distributed_memory_systems_message_passing_and_mpi",
+"title": "۱۵.۲ سیستم‌های حافظهٔ توزیع‌شده، ارسال پیام و MPI",
+"words": 5062,
+"imgs": 2,
+"code": 12,
+"tables": 4,
+"kb": 81.9,
+"subs": [
+{
+"id": "_parallel_and_distributed_processing_models",
+"title": "۱۵.۲.۱ مدل‌های پردازش موازی و توزیع‌شده"
+},
+{
+"id": "_communication_protocols",
+"title": "۱۵.۲.۲ پروتکل‌های ارتباطی"
+},
+{
+"id": "_message_passing_interface_mpi",
+"title": "۱۵.۲.۳ واسط ارسال پیام (MPI)"
+},
+{
+"id": "_mpi_hello_world",
+"title": "۱۵.۲.۴ «سلام دنیا» در MPI"
+},
+{
+"id": "_mpi_scalar_multiplication",
+"title": "۱۵.۲.۵ ضرب اسکالر با MPI"
+},
+{
+"id": "_distributed_systems_challenges",
+"title": "۱۵.۲.۶ چالش‌های سیستم‌های توزیع‌شده"
+}
+]
+},
+{
+"id": "to-exascale-and-beyond-cloud-computing-big-data-and-the-future-of-computing",
+"title": "۱۵.۳ به‌سوی اگزااسکیل و فراتر از آن: رایانش ابری، کلان‌داده و آیندهٔ رایانش",
+"words": 4503,
+"imgs": 2,
+"code": 4,
+"tables": 1,
+"kb": 55.1,
+"subs": [
+{
+"id": "_cloud_computing",
+"title": "۱۵.۳.۱ رایانش ابری"
+},
+{
+"id": "mapreduce",
+"title": "۱۵.۳.۲ MapReduce"
+},
+{
+"id": "challenges-toward-exascale",
+"title": "۱۵.۳.۳ نگاهی به آینده: فرصت‌ها و چالش‌ها"
+}
+]
+},
+{
+"id": "_exercises_8",
+"title": "۱۵.۴ تمرین‌ها",
+"words": 11,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 0.2,
+"subs": []
+}
+]
+},
+{
+"id": "_appendix_1_chapter_1_for_java_programmers",
+"title": "پیوست ۱: فصل ۱ برای برنامه‌نویسان Java",
+"kind": "appendix",
+"words": 14615,
+"imgs": 7,
+"code": 87,
+"tables": 11,
+"kb": 273.3,
+"sections": [
+{
+"id": "_getting_started_programming_in_c_2",
+"title": "۱.۱ شروع برنامه‌نویسی در C",
+"words": 3639,
+"imgs": 2,
+"code": 27,
+"tables": 3,
+"kb": 52.7,
+"subs": [
+{
+"id": "_compiling_and_running_c_programs_2",
+"title": "۱.۱.۱ کامپایل و اجرای برنامه‌های C"
+},
+{
+"id": "_variables_and_c_numeric_types_2",
+"title": "۱.۱.۲ متغیرها و نوع‌های عددی C"
+},
+{
+"id": "_c_types_2",
+"title": "۱.۱.۳ نوع‌های C"
+}
+]
+},
+{
+"id": "_inputoutput_printf_and_scanf_2",
+"title": "۱.۲ ورودی/خروجی (printf و scanf)",
+"words": 1183,
+"imgs": 0,
+"code": 11,
+"tables": 2,
+"kb": 22.8,
+"subs": [
+{
+"id": "_printf_3",
+"title": "۱.۲.۱ printf"
+},
+{
+"id": "_scanf_3",
+"title": "۱.۲.۲ scanf"
+}
+]
+},
+{
+"id": "_conditionals_and_loops_2",
+"title": "۱.۳ شرط‌ها و حلقه‌ها",
+"words": 1733,
+"imgs": 0,
+"code": 15,
+"tables": 2,
+"kb": 45.8,
+"subs": [
+{
+"id": "_boolean_values_in_c_2",
+"title": "۱.۳.۱ مقدارهای بولی در C"
+},
+{
+"id": "_loops_in_c_2",
+"title": "۱.۳.۲ حلقه‌ها در C"
+}
+]
+},
+{
+"id": "_functions_2",
+"title": "۱.۴ توابع",
+"words": 1651,
+"imgs": 1,
+"code": 8,
+"tables": 0,
+"kb": 34.0,
+"subs": [
+{
+"id": "_the_stack_2",
+"title": "۱.۴.۱ پشته"
+}
+]
+},
+{
+"id": "_arrays_and_strings_2",
+"title": "۱.۵ آرایه‌ها و رشته‌ها",
+"words": 3179,
+"imgs": 1,
+"code": 13,
+"tables": 2,
+"kb": 59.2,
+"subs": [
+{
+"id": "_introduction_to_arrays_2",
+"title": "۱.۵.۱ مقدمه‌ای بر آرایه‌ها"
+},
+{
+"id": "_array_access_methods_2",
+"title": "۱.۵.۲ روش‌های دسترسی به آرایه"
+},
+{
+"id": "_arrays_and_functions_2",
+"title": "۱.۵.۳ آرایه‌ها و توابع"
+},
+{
+"id": "_introduction_to_strings_and_the_c_string_library_2",
+"title": "۱.۵.۴ آشنایی با رشته‌ها و کتابخانهٔ رشتهٔ C"
+}
+]
+},
+{
+"id": "_structs_2",
+"title": "۱.۶ ساختارها ( struct )",
+"words": 2356,
+"imgs": 3,
+"code": 13,
+"tables": 1,
+"kb": 49.0,
+"subs": [
+{
+"id": "_defining_a_struct_type_2",
+"title": "۱.۶.۱ تعریف نوع ساختار"
+},
+{
+"id": "_declaring_variables_of_struct_types_2",
+"title": "۱.۶.۲ اعلان متغیرهایی از نوع ساختار"
+},
+{
+"id": "_accessing_field_values_2",
+"title": "۱.۶.۳ دسترسی به مقدارهای فیلدها"
+},
+{
+"id": "_passing_structs_to_functions_2",
+"title": "۱.۶.۴ ارسال ساختارها به توابع"
+}
+]
+},
+{
+"id": "_summary_8",
+"title": "۱.۷ جمع‌بندی",
+"words": 256,
+"imgs": 0,
+"code": 0,
+"tables": 0,
+"kb": 2.6,
+"subs": []
+}
+]
+},
+{
+"id": "_appendix_2_using_unix",
+"title": "پیوست ۲: استفاده از Unix",
+"kind": "appendix",
+"words": 24921,
+"imgs": 3,
+"code": 169,
+"tables": 23,
+"kb": 280.8,
+"sections": [
+{
+"id": "_unix_command_line_and_the_unix_file_system",
+"title": "۲.۱ خط فرمان Unix و سیستم فایل Unix",
+"words": 3079,
+"imgs": 2,
+"code": 35,
+"tables": 4,
+"kb": 35.4,
+"subs": [
+{
+"id": "_unix_file_system",
+"title": "۲.۱.۱ سیستم فایل Unix"
+},
+{
+"id": "_file_system_commands",
+"title": "۲.۱.۲ دستورهای سیستم فایل"
+},
+{
+"id": "_basic_commands_summary",
+"title": "۲.۱.۳ خلاصهٔ دستورهای پایه"
+},
+{
+"id": "_references_19",
+"title": "۲.۱.۴ مراجع"
+}
+]
+},
+{
+"id": "_man_and_the_unix_manual",
+"title": "۲.۲ man و راهنمای Unix",
+"words": 915,
+"imgs": 0,
+"code": 10,
+"tables": 0,
+"kb": 9.9,
+"subs": [
+{
+"id": "_reading_man_pages",
+"title": "۲.۲.۱ خواندن صفحه‌های راهنما"
+},
+{
+"id": "_apropos",
+"title": "۲.۲.۲ apropos"
+},
+{
+"id": "_references_20",
+"title": "۲.۲.۳ مراجع"
+}
+]
+},
+{
+"id": "_remote_access",
+"title": "۲.۳ دسترسی از راه دور",
+"words": 1179,
+"imgs": 0,
+"code": 5,
+"tables": 0,
+"kb": 11.9,
+"subs": [
+{
+"id": "_remote_login",
+"title": "۲.۳.۱ ورود از راه دور"
+},
+{
+"id": "_remote_file_copy",
+"title": "۲.۳.۲ کپی فایل از راه دور"
+},
+{
+"id": "_references_21",
+"title": "۲.۳.۳ مراجع"
+}
+]
+},
+{
+"id": "_unix_editors",
+"title": "۲.۴ ویرایشگرهای Unix",
+"words": 2332,
+"imgs": 0,
+"code": 8,
+"tables": 14,
+"kb": 36.1,
+"subs": [
+{
+"id": "_the_vim_editor",
+"title": "۲.۴.۱ ویرایشگر Vim"
+},
+{
+"id": "_the_emacs_editor",
+"title": "۲.۴.۲ ویرایشگر Emacs"
+},
+{
+"id": "_the_nano_editor",
+"title": "۲.۴.۳ ویرایشگر Nano"
+},
+{
+"id": "_setting_your_default_editor",
+"title": "۲.۴.۴ تنظیم ویرایشگر پیش‌فرض"
+},
+{
+"id": "_references_22",
+"title": "۲.۴.۵ مراجع"
+}
+]
+},
+{
+"id": "_make_and_makefiles",
+"title": "۲.۵ make و Makefile",
+"words": 5403,
+"imgs": 0,
+"code": 27,
+"tables": 1,
+"kb": 51.7,
+"subs": [
+{
+"id": "_about_make",
+"title": "۲.۵.۱ دربارهٔ make"
+},
+{
+"id": "_using_make",
+"title": "۲.۵.۲ استفاده از make"
+},
+{
+"id": "_creating_a_makefile",
+"title": "۲.۵.۳ ساختن Makefile"
+},
+{
+"id": "simplemakefile",
+"title": "۲.۵.۴ یک Makefile ساده"
+},
+{
+"id": "simplemulti",
+"title": "۲.۵.۵ یک Makefile برای چند فایل منبع"
+},
+{
+"id": "_make_errors",
+"title": "۲.۵.۶ خطاهای make"
+},
+{
+"id": "_parallel_make",
+"title": "۲.۵.۷ make موازی"
+},
+{
+"id": "genericsimple",
+"title": "۲.۵.۸ پیشرفته: یک Makefile ساده و عمومی"
+},
+{
+"id": "genericmulti",
+"title": "۲.۵.۹ پیشرفته: یک Makefile عمومی برای چند فایل"
+},
+{
+"id": "SampleMakefile",
+"title": "۲.۵.۱۰ پیشرفته: یک Makefile عمومی و پرامکانات"
+},
+{
+"id": "_advanced_makefile_generators",
+"title": "۲.۵.۱۱ پیشرفته: مولدهای Makefile"
+},
+{
+"id": "_references_23",
+"title": "۲.۵.۱۲ مراجع"
+}
+]
+},
+{
+"id": "grep",
+"title": "۲.۶ جست‌وجو: grep و find",
+"words": 870,
+"imgs": 0,
+"code": 12,
+"tables": 0,
+"kb": 9.2,
+"subs": [
+{
+"id": "_the_find_command",
+"title": "۲.۶.۱ فرمان find"
+},
+{
+"id": "_the_grep_command",
+"title": "۲.۶.۲ فرمان grep"
+},
+{
+"id": "_references_24",
+"title": "۲.۶.۳ مراجع"
+}
+]
+},
+{
+"id": "fileperms",
+"title": "۲.۷ مشاهده و تغییر دسترسی فایل‌ها",
+"words": 1607,
+"imgs": 0,
+"code": 8,
+"tables": 2,
+"kb": 26.1,
+"subs": [
+{
+"id": "_chmod",
+"title": "۲.۷.۱ chmod"
+},
+{
+"id": "_chgrp",
+"title": "۲.۷.۲ chgrp"
+},
+{
+"id": "_references_25",
+"title": "۲.۷.۳ مراجع"
+}
+]
+},
+{
+"id": "targzbz",
+"title": "۲.۸ بایگانی و فشرده‌سازی فایل‌ها",
+"words": 1534,
+"imgs": 0,
+"code": 15,
+"tables": 1,
+"kb": 15.5,
+"subs": [
+{
+"id": "_file_compression",
+"title": "۲.۸.۱ فشرده‌سازی فایل"
+},
+{
+"id": "_putting_it_all_together",
+"title": "۲.۸.۲ کنار هم گذاشتن همه‌چیز"
+},
+{
+"id": "_references_26",
+"title": "۲.۸.۳ مراجع"
+}
+]
+},
+{
+"id": "processcntrl",
+"title": "۲.۹ کنترل فرایند",
+"words": 1384,
+"imgs": 0,
+"code": 8,
+"tables": 0,
+"kb": 13.2,
+"subs": [
+{
+"id": "_running_in_the_foreground_and_background",
+"title": "۲.۹.۱ اجرا در پیش‌زمینه و پس‌زمینه"
+},
+{
+"id": "_killing_a_running_processes",
+"title": "۲.۹.۲ کشتن فرایندهای در حال اجرا"
+},
+{
+"id": "_references_27",
+"title": "۲.۹.۳ مراجع"
+}
+]
+},
+{
+"id": "timecmd",
+"title": "۲.۱۰ زمان‌سنجی",
+"words": 460,
+"imgs": 0,
+"code": 1,
+"tables": 0,
+"kb": 4.8,
+"subs": [
+{
+"id": "_references_28",
+"title": "۲.۱۰.۱ مراجع"
+}
+]
+},
+{
+"id": "cmdhistory",
+"title": "۲.۱۱ تاریخچهٔ فرمان‌ها",
+"words": 371,
+"imgs": 0,
+"code": 2,
+"tables": 0,
+"kb": 3.6,
+"subs": [
+{
+"id": "_references_29",
+"title": "۲.۱۱.۱ مراجع"
+}
+]
+},
+{
+"id": "ioredirect",
+"title": "۲.۱۲ تغییر مسیر ورودی/خروجی",
+"words": 792,
+"imgs": 0,
+"code": 6,
+"tables": 0,
+"kb": 7.6,
+"subs": [
+{
+"id": "_references_30",
+"title": "۲.۱۲.۱ مراجع"
+}
+]
+},
+{
+"id": "pipes",
+"title": "۲.۱۳ پایپ‌ها",
+"words": 458,
+"imgs": 0,
+"code": 6,
+"tables": 0,
+"kb": 4.6,
+"subs": [
+{
+"id": "_references_31",
+"title": "۲.۱۳.۱ مراجع"
+}
+]
+},
+{
+"id": "DotFiles",
+"title": "۲.۱۴ فایل‌های نقطه‌ای و .bashrc",
+"words": 1208,
+"imgs": 0,
+"code": 9,
+"tables": 1,
+"kb": 12.7,
+"subs": [
+{
+"id": "bashrc",
+"title": "۲.۱۴.۱ فایل .bashrc"
+},
+{
+"id": "_references_32",
+"title": "۲.۱۴.۲ مراجع"
+}
+]
+},
+{
+"id": "shellprog",
+"title": "۲.۱۵ برنامه‌نویسی پوسته",
+"words": 1705,
+"imgs": 0,
+"code": 11,
+"tables": 0,
+"kb": 20.8,
+"subs": [
+{
+"id": "_references_33",
+"title": "۲.۱۵.۱ مراجع"
+}
+]
+},
+{
+"id": "sysinfo",
+"title": "۲.۱۶ دریافت اطلاعات سیستم",
+"words": 1369,
+"imgs": 1,
+"code": 6,
+"tables": 0,
+"kb": 14.3,
+"subs": [
+{
+"id": "_top_and_htop",
+"title": "۲.۱۶.۱ top و htop"
+},
+{
+"id": "_proc_and_sys",
+"title": "۲.۱۶.۲ /proc و /sys"
+},
+{
+"id": "_references_34",
+"title": "۲.۱۶.۳ مراجع"
+}
+]
+}
+]
+}
+]

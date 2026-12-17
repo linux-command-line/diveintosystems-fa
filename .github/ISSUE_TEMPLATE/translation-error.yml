@@ -1,0 +1,44 @@
+name: خطای ترجمه یا نگارش
+description: غلط املایی، ترجمهٔ نادرست، اصطلاح ناهماهنگ یا کد و جدول خراب
+title: "[ترجمه] "
+labels: ["translation"]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: نشانی صفحه یا نام فایل
+      description: مثلاً https://diveintosystems.ir/read/ch02-deeper-dive-into-c/ یا book/chapters/ch02-deeper-dive-into-c.html
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: نوع مشکل
+      options:
+        - غلط املایی یا نگارشی
+        - ترجمهٔ نادرست یا ناروشن
+        - اصطلاح ناهماهنگ با واژه‌نامه
+        - کد، دستور یا خروجی خراب
+        - جدول یا تصویر خراب
+        - لینک خراب
+        - دیگر
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: متنی که غلط است
+      description: همان‌طور که در کتاب آمده است
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: پیشنهاد شما
+    validations:
+      required: true
+  - type: textarea
+    id: original
+    attributes:
+      label: جملهٔ انگلیسی اصلی (اختیاری)
+      description: اگر مشکل به معنا مربوط است، متن اصلی را هم بیاورید

@@ -1,0 +1,2492 @@
+<div class="sect1">
+<h2 id="_c_debugging_tools">فصل ۳: ابزارهای اشکال‌زدایی C</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>در این فصل دو ابزار اشکال‌زدایی را معرفی می‌کنیم: اشکال‌زدای گنو
+<a href="https://www.gnu.org/software/gdb">(GDB)</a> که برای بررسی وضعیت زمان اجرای برنامه به کار می‌آید، و
+<a href="http://valgrind.org/info/tools.html">Valgrind
+</a> (تلفظ: «ول‌گرینِد») که مجموعه‌ای پرکاربرد برای پروفایل‌گیری کد است.
+به‌طور مشخص، ابزار <a href="https://valgrind.org/docs/manual/mc-manual.html">Memcheck</a> از Valgrind را معرفی می‌کنیم؛
+این ابزار دسترسی‌های برنامه به حافظه را تحلیل می‌کند تا استفادهٔ نامعتبر از حافظه، استفاده از حافظهٔ مقداردهی‌نشده و نشت حافظه را شناسایی کند.</p>
+</div>
+<div class="paragraph">
+<p>بخش GDB دو جلسهٔ نمونه دارد که دستورهای پرکاربرد GDB را برای یافتن باگ‌ها (<span dir="ltr">bug</span>) در برنامه‌ها نشان می‌دهند. همچنین به چند قابلیت پیشرفتهٔ GDB می‌پردازیم، از جمله اتصال GDB به فرایند در حال اجرا، GDB و Makefileها، کنترل سیگنال در GDB، اشکال‌زدایی در سطح کد اسمبلی، و اشکال‌زدایی برنامه‌های چندنخی Pthreads.</p>
+</div>
+<div class="paragraph">
+<p>بخش Valgrind دربارهٔ خطاهای دسترسی به حافظه است و اینکه چرا کشف آن‌ها چنین دشوار است. این بخش یک اجرای نمونهٔ Memcheck را هم روی برنامه‌ای با چند خطای دسترسی نادرست به حافظه نشان می‌دهد. مجموعهٔ Valgrind ابزارهای پروفایل‌گیری و اشکال‌زدایی دیگری نیز دارد که در فصل‌های بعد به آن‌ها می‌پردازیم. برای مثال، ابزار پروفایل‌گیری حافظهٔ نهان (<span dir="ltr">cache</span>)
+<a href="https://valgrind.org/docs/manual/cg-manual.html">Cachegrind</a> را در
+<a href="#_cache_analysis_and_valgrind">فصل ۱۱</a> و ابزار پروفایل‌گیری فراخوانی تابع
+<a href="http://valgrind.org/docs/manual/cl-manual.html">Callgrind</a> را در
+<a href="#_using_callgrind_to_profile">فصل ۱۲</a> بررسی می‌کنیم.</p>
+</div>
+<div class="sect2">
+<h3 id="_debugging_with_gdb">۳.۱ اشکال‌زدایی با GDB</h3>
+<div class="paragraph">
+<p><a href="https://www.gnu.org/software/gdb/">GDB</a> می‌تواند به برنامه‌نویس‌ها کمک کند باگ‌های برنامه‌هایشان را پیدا و رفع کنند. GDB با برنامه‌هایی که به زبان‌های گوناگون کامپایل شده‌اند کار می‌کند، اما تمرکز ما در اینجا بر C است. اشکال‌زدا (<span dir="ltr">debugger</span>) برنامه‌ای است که اجرای برنامهٔ دیگری (برنامهٔ در حال اشکال‌زدایی) را کنترل می‌کند — به برنامه‌نویس اجازه می‌دهد ببیند برنامه‌اش هنگام اجرا چه می‌کند. استفاده از اشکال‌زدا به برنامه‌نویس کمک می‌کند باگ‌ها را کشف کند و علت باگ‌هایی را که یافته است تشخیص دهد. در ادامه چند کار مفید را می‌بینید که GDB می‌تواند انجام دهد:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>اجرای برنامه و پیمودن آن خط‌به‌خط</p>
+</li>
+<li>
+<p>متوقف کردن اجرای برنامه هنگام رسیدن به نقاطی مشخص از کدش</p>
+</li>
+<li>
+<p>متوقف کردن اجرای برنامه بر پایهٔ شرط‌هایی که کاربر تعیین می‌کند</p>
+</li>
+<li>
+<p>نمایش مقدار متغیرها در نقطه‌ای از اجرا که برنامه متوقف شده است</p>
+</li>
+<li>
+<p>ادامه دادن اجرای برنامه پس از توقف</p>
+</li>
+<li>
+<p>بررسی وضعیت اجرای برنامه در لحظه‌ای که از کار می‌افتد</p>
+</li>
+<li>
+<p>بررسی محتوای هر قاب پشته در پشتهٔ فراخوانی (<span dir="ltr">call stack</span>)</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>کاربران GDB معمولاً در برنامه‌هایشان <strong>نقطهٔ توقف</strong> (<span dir="ltr">breakpoint</span>) تعیین می‌کنند.
+نقطهٔ توقف جایی از برنامه را مشخص می‌کند که GDB اجرای برنامه را در آن‌جا متوقف می‌کند.
+وقتی برنامهٔ در حال اجرا به یک نقطهٔ توقف می‌رسد،
+GDB اجرای آن را متوقف می‌کند و به کاربر اجازه می‌دهد دستورهای GDB را وارد کند
+تا متغیرهای برنامه و محتوای پشته را بررسی کند، اجرای برنامه را خط‌به‌خط پیش ببرد، نقطهٔ توقف تازه‌ای اضافه کند،
+و اجرای برنامه را تا رسیدن به نقطهٔ توقف بعدی ادامه دهد.</p>
+</div>
+<div class="paragraph">
+<p>بسیاری از سیستم‌های یونیکس ابزار <a href="https://www.gnu.org/software/ddd/"><span dir="ltr">Data
+Display Debugger (DDD)</span></a> را هم دارند؛ این ابزار پوششی گرافیکی و ساده‌استفاده بر گرد اشکال‌زدای خط فرمان (<span dir="ltr">command line</span>) (مثلاً GDB) است. برنامهٔ DDD همان پارامترها و دستورهای GDB را می‌پذیرد، اما افزون بر واسط خط فرمان GDB، یک واسط گرافیکی با منوهای اشکال‌زدایی نیز در اختیار می‌گذارد.</p>
+</div>
+<div class="paragraph">
+<p>پس از چند مقدمه دربارهٔ چگونگی
+<a href="#_getting_started_with_gdb">شروع کار با GDB</a>،
+دو جلسهٔ اشکال‌زدایی نمونه با GDB ارائه می‌کنیم که دستورهای پرکاربرد GDB را
+در زمینهٔ یافتن انواع مختلف باگ معرفی می‌کنند.
+جلسهٔ نخست (<a href="#_example_gdb_sessions">GDB روی badprog.c</a>)
+نشان می‌دهد چگونه با دستورهای GDB باگ‌های منطقی را در یک برنامهٔ C پیدا کنیم.
+جلسهٔ دوم (<a href="#_segfaulter_">GDB روی segfaulter.c</a>)
+نمونه‌ای از به‌کارگیری دستورهای GDB برای بررسی وضعیت اجرای برنامه
+در لحظهٔ از کار افتادن آن است، تا علت از کار افتادن کشف شود.</p>
+</div>
+<div class="paragraph">
+<p>در بخش <a href="#_common_gdb_commands">دستورهای رایج
+GDB</a>، دستورهای پرکاربرد GDB را با جزئیات بیشتر شرح می‌دهیم و
+برای برخی از آن‌ها مثال‌های بیشتری می‌آوریم. در بخش‌های بعدی به قابلیت‌های پیشرفتهٔ GDB می‌پردازیم.</p>
+</div>
+<div class="sect3">
+<h4 id="_getting_started_with_gdb">۳.۱.۱ شروع کار با GDB</h4>
+<div class="paragraph">
+<p>هنگام اشکال‌زدایی یک برنامه، بهتر است آن را با گزینهٔ <code>-g</code> کامپایل کنید؛ این گزینه
+اطلاعات اشکال‌زدایی (<span dir="ltr">debugging information</span>) اضافی را به فایل اجرایی دودویی (<span dir="ltr">binary executable</span>) می‌افزاید. این اطلاعات اضافی به اشکال‌زدا کمک می‌کند
+متغیرها و تابع‌های برنامه را در فایل اجرایی دودویی بیابد و دستورهای کد ماشین را به خط‌های
+کد منبع C (صورتی از برنامه که برنامه‌نویس C آن را می‌فهمد) نگاشت کند. همچنین
+هنگام کامپایل برای اشکال‌زدایی، از بهینه‌سازی‌های کامپایلر دوری کنید (مثلاً
+با <code>-O2</code> برنامه را نسازید). اشکال‌زدایی کدی که کامپایلر آن را بهینه کرده اغلب بسیار دشوار است، چون
+دنباله‌های کد ماشین بهینه‌شده معمولاً به‌روشنی با کد منبع C متناظر نیستند.
+اگرچه کاربرد پرچم <code>-g</code> را در بخش‌های بعد مرور می‌کنیم، بعضی
+کاربران با پرچم <code>-g3</code> نتیجهٔ بهتری می‌گیرند، چون اطلاعات اشکال‌زدایی بیشتری را آشکار می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>در اینجا نمونه‌ای از دستور <code>gcc</code> را می‌بینید که فایل اجرایی مناسبی برای اشکال‌زدایی با GDB می‌سازد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ gcc -g myprog.c</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>برای اجرای GDB، آن را روی فایل اجرایی فراخوانی کنید. برای نمونه:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ gdb a.out
+(gdb)          # the gdb command prompt</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>GDB هنگام شروع، اعلان <code>(gdb)</code> را چاپ می‌کند؛ این اعلان به کاربر اجازه می‌دهد
+پیش از آنکه GDB اجرای برنامهٔ <code>a.out</code> را آغاز کند، دستورهای GDB (مانند تعیین نقطهٔ توقف) را وارد کند.</p>
+</div>
+<div class="paragraph">
+<p>به‌همین ترتیب، برای اجرای DDD روی فایل اجرایی:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ ddd a.out</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>گاهی وقتی برنامه با خطا پایان می‌یابد، سیستم‌عامل فایلی به نام فایل core می‌نویسد که اطلاعاتی دربارهٔ وضعیت
+برنامه در لحظهٔ از کار افتادنش دارد. می‌توان محتوای این فایل core را
+در GDB بررسی کرد؛ کافی است GDB را با فایل core و فایل اجرایی‌ای که آن را تولید کرده است اجرا کنیم:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ gdb core a.out
+(gdb) where       # the where command shows point of crash</pre>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_example_gdb_sessions">۳.۱.۲ جلسه‌های نمونهٔ GDB</h4>
+<div class="paragraph">
+<p>قابلیت‌های رایج GDB را در دو جلسهٔ نمونه از اشکال‌زدایی برنامه‌ها با GDB نشان می‌دهیم.
+جلسهٔ نخست نمونه‌ای از به‌کارگیری GDB برای
+یافتن و رفع دو باگ در یک برنامه است، و جلسهٔ دوم نمونه‌ای از
+به‌کارگیری GDB برای اشکال‌زدایی برنامه‌ای است که از کار می‌افتد.
+دستورهای GDB که در این دو جلسهٔ نمونه نشان می‌دهیم عبارت‌اند از:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;"/>
+<col style="width: 80%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">دستور</th>
+<th class="tableblock halign-left valign-top">توضیح</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>break</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">تعیین نقطهٔ توقف</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>run</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">آغاز اجرای برنامه از ابتدا</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>cont</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ادامهٔ اجرای برنامه تا رسیدن به یک نقطهٔ توقف</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>quit</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">خروج از جلسهٔ GDB</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>next</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">اجازه دادن به برنامه برای اجرای خط بعدی کد C و سپس متوقف کردن آن</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>step</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">اجازه دادن به برنامه برای اجرای خط بعدی کد C؛ اگر خط بعدی فراخوانی تابع داشته باشد، وارد تابع می‌شود و آنجا متوقف می‌کند</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>list</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">فهرست کردن کد منبع C پیرامون نقطهٔ توقف یا نقطه‌ای مشخص</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>print</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">چاپ مقدار یک متغیر برنامه (یا یک عبارت)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>where</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">چاپ پشتهٔ فراخوانی</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>frame</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">رفتن به بافتار یک قاب پشتهٔ مشخص</p></td>
+</tr>
+</tbody>
+</table>
+<div class="sect4">
+<h5 id="badprog">نمونهٔ استفاده از GDB برای اشکال‌زدایی یک برنامه (badprog.c)</h5>
+<div class="paragraph">
+<p>نخستین جلسهٔ نمونهٔ GDB برنامهٔ
+<a href="book/modules/C_debug/assets/attachments/badprog.c">badprog.c</a> را اشکال‌زدایی می‌کند. قرار است این برنامه
+بزرگ‌ترین مقدار را در آرایه‌ای از مقدارهای <code>int</code> بیابد. اما هنگام اجرا،
+به‌اشتباه ۱۷ را بزرگ‌ترین مقدار آرایه می‌یابد، نه مقدار درست، یعنی ۶۰. این مثال نشان می‌دهد GDB چگونه می‌تواند وضعیت زمان اجرای
+برنامه را بررسی کند تا معلوم شود چرا برنامه نتیجهٔ مورد انتظار را محاسبه نمی‌کند.
+به‌ویژه این جلسهٔ اشکال‌زدایی دو باگ را آشکار می‌کند:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>خطایی در مرزهای حلقه که باعث می‌شود برنامه به عنصرهایی بیرون از
+مرزهای آرایه دسترسی پیدا کند.</p>
+</li>
+<li>
+<p>خطایی در یک تابع که مقدار درست را به فراخواننده‌اش بازنمی‌گرداند.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>برای بررسی یک برنامه با GDB، نخست آن را با <code>-g</code> کامپایل کنید تا
+اطلاعات اشکال‌زدایی به فایل اجرایی افزوده شود:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ gcc -g badprog.c</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>سپس GDB را روی برنامهٔ فایل اجرایی دودویی (<code>a.out</code>) اجرا کنید. GDB راه‌اندازی می‌شود
+و اعلان <code>(gdb)</code> را چاپ می‌کند؛ کاربر می‌تواند دستورهای GDB را آنجا وارد کند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ gdb ./a.out
+
+GNU gdb (Ubuntu 8.1-0ubuntu3) 8.1.0.20180409-git
+Copyright (C) 2018 Free Software Foundation, Inc.
+  ...
+(gdb)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>در این مرحله GDB هنوز اجرای برنامه را آغاز نکرده است. یک گام رایج
+در آغاز اشکال‌زدایی این است که در تابع <code>main()</code> نقطهٔ توقف بگذاریم تا
+اجرای برنامه درست پیش از اجرای نخستین دستورالعمل <code>main()</code> متوقف شود.
+دستور <code>break</code> در مکانی مشخص (اینجا ابتدای تابع <code>main()</code>) یک «نقطهٔ توقف» تعیین می‌کند (برنامه را متوقف می‌کند):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) break main
+
+Breakpoint 1 at 0x8048436: file badprog.c, line 36.</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>دستور <code>run</code> به GDB می‌گوید برنامه را آغاز کند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) run
+Starting program: ./a.out</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>اگر برنامه آرگومان خط فرمان می‌گیرد، آن‌ها را پس از دستور <code>run</code> بنویسید
+(مثلاً <code>run 100 200</code> برنامهٔ <code>a.out</code> را با آرگومان‌های خط فرمان
+<code>100</code> و <code>200</code> اجرا می‌کند).</p>
+</div>
+<div class="paragraph">
+<p>پس از وارد کردن <code>run</code>، GDB اجرای برنامه را از ابتدایش آغاز می‌کند
+و تا رسیدن به یک نقطهٔ توقف پیش می‌رود. به‌محض رسیدن به نقطهٔ توقف،
+GDB برنامه را پیش از اجرای خط کدِ آن نقطه متوقف می‌کند و شمارهٔ نقطهٔ توقف و
+خط کد منبعِ مربوط به آن را چاپ می‌کند. در این مثال GDB
+برنامه را درست پیش از اجرای خط ۳۶ برنامه متوقف می‌کند. سپس
+اعلان <code>(gdb)</code> را چاپ می‌کند و منتظر دستورهای بعدی می‌ماند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Breakpoint 1, main (argc=1, argv=0x7fffffffe398) at badprog.c:36
+36     int main(int argc, char *argv[]) {
+
+(gdb)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>اغلب وقتی برنامه در یک نقطهٔ توقف متوقف می‌شود، کاربر می‌خواهد کد منبع C
+پیرامون آن نقطه را ببیند. دستور <code>list</code> در GDB کدِ اطراف
+نقطهٔ توقف را نمایش می‌دهد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) list
+29	    }
+30	    return 0;
+31	}
+32
+33	/***************************************/
+34	int main(int argc, char *argv[]) {
+35
+36	    int arr[5] = { 17, 21, 44, 2, 60 };
+37
+38	    int max = arr[0];</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>فراخوانی‌های بعدیِ <code>list</code> خط‌های بعدیِ کد منبع را پس از همین خط‌ها نمایش می‌دهند.
+<code>list</code> را می‌توان با شمارهٔ خطی مشخص (مثلاً <code>list 11</code>)
+یا با نام یک تابع نیز به کار برد تا کد منبع بخشی معین از
+برنامه فهرست شود. برای مثال:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) list findAndReturnMax
+12	 * 	array: array of integer values
+13	 * 	len: size of the array
+14	 * 	max: set to the largest value in the array
+15	 *  	returns: 0 on success and non-zero on an error
+16	 */
+17	int findAndReturnMax(int *array1, int len, int max) {
+18
+19	    int i;
+20
+21	    if (!array1 || (len &lt;=0) ) {</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>ممکن است کاربر بخواهد پس از رسیدن به یک نقطهٔ توقف، کد را یک خط در هر نوبت اجرا کند و
+پس از اجرای هر خط، وضعیت برنامه را بررسی کند.
+دستور <code>next</code> در GDB فقط خط بعدیِ کد C را اجرا می‌کند.
+پس از آنکه برنامه این خط را اجرا کرد، GDB دوباره برنامه را متوقف می‌کند.
+دستور <code>print</code> مقدار متغیرهای برنامه را چاپ می‌کند.
+در ادامه چند فراخوانی <code>next</code> و <code>print</code> را می‌بینید که اثرشان را بر دو
+خط بعدیِ اجرا نشان می‌دهند. توجه کنید که خط کد منبعی که پس از
+<code>next</code> فهرست می‌شود هنوز اجرا نشده است — این خط جایی را نشان می‌دهد که برنامه
+در آن متوقف شده است، یعنی خطی که قرار است بعد اجرا شود:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) next
+36	  int arr[5] = { 17, 21, 44, 2, 60 };
+(gdb) next
+38	  int max = arr[0];
+(gdb) print max
+$3 = 0
+(gdb) print arr[3]
+$4 = 2
+(gdb) next
+40	  if ( findAndReturnMax(arr, 5, max) != 0 ) {
+(gdb) print max
+$5 = 17
+(gdb)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>در این نقطه از اجرای برنامه، تابع main متغیرهای محلی <code>arr</code> و <code>max</code> خود را
+مقداردهی اولیه کرده و در آستانهٔ فراخوانی
+تابع <code>findAndReturnMax()</code> است. دستور <code>next</code> در GDB
+خط کامل بعدیِ کد منبع C را اجرا می‌کند. اگر
+آن خط شامل فراخوانی تابع باشد، اجرای کامل آن
+فراخوانی و بازگشتش در قالب یک دستور <code>next</code> انجام می‌شود.
+کاربری که می‌خواهد اجرای تابع را از نزدیک ببیند
+باید به‌جای دستور <code>next</code> از دستور <code>step</code> در GDB استفاده کند:
+<code>step</code> وارد فراخوانی تابع می‌شود و برنامه را پیش از اجرای نخستین خط
+تابع متوقف می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>چون گمان می‌کنیم باگ این برنامه به تابع <code>findAndReturnMax()</code> مربوط است،
+می‌خواهیم وارد اجرای تابع شویم، نه اینکه از آن بگذریم. بنابراین وقتی در خط ۴۰ متوقف شده‌ایم،
+دستور <code>step</code> برنامه را بار بعد در ابتدای
+<code>findAndReturnMax()</code> متوقف می‌کند (روش دیگر این است که کاربر در
+<code>findAndReturnMax()</code> نقطهٔ توقف بگذارد تا اجرای برنامه در همان‌جا متوقف شود):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) next
+40	  if ( findAndReturnMax(arr, 5, max) != 0 ) {
+(gdb) step
+findAndReturnMax (array1=0x7fffffffe290, len=5, max=17) at badprog.c:21
+21	  if (!array1 || (len &lt;=0) ) {
+(gdb)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>اکنون برنامه درون تابع <code>findAndReturnMax</code> متوقف شده است؛ متغیرهای محلی
+و پارامترهای این تابع اکنون در دامنه‌اند. دستور <code>print</code>
+مقدارهایشان را نشان می‌دهد و <code>list</code> کد منبع C پیرامون
+نقطهٔ توقف را نمایش می‌دهد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) print array1[0]
+$6 = 17
+(gdb) print max
+$7 = 17
+(gdb) list
+16	 */
+17	int findAndReturnMax(int *array1, int len, int max) {
+18
+19	    int i;
+20
+21	    if (!array1 || (len &lt;=0) ) {
+22	        return -1;
+23	    }
+24	    max = array1[0];
+25	    for (i=1; i &lt;= len; i++) {
+(gdb) list
+26	        if(max &lt; array1[i]) {
+27	            max = array1[i];
+28	        }
+29	    }
+30	    return 0;
+31	}
+32
+33	/***************************************/
+34	int main(int argc, char *argv[]) {
+35</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>چون گمان می‌کنیم باگی به این تابع مربوط است،
+شاید بخواهیم درون تابع نقطهٔ توقف بگذاریم تا بتوانیم
+وضعیت زمان اجرا را در میانهٔ اجرای آن بررسی کنیم. به‌ویژه،
+گذاشتن نقطهٔ توقف روی خطی که <code>max</code> در آن تغییر می‌کند ممکن است به ما نشان دهد این تابع چه می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>می‌توانیم در شمارهٔ خطی مشخص از برنامه (خط ۲۷) نقطهٔ توقف بگذاریم و با دستور <code>cont</code>
+به GDB بگوییم اجرای برنامه را از نقطه‌ای که متوقف شده است ادامه دهد. فقط وقتی
+برنامه به یک نقطهٔ توقف برسد، GDB برنامه را متوقف می‌کند و کنترل را دوباره
+به دست می‌گیرد و به کاربر اجازه می‌دهد دستورهای دیگر را وارد کند.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) break 27
+Breakpoint 2 at 0x555555554789: file badprog.c, line 27.
+
+(gdb) cont
+Continuing.
+
+Breakpoint 2, findAndReturnMax (array1=0x...e290,len=5,max=17) at badprog.c:27
+27	      max = array1[i];
+(gdb) print max
+$10 = 17
+(gdb) print i
+$11 = 1</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>دستور <code>display</code> از GDB می‌خواهد در هر بار رسیدن به نقطهٔ توقف، همان مجموعه از
+متغیرهای برنامه را خودکار چاپ کند. برای مثال، مقدار <code>i</code>، <code>max</code> و <code>array1[i]</code> را
+در هر بار رسیدن برنامه به نقطهٔ توقف (در هر تکرار حلقه در <code>findAndReturnMax()</code>) نمایش می‌دهیم:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) display i
+1: i = 1
+(gdb) display max
+2: max = 17
+(gdb) display array1[i]
+3: array1[i] = 21
+
+(gdb) cont
+Continuing.
+
+Breakpoint 2, findAndReturnMax (array1=0x7fffffffe290, len=5, max=21)
+    at badprog.c:27
+27	      max = array1[i];
+1: i = 2
+2: max = 21
+3: array1[i] = 44
+
+(gdb) cont
+Continuing.
+
+Breakpoint 2, findAndReturnMax (array1=0x7fffffffe290, len=5, max=21)
+    at badprog.c:27
+27	      max = array1[i];
+1: i = 3
+2: max = 44
+3: array1[i] = 2
+
+(gdb) cont
+
+Breakpoint 2, findAndReturnMax (array1=0x7fffffffe290, len=5, max=44)
+    at badprog.c:27
+27	      max = array1[i];
+1: i = 4
+2: max = 44
+3: array1[i] = 60
+
+(gdb) cont
+Breakpoint 2, findAndReturnMax (array1=0x7fffffffe290, len=5, max=60)
+    at badprog.c:27
+27	      max = array1[i];
+1: i = 5
+2: max = 60
+3: array1[i] = 32767
+
+(gdb)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>نخستین باگ را پیدا کردیم! مقدار <code>array1[i]</code> برابر ۳۲۷۶۷ است، مقداری که
+در آرایهٔ ارسال‌شده نیست، و مقدار <code>i</code> برابر ۵ است، اما ۵ اندیس معتبری برای
+این آرایه نیست. با GDB دریافتیم که مرزهای حلقهٔ <code>for</code>
+باید به <code>i &lt; len</code> اصلاح شود.</p>
+</div>
+<div class="paragraph">
+<p>در این نقطه می‌توانیم از جلسهٔ GDB خارج شویم و این باگ را در کد رفع کنیم.
+برای خروج از جلسهٔ GDB، <code>quit</code> را تایپ کنید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) quit
+The program is running.  Exit anyway? (y or n) y
+$</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>پس از رفع این باگ، کامپایل دوباره و اجرای برنامه، باز هم
+مقدار بیشینهٔ درست را پیدا نمی‌کند (هنوز ۱۷ را بیشینه می‌یابد، نه ۶۰).
+بر پایهٔ اجرای قبلی در GDB، ممکن است گمان کنیم خطایی
+در فراخوانی یا بازگشت از تابع <code>findAndReturnMax()</code> وجود دارد. نسخهٔ
+جدید برنامه را دوباره در GDB اجرا می‌کنیم و این بار نقطهٔ توقف را
+در ورودی تابع <code>findAndReturnMax()</code> می‌گذاریم:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ gdb ./a.out
+...
+(gdb) break main
+Breakpoint 1 at 0x7c4: file badprog.c, line 36.
+
+(gdb) break findAndReturnMax
+Breakpoint 2 at 0x748: file badprog.c, line 21.
+
+(gdb) run
+Starting program: ./a.out
+
+Breakpoint 1, main (argc=1, argv=0x7fffffffe398) at badprog.c:36
+36	int main(int argc, char *argv[]) {
+(gdb) cont
+Continuing.
+
+Breakpoint 2, findAndReturnMax (array1=0x7fffffffe290, len=5, max=17)
+    at badprog.c:21
+21	  if (!array1 || (len &lt;=0) ) {
+(gdb)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>اگر به باگی در آرگومان‌ها یا مقدار بازگشتی یک تابع مشکوک باشیم، ممکن است
+بررسی محتوای پشته مفید باشد. دستور <code>where</code> (یا <code>bt</code>، مخفف
+«ردیابی پشته»، <span dir="ltr">backtrace</span>) در GDB وضعیت فعلی پشته را چاپ می‌کند. در این
+مثال، تابع <code>main()</code> در ته پشته (در قاب ۱) است و در حال اجرای
+فراخوانی <code>findAndReturnMax()</code> در خط ۴۰ است. تابع <code>findAndReturnMax()</code> در بالای
+پشته (در قاب ۰) است و در حال حاضر در خط ۲۱ متوقف شده است:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) where
+#0  findAndReturnMax (array1=0x7fffffffe290, len=5, max=17) at badprog.c:21
+#1  0x0000555555554810 in main (argc=1, argv=0x7fffffffe398) at badprog.c:40</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>دستور <code>frame</code> در GDB به بافتار هر قاب روی پشته می‌رود. درون
+بافتار هر قاب پشته، کاربر می‌تواند متغیرهای محلی و پارامترهای
+آن قاب را بررسی کند. در این مثال به قاب پشتهٔ ۱ (بافتار فراخواننده) می‌رویم
+و مقدار آرگومان‌هایی را که تابع <code>main()</code> به <code>findAndReturnMax()</code> می‌دهد چاپ می‌کنیم
+(مثلاً <code>arr</code> و <code>max</code>):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) frame 1
+#1  0x0000555555554810 in main (argc=1, argv=0x7fffffffe398) at badprog.c:40
+40	  if ( findAndReturnMax(arr, 5, max) != 0 ) {
+(gdb) print arr
+$1 = {17, 21, 44, 2, 60}
+(gdb) print max
+$2 = 17
+(gdb)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>مقدار آرگومان‌ها درست به نظر می‌رسد، پس بیایید مقدار بازگشتی تابع <code>findAndReturnMax()</code> را بررسی کنیم.
+برای این کار، درست پیش از بازگشتِ <code>findAndReturnMax()</code>
+نقطهٔ توقفی اضافه می‌کنیم تا ببینیم چه مقداری برای <code>max</code> خود محاسبه می‌کند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) break 30
+Breakpoint 3 at 0x5555555547ae: file badprog.c, line 30.
+(gdb) cont
+Continuing.
+
+Breakpoint 3, findAndReturnMax (array1=0x7fffffffe290, len=5, max=60)
+    at badprog.c:30
+30	  return 0;
+
+(gdb) print max
+$3 = 60</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>این نشان می‌دهد تابع مقدار بیشینهٔ درست (۶۰) را پیدا کرده است. بیایید
+چند خط بعدی کد را اجرا کنیم و ببینیم تابع <code>main()</code> چه مقداری
+دریافت می‌کند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) next
+31	}
+(gdb) next
+main (argc=1, argv=0x7fffffffe398) at badprog.c:44
+44	  printf("max value in the array is %d\n", max);
+
+(gdb) where
+#0  main (argc=1, argv=0x7fffffffe398) at badprog.c:44
+
+(gdb) print max
+$4 = 17</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>دومین باگ را پیدا کردیم! تابع <code>findAndReturnMax()</code>
+بزرگ‌ترین مقدار درست آرایهٔ ارسال‌شده (۶۰) را شناسایی می‌کند، اما آن را
+به تابع <code>main()</code> بازنمی‌گرداند.
+برای رفع این خطا باید یا <code>findAndReturnMax()</code> را طوری تغییر دهیم که مقدار <code>max</code> خود را
+بازگرداند، یا پارامتری از نوع «ارسال با اشاره‌گر» اضافه کنیم که
+تابع با آن مقدار متغیر محلی <code>max</code> در تابع <code>main()</code> را تغییر دهد.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_segfaulter_">نمونهٔ استفاده از GDB برای اشکال‌زدایی برنامه‌ای که از کار می‌افتد (segfaulter.c)</h5>
+<div class="paragraph">
+<p>دومین جلسهٔ نمونهٔ GDB (که روی برنامهٔ
+<a href="book/modules/C_debug/assets/attachments/segfaulter.c">segfaulter.c</a> اجرا شده است) نشان می‌دهد GDB
+هنگام از کار افتادن برنامه چگونه رفتار می‌کند و چگونه می‌توانیم با GDB کشف کنیم
+چرا از کار افتادن رخ می‌دهد.</p>
+</div>
+<div class="paragraph">
+<p>در این مثال فقط برنامهٔ <code>segfaulter</code> را در GDB اجرا می‌کنیم و می‌گذاریم از کار بیفتد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ gcc -g -o segfaulter segfaulter.c
+$ gdb ./segfaulter
+
+(gdb) run
+Starting program: ./segfaulter
+
+Program received signal SIGSEGV, Segmentation fault.
+0x00005555555546f5 in initfunc (array=0x0, len=100) at segfaulter.c:14
+14	    array[i] = i;</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>به‌محض از کار افتادن برنامه، GDB اجرای آن را در همان نقطه‌ای که از کار می‌افتد
+متوقف می‌کند و کنترل را به دست می‌گیرد.
+GDB به کاربر اجازه می‌دهد دستورهایی بدهد تا وضعیت زمان اجرای
+برنامه را در لحظهٔ از کار افتادن بررسی کند؛ این کار اغلب به
+کشف علت از کار افتادن برنامه و راه رفع آن می‌انجامد.
+دستورهای <code>where</code> و <code>list</code> در GDB برای تعیین محل
+از کار افتادن برنامه بسیار مفیدند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) where
+#0 0x00005555555546f5 in initfunc (array=0x0, len=100) at segfaulter.c:14
+#1 0x00005555555547a0 in main (argc=1, argv=0x7fffffffe378) at segfaulter.c:37
+
+(gdb) list
+9	int initfunc(int *array, int len) {
+10
+11	    int i;
+12
+13	    for(i=1; i &lt;= len; i++) {
+14	        array[i] = i;
+15	    }
+16	    return 0;
+17	}
+18</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>این خروجی به ما می‌گوید برنامه در خط ۱۴، درون تابع
+<code>initfunc()</code> از کار می‌افتد. بررسی مقدار پارامترها و
+متغیرهای محلی در خط ۱۴ ممکن است دلیل از کار افتادن را نشان دهد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) print i
+$2 = 1
+(gdb) print array[i]
+Cannot access memory at address 0x4</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>مقدار <code>i</code> درست به نظر می‌رسد، اما هنگام دسترسی به
+اندیس <code>i</code> از <code>array</code> با خطا روبه‌رو می‌شویم. بیایید مقدار <code>array</code> (یعنی
+نشانی پایهٔ (<span dir="ltr">base address</span>) آرایه) را چاپ کنیم و ببینیم چیزی به ما می‌گوید یا نه:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) print array
+$3 = (int *) 0x0</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>علت از کار افتادن را پیدا کردیم! نشانی پایهٔ آرایه
+صفر (یا <code>NULL</code>) است، و می‌دانیم مرجع‌زدایی اشاره‌گر تهی
+(از راه <code>array[i]</code>) باعث از کار افتادن برنامه‌ها می‌شود.</p>
+</div>
+<div class="paragraph">
+<p>بیایید با نگاه به قاب پشتهٔ فراخواننده ببینیم می‌توانیم بفهمیم چرا پارامتر <code>array</code> برابر <code>NULL</code> است:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) frame 1
+#1 0x00005555555547a0 in main (argc=1, argv=0x7fffffffe378) at segfaulter.c:37
+37	  if(initfunc(arr, 100) != 0 ) {
+(gdb) list
+32	int main(int argc, char *argv[]) {
+33
+34	    int *arr = NULL;
+35	    int max = 6;
+36
+37	    if(initfunc(arr, 100) != 0 ) {
+38	        printf("init error\n");
+39	        exit(1);
+40	    }
+41
+(gdb) print arr
+$4 = (int *) 0x0
+(gdb)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>رفتن به قاب پشتهٔ فراخواننده و چاپ مقدار
+آرگومان‌هایی که <code>main()</code> به <code>initfunc()</code> می‌دهد نشان می‌دهد تابع <code>main()</code>
+اشاره‌گر تهی را به تابع <code>initfunc()</code> می‌فرستد. به بیان دیگر،
+کاربر فراموش کرده است پیش از فراخوانی <code>initfunc()</code> آرایهٔ <code>arr</code> را تخصیص دهد.
+راه رفع این است که در خط ۳۴ با تابع <code>malloc()</code> مقداری فضا
+به <code>arr</code> تخصیص دهیم.</p>
+</div>
+<div class="paragraph">
+<p>این دو جلسهٔ نمونهٔ GDB دستورهای پرکاربرد برای یافتن باگ در برنامه‌ها را
+نشان می‌دهند.
+در بخش بعد، این دستورها و دستورهای دیگر GDB را با جزئیات بیشتر بررسی می‌کنیم.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_gdb_commands_in_detail">۳.۲ دستورهای GDB به‌تفصیل</h3>
+<div class="paragraph">
+<p>در این بخش دستورهای رایج GDB را فهرست می‌کنیم و برخی از ویژگی‌های آن‌ها را با مثال نشان می‌دهیم.
+نخست چند میان‌بر صفحه‌کلید پرکاربرد را بررسی می‌کنیم که کار با GDB را باز هم آسان‌تر می‌کنند.</p>
+</div>
+<div class="sect3">
+<h4 id="_keyboard_shortcuts_in_gdb">۳.۲.۱ میان‌برهای صفحه‌کلید در GDB</h4>
+<div class="paragraph">
+<p>GDB از <strong>تکمیل خودکار خط فرمان</strong> (<span dir="ltr">command line completion</span>) پشتیبانی می‌کند. کاربر می‌تواند پیشوندی یکتا از یک دستور را وارد کند
+و کلید <code>TAB</code> را بزند؛ GDB سعی می‌کند خط فرمان را کامل کند. همچنین برای صدور بسیاری از دستورهای رایج GDB می‌توان از یک <strong>مخفف کوتاه</strong> یکتا استفاده کرد.
+برای مثال، به‌جای وارد کردن دستور <code>print x</code>، کاربر می‌تواند فقط <code>p x</code> را بنویسد تا مقدار <code>x</code> چاپ شود،
+یا به‌جای دستور <code>list</code> از <code>l</code> و به‌جای <code>next</code> از <code>n</code> استفاده کند.</p>
+</div>
+<div class="paragraph">
+<p><em>کلیدهای جهتی بالا و پایین</em> میان خط‌های فرمانِ پیشینِ
+GDB حرکت می‌کنند و لازم نیست هر بار آن‌ها را دوباره تایپ کنید.</p>
+</div>
+<div class="paragraph">
+<p>زدن کلید <code>RETURN</code> در اعلان GDB <em>آخرین دستور قبلی</em> را اجرا می‌کند.
+این کار به‌ویژه وقتی مفید است که اجرای برنامه را با دنباله‌ای از دستورهای <code>next</code> یا <code>step</code>
+گام‌به‌گام پیش می‌برید؛ فقط <code>RETURN</code> را فشار دهید تا GDB دستورالعمل بعدی را اجرا کند.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_common_gdb_commands">۳.۲.۲ دستورهای رایج GDB</h4>
+<div class="paragraph">
+<p>پرکاربردترین دستورهای GDB را در اینجا خلاصه می‌کنیم و آن‌ها را بر پایهٔ کارکرد مشابه دسته‌بندی می‌کنیم: دستورهای کنترل اجرای برنامه؛ دستورهای
+بررسی نقطه‌ای از اجرای برنامه؛ دستورهای
+تعیین و کنترل نقاط توقف؛ و دستورهای چاپ وضعیت برنامه
+و ارزیابی عبارت‌ها. دستور <code>help</code> در GDB دربارهٔ همهٔ دستورهای GDB
+اطلاعات می‌دهد:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong><code>help</code></strong>: مستندات راهنما برای موضوع‌ها و دستورهای GDB.</p>
+<div class="listingblock">
+<div class="content">
+<pre>help &lt;topic or command&gt;   Shows help available for topic or command
+
+help breakpoints    Shows help information about breakpoints
+help print          Shows help information about print command</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+<div class="sect4">
+<h5 id="_commands_for_execution_control_flow">دستورهای کنترل روند اجرا</h5>
+<div class="ulist">
+<ul>
+<li>
+<p><strong><code>break</code></strong>: تعیین نقطهٔ توقف.</p>
+<div class="listingblock">
+<div class="content">
+<pre>break &lt;func-name&gt;   Set breakpoint at start of function &lt;func-name&gt;
+break &lt;line&gt;        Set breakpoint at line number &lt;line&gt;
+break &lt;filename:&gt;&lt;line&gt;  Set breakpoint at &lt;line&gt; in file &lt;filename&gt;
+
+break main          Set breakpoint at beginning of main
+break 13            Set breakpoint at line 13
+break gofish.c:34   Set breakpoint at line 34 in gofish.c
+break main.c:34     Set breakpoint at line 34 in main.c</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>مشخص کردن خطی در یک فایل معین (مانند <code>break gofish.c:34</code>)
+به کاربر اجازه می‌دهد در برنامه‌های C که چند فایل کد منبع C (فایل‌های .c) را دربر می‌گیرند
+نقطهٔ توقف تعیین کند. این ویژگی
+به‌ویژه وقتی مفید است که نقطهٔ توقفِ مورد نظر
+در همان فایلِ کدِ محل توقف برنامه نباشد.</p>
+</div>
+</li>
+<li>
+<p><strong><code>run</code></strong>: آغاز اجرای برنامهٔ در حال اشکال‌زدایی از ابتدا.</p>
+<div class="listingblock">
+<div class="content">
+<pre>run &lt;command line arguments&gt;
+
+run             Run with no command line arguments
+run 2 40 100    Run with 3 command line arguments: 2, 40, 100</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong><code>continue</code></strong> (<code>cont</code>): ادامهٔ اجرا از نقطهٔ توقف</p>
+<div class="listingblock">
+<div class="content">
+<pre>continue</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong><code>step</code></strong> (<code>s</code>): اجرای خط یا خط‌های بعدیِ کد منبع C برنامه؛
+اگر در آن خط‌ها فراخوانی تابعی اجرا شود، وارد آن تابع می‌شود.</p>
+<div class="listingblock">
+<div class="content">
+<pre>step          Execute next line (stepping into a function)
+step &lt;count&gt;  Executes next &lt;count&gt; lines of program code
+
+step 10       Executes the next 10 lines (stepping into functions)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>در دستور <code>step &lt;count&gt;</code>، اگر خطی شامل فراخوانی تابع باشد،
+خط‌های تابع فراخوانی‌شده نیز در مجموع <code>count</code> خطی که باید پیموده شود
+شمرده می‌شوند. بنابراین <code>step &lt;count&gt;</code> ممکن است باعث شود برنامه
+درون تابعی متوقف شود که از نقطهٔ توقفی فراخوانی شده است که
+دستور <code>step &lt;count&gt;</code> در آن صادر شد.</p>
+</div>
+</li>
+<li>
+<p><strong><code>next</code></strong> (<code>n</code>): مشابه دستور <code>step</code> است، اما
+فراخوانی تابع را یک خط واحد به حساب می‌آورد. به بیان دیگر، وقتی دستورالعمل
+بعدی فراخوانی تابع دارد، <code>next</code> وارد اجرای تابع نمی‌شود، بلکه برنامه را
+پس از بازگشت فراخوانی تابع متوقف می‌کند (برنامه را در خط بعدیِ کد که
+پس از خطِ دارای فراخوانی تابع می‌آید متوقف می‌کند).</p>
+<div class="listingblock">
+<div class="content">
+<pre>next            Execute the next line
+next &lt;count&gt;    Executes next &lt;count&gt; instructions</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong><code>until</code></strong>: اجرای برنامه تا رسیدن به شمارهٔ خط مشخصی از کد منبع.</p>
+<div class="listingblock">
+<div class="content">
+<pre>until &lt;line&gt;    Executes until hit line number &lt;line&gt;</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong><code>quit</code></strong>: خروج از GDB</p>
+<div class="listingblock">
+<div class="content">
+<pre>quit</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_commands_for_examining_the_execution_point_and_listing_program_code">دستورهای بررسی نقطهٔ اجرا و فهرست کردن کد برنامه</h5>
+<div class="ulist">
+<ul>
+<li>
+<p><strong><code>list</code></strong>: فهرست کردن کد منبع برنامه.</p>
+<div class="listingblock">
+<div class="content">
+<pre>list                Lists next few lines of program source code
+list &lt;line&gt;         Lists lines around line number &lt;line&gt; of program
+list &lt;start&gt; &lt;end&gt;  Lists line numbers &lt;start&gt; through &lt;end&gt;
+list &lt;func-name&gt;    Lists lines around beginning of function &lt;func-name&gt;
+
+list 30 100         List source code lines 30 to 100</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong><code>where</code></strong> (<code>backtrace</code>، <code>bt</code>): نمایش محتوای پشته (دنبالهٔ
+فراخوانی‌های تابع در نقطهٔ کنونی اجرای برنامه).
+دستور <code>where</code> برای مشخص کردن محل
+از کار افتادن برنامه و بررسی وضعیت در مرز میان
+فراخوانی‌ها و بازگشت‌های تابع، مانند مقدار آرگومان‌هایی که به
+تابع‌ها ارسال می‌شوند، مفید است.</p>
+<div class="listingblock">
+<div class="content">
+<pre>where</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong><code>frame</code></strong> &lt;frame-num&gt;: رفتن به بافتار قاب پشتهٔ شمارهٔ &lt;frame-num&gt;. به‌طور پیش‌فرض، برنامه در بافتار قاب ۰ متوقف می‌شود، یعنی قابی که
+در بالای پشته قرار دارد. دستور <code>frame</code> را می‌توان برای رفتن به
+بافتار قاب پشتهٔ دیگری به کار برد. معمولاً کاربران GDB به قاب پشتهٔ دیگری می‌روند تا
+مقدار پارامترها و متغیرهای محلی تابعی دیگر را چاپ کنند.</p>
+<div class="listingblock">
+<div class="content">
+<pre>frame &lt;frame-num&gt;   Sets current stack frame to &lt;frame-num&gt;
+info frame          Show state about current stack frame
+
+frame 3             Move into stack frame 3's context (0 is top frame)</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_commands_for_setting_and_manipulating_breakpoints">دستورهای تعیین و دستکاری نقاط توقف</h5>
+<div class="ulist">
+<ul>
+<li>
+<p><strong><code>break</code></strong>: تعیین نقطهٔ توقف (توضیح بیشتر دربارهٔ این
+دستور در بخش <a href="#_commands_for_execution_control_flow">دستورهای کنترل روند اجرا</a> در بالا آمده است.)</p>
+<div class="listingblock">
+<div class="content">
+<pre>break &lt;func-name&gt;   Set a breakpoint at start of a function
+break &lt;line&gt;        Set a breakpoint at a line number
+
+break main          Set a breakpoint at start of main
+break 12            Set a breakpoint at line 12
+break file.c:34     Set a breakpoint at line 34 of file.c</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong><code>enable</code></strong>، <strong><code>disable</code></strong>، <strong><code>ignore</code></strong>، <strong><code>delete</code></strong>، <strong><code>clear</code></strong>: فعال کردن، غیرفعال کردن، نادیده گرفتن
+برای چند بار، یا حذف یک یا چند نقطهٔ توقف. دستور <code>delete</code>
+نقطهٔ توقف را با شمارهٔ آن حذف می‌کند. در مقابل، دستور <code>clear</code>
+نقطهٔ توقفی را حذف می‌کند که در مکان مشخصی از کد منبع قرار دارد.</p>
+<div class="listingblock">
+<div class="content">
+<pre>disable &lt;bnums ...&gt;    Disable one or more breakpoints
+enable  &lt;bnums ...&gt;    Enable one or more breakpoints
+ignore  &lt;bpnum&gt; &lt;num&gt;  Don't pause at breakpoint &lt;bpnum&gt;
+                         the next &lt;num&gt; times it's hit
+delete  &lt;bpnum&gt;        Delete breakpoint number &lt;bpnum&gt;
+delete                 Deletes all breakpoints
+clear &lt;line&gt;           Delete breakpoint at line &lt;line&gt;
+clear &lt;func-name&gt;      Delete breakpoint at function &lt;func-name&gt;
+
+info break      List breakpoint info (including breakpoint bnums)
+disable 3       Disable breakpoint number 3
+ignore  2  5    Ignore the next 5 times breakpoint 2 is hit
+enable  3       Enable breakpoint number 3
+delete  1       Delete breakpoint number 1
+clear   124     Delete breakpoint at source code line 124</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong><code>condition</code></strong>: تعیین شرط برای نقاط توقف.
+نقطهٔ توقف شرطی (<span dir="ltr">conditional breakpoint</span>) نقطه‌ای است که فقط وقتی شرطی معین برقرار باشد
+کنترل را به GDB می‌دهد. از آن می‌توان برای توقف در
+نقطهٔ توقفی درون یک حلقه، تنها پس از چند تکرار، استفاده کرد (با
+افزودن شرطی روی متغیر شمارندهٔ حلقه)، یا برای
+متوقف کردن برنامه در یک نقطهٔ توقف فقط وقتی مقدار یک متغیر
+برای اشکال‌زدایی جالب باشد (و از توقف برنامه در زمان‌های دیگر پرهیز شود).</p>
+<div class="listingblock">
+<div class="content">
+<pre>condition &lt;bpnum&gt; &lt;exp&gt;    Sets breakpoint number &lt;bpnum&gt; to break
+                           only when expression &lt;exp&gt; is true
+
+break 28            Set breakpoint at line 28 (in function play)
+info break          Lists information about all breakpoints
+  Num Type           Disp Enb Address    What
+   1   breakpoint    keep y   0x080483a3 in play at gofish.c:28
+
+condition 1 (i &gt; 1000)     Set condition on breakpoint 1</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_commands_for_examining_and_evaluating_program_state_and_expressions">دستورهای بررسی و ارزیابی وضعیت برنامه و عبارت‌ها</h5>
+<div class="ulist">
+<ul>
+<li>
+<p><strong><code>print</code></strong> (<code>p</code>): نمایش مقدار یک عبارت. اگرچه کاربران GDB
+معمولاً مقدار یک متغیر برنامه را چاپ می‌کنند، GDB مقدار هر
+عبارت C را (حتی عبارت‌هایی که در کد برنامه نیستند) چاپ می‌کند.
+دستور print قالب‌های گوناگون چاپ را پشتیبانی می‌کند و عملوندهایی
+با نمایش‌های عددی متفاوت را می‌پذیرد.</p>
+<div class="listingblock">
+<div class="content">
+<pre>print &lt;exp&gt;     Display the value of expression &lt;exp&gt;
+
+p i             print the value of i
+p i+3           print the value of (i+3)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>برای چاپ در قالب‌های گوناگون:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>print    &lt;exp&gt;     Print value of the expression as unsigned int
+print/x  &lt;exp&gt;     Print value of the expression in hexadecimal
+print/t  &lt;exp&gt;     Print value of the expression in binary
+print/d  &lt;exp&gt;     Print value of the expression as signed int
+print/c  &lt;exp&gt;     Print ASCII value of the expression
+print  (int)&lt;exp&gt;  Print value of the expression as unsigned int
+
+print/x 123        Prints  0x7b
+print/t 123        Print  1111011
+print/d 0x1c       Prints 28
+print/c 99         Prints 'c'
+print (int)'c'     Prints  99</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>برای تعیین نمایش‌های عددی متفاوت در عبارت (نمایش پیش‌فرض
+اعداد دهدهی است):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>0x prefix for hex: 0x1c
+0b prefix for binary: 0b101
+
+print 0b101        Prints 5 (default format is decimal)
+print 0b101 + 3    Prints 8
+print 0x12  + 2    Prints 20 (hex 12 is 18 in decimal)
+print/x 0x12  + 2  Prints 0x14 (decimal 20 in hexadecimal format)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>گاهی عبارت‌ها به تبدیل صریح نوع (<span dir="ltr">type casting</span>) نیاز دارند تا به
+<code>print</code> بفهمانند چگونه باید آن‌ها را تفسیر کند. برای مثال،
+در اینجا لازم است مقدار یک نشانی به نوعی مشخص (<code>int *</code>) تبدیل صریح شود
+تا بتوان آن نشانی را مرجع‌زدایی کرد (وگرنه GDB
+نمی‌داند چگونه نشانی را مرجع‌زدایی کند):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>print *(int *)0x8ff4bc10   Print int value at address 0x8ff4bc10</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>هنگام استفاده از <code>print</code> برای نمایش مقدار یک متغیر اشاره‌گرِ مرجع‌زدایی‌شده،
+تبدیل صریح نوع لازم نیست، چون GDB نوع
+متغیر اشاره‌گر را می‌داند و می‌داند مقدار آن را چگونه مرجع‌زدایی کند.
+برای مثال، اگر <code>ptr</code> به‌صورت <code>int *</code> اعلان شده باشد، مقدار int
+که به آن اشاره می‌کند را می‌توان این‌طور نمایش داد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>print *ptr      Print the int value pointed to by ptr</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>برای چاپ مقداری که در یک ثبات سخت‌افزاری ذخیره شده است:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>print $eax      Print the value stored in the eax register</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong><code>display</code></strong>: نمایش خودکار مقدار یک عبارت هنگام رسیدن به
+نقطهٔ توقف. نحو عبارت همان نحو دستور <code>print</code> است.</p>
+<div class="listingblock">
+<div class="content">
+<pre>display &lt;exp&gt;   Display value of &lt;exp&gt; at every breakpoint
+
+display i
+display array[i]</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong><code>x</code></strong> (بررسی حافظه): نمایش محتوای یک مکان حافظه.
+این دستور شبیه <code>print</code> است، اما آرگومانش را مقدار یک
+نشانی در نظر می‌گیرد و آن را مرجع‌زدایی می‌کند تا مقدار ذخیره‌شده در آن نشانی را چاپ کند.</p>
+<div class="listingblock">
+<div class="content">
+<pre>x &lt;memory address expression&gt;
+
+x  0x5678       Examine the contents of memory location 0x5678
+x  ptr          Examine the contents of memory that ptr points to
+x  &amp;temp        Can specify the address of a variable
+                 (this command is equivalent to: print temp)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>مانند <code>print</code>، دستور <code>x</code> می‌تواند مقدارها را در قالب‌های گوناگون نمایش دهد (برای مثال، به‌صورت <code>int</code>،
+<code>char</code> یا رشته).</p>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-warning" title="هشدار"></i>
+</td>
+<td class="content">
+<div class="title">قالب‌بندی دستور Examine ماندگار است</div>
+<div class="paragraph">
+<p><em>قالب‌بندی ماندگار</em> (<span dir="ltr">sticky formatting</span>) یعنی GDB تنظیم قالبِ کنونی را به یاد می‌سپارد
+و آن را در فراخوانی‌های بعدیِ <code>x</code> که قالبی مشخص نکرده‌اند به کار می‌برد.
+برای مثال، اگر کاربر دستور <code>x/c</code> را وارد کند، همهٔ
+اجراهای بعدیِ <code>x</code> بدون قالب‌بندی از
+قالب <code>/c</code> استفاده می‌کنند. در نتیجه، گزینه‌های قالب‌بندی فقط وقتی لازم است
+صریحاً همراه دستور <code>x</code> مشخص شوند که کاربر
+بخواهد در واحدهای نشانی حافظه، تکرار، یا
+قالب نمایشِ آخرین فراخوانی <code>x</code> تغییری ایجاد کند.</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+<div class="paragraph">
+<p>به‌طور کلی، <code>x</code> حداکثر سه آرگومان قالب‌بندی می‌پذیرد
+(<code>x/nfu &lt;memory address&gt;</code>)؛ ترتیبی که آن‌ها را می‌نویسید
+اهمیتی ندارد:</p>
+</div>
+<div class="paragraph">
+<p>  ۱. n: تعداد تکرار (عددی صحیح و مثبت)</p>
+</div>
+<div class="paragraph">
+<p>  ۲. f: قالب نمایش (s: رشته، i: دستورالعمل، x: هگزادسیمال،
+d: دهدهی، t: دودویی، a: نشانی، …​)</p>
+</div>
+<div class="paragraph">
+<p>  ۳. u: قالب واحدها (تعداد بایت) (b: بایت، h: ۲ بایت، w:
+۴ بایت، g: ۸ بایت)</p>
+</div>
+<div class="paragraph">
+<p>در ادامه چند مثال می‌آید (فرض کنید <code>s1 = "Hello There"</code> در نشانی حافظهٔ
+<code>0x40062d</code> قرار دارد):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>x/d   ptr       Print value stored at what ptr points to, in decimal
+x/a   &amp;ptr      Print value stored at address of ptr, as an address
+x/wx  &amp;temp     Print 4-byte value at address of temp, in hexadecimal
+x/10dh  0x1234  Print 10 short values starting at address 0x1234, in decimal
+
+x/4c s1         Examine the first 4 chars in s1
+    0x40062d   72 'H'  101 'e'  108 'l'  108 'l'
+
+x/s s1         Examine memory location associated with var s1 as a string
+    0x40062d   "Hello There"
+
+x/wd s1        Examine the memory location assoc with var s1 as an int
+                (because formatting is sticky, need to explicitly set
+                units to word (w) after x/s command sets units to byte)
+    0x40062d   72
+
+x/8d s1        Examine ASCII values of the first 8 chars of s1
+    0x40062d:  72  101 108 108 111 32  84  104</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong><code>whatis</code></strong>: نمایش نوع یک عبارت.</p>
+<div class="listingblock">
+<div class="content">
+<pre>whatis &lt;exp&gt;       Display the data type of an expression
+
+whatis (x + 3.4)   Displays:  type = double</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong><code>set</code></strong>: انتساب یا تغییر مقدار یک متغیر برنامه، یا انتساب
+مقداری که باید در نشانی حافظه‌ای مشخص یا در یک
+ثبات ماشین مشخص ذخیره شود.</p>
+<div class="listingblock">
+<div class="content">
+<pre>set &lt;variable&gt; = &lt;exp&gt;   Sets variable &lt;variable&gt; to expression &lt;exp&gt;
+
+set x = 123 * y   Set var x's value to (123 * y)</pre>
+</div>
+</div>
+</li>
+<li>
+<p><strong><code>info</code></strong>: فهرست اطلاعات دربارهٔ وضعیت برنامه و
+وضعیت اشکال‌زدا. گزینه‌های <code>info</code> فراوانی برای
+دریافت اطلاعات دربارهٔ وضعیت اجرای کنونی برنامه
+و دربارهٔ اشکال‌زدا وجود دارد. چند نمونه عبارت‌اند از:</p>
+<div class="listingblock">
+<div class="content">
+<pre>help info       Shows all the info options
+help status     Lists more info and show commands
+
+info locals     Shows local variables in current stack frame
+info args       Shows the argument variable of current stack frame
+info break      Shows breakpoints
+info frame      Shows information about the current stack frame
+info registers    Shows register values
+info breakpoints  Shows the status of all breakpoints</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>برای اطلاعات بیشتر دربارهٔ این دستورها و دستورهای دیگر GDB، به صفحهٔ راهنمای (man) GDB
+(<code>man gdb</code>) و <a href="https://www.gnu.org/software/gdb/">صفحهٔ اصلی اشکال‌زدای
+گنو</a> مراجعه کنید.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_debugging_memory_with_valgrind">۳.۳ اشکال‌زدایی حافظه با Valgrind</h3>
+<div class="paragraph">
+<p>ابزار اشکال‌زدایی Memcheck در Valgrind خطاهای حافظهٔ هیپ را در برنامه‌ها آشکار می‌کند.
+حافظهٔ هیپ بخشی از حافظهٔ برنامهٔ در حال اجراست که
+در برنامه‌های C با فراخوانی <code>malloc()</code> به‌صورت پویا تخصیص داده می‌شود و با فراخوانی <code>free()</code> آزاد می‌شود.
+انواع خطاهای حافظه که Valgrind می‌یابد عبارت‌اند از:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>خواندن (گرفتن) مقدار از حافظهٔ مقداردهی‌نشده. برای مثال:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">ptr</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-p">;</span>
+<span class="tok-n">ptr</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">malloc</span><span class="tok-p">(</span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-mi">10</span><span class="tok-p">);</span>
+<span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">ptr</span><span class="tok-p">[</span><span class="tok-mi">3</span><span class="tok-p">];</span><span class="tok-w">    </span><span class="tok-c1">// reading from uninitialized memory</span></code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>خواندن (گرفتن) یا نوشتن (تنظیم) مقدار در مکانی از حافظه که تخصیص داده نشده است،
+که اغلب نشانهٔ خطای خارج از مرزهای آرایه است. برای مثال:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-n">ptr</span><span class="tok-p">[</span><span class="tok-mi">11</span><span class="tok-p">]</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">100</span><span class="tok-p">;</span><span class="tok-w">  </span><span class="tok-c1">// writing to unallocated memory (no 11th element)</span>
+<span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">ptr</span><span class="tok-p">[</span><span class="tok-mi">11</span><span class="tok-p">];</span><span class="tok-w">    </span><span class="tok-c1">// reading from unallocated memory</span></code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>آزاد کردن حافظه‌ای که پیش‌تر آزاد شده است. برای مثال:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-n">free</span><span class="tok-p">(</span><span class="tok-n">ptr</span><span class="tok-p">);</span>
+<span class="tok-n">free</span><span class="tok-p">(</span><span class="tok-n">ptr</span><span class="tok-p">);</span><span class="tok-w"> </span><span class="tok-c1">// freeing the same pointer a second time</span></code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>نشت حافظه. <strong>نشت حافظه</strong> (<span dir="ltr">memory leak</span>) تکه‌ای از فضای حافظهٔ هیپ تخصیص‌یافته است
+که هیچ متغیر اشاره‌گری در برنامه به آن ارجاع نمی‌دهد
+و بنابراین نمی‌توان آن را آزاد کرد. یعنی نشت حافظه وقتی رخ می‌دهد که برنامه
+نشانی تکه‌ای از فضای هیپِ تخصیص‌یافته را گم کند. برای مثال:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-n">ptr</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">malloc</span><span class="tok-p">(</span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-mi">10</span><span class="tok-p">);</span>
+<span class="tok-n">ptr</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">malloc</span><span class="tok-p">(</span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-mi">5</span><span class="tok-p">);</span><span class="tok-w">  </span><span class="tok-c1">// memory leak of first malloc of 10 ints</span></code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>نشت حافظه سرانجام می‌تواند باعث شود فضای حافظهٔ هیپ برنامه تمام شود
+و فراخوانی‌های بعدیِ <code>malloc()</code> شکست بخورند.
+انواع دیگر خطاهای دسترسی به حافظه، مانند خواندن و نوشتن نامعتبر،
+می‌توانند برنامه را از کار بیندازند یا باعث شوند بخشی از
+محتوای حافظهٔ برنامه به شکلی ظاهراً اسرارآمیز تغییر کند.</p>
+</div>
+<div class="paragraph">
+<p>خطاهای دسترسی به حافظه از دشوارترین باگ‌ها برای یافتن
+در برنامه‌ها هستند. اغلب یک خطای دسترسی به حافظه بلافاصله
+به خطایی محسوس در اجرای برنامه نمی‌انجامد. در عوض،
+ممکن است خطایی را برانگیزد که بعدتر در اجرا رخ می‌دهد،
+اغلب در بخشی از برنامه که ظاهراً ارتباط چندانی با
+سرچشمهٔ خطا ندارد. گاهی نیز برنامه‌ای که خطای دسترسی به حافظه دارد
+ممکن است روی برخی ورودی‌ها درست اجرا شود و روی ورودی‌های دیگر از کار بیفتد،
+و این یافتن و رفع علت خطا را دشوار می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>استفاده از Valgrind به برنامه‌نویس کمک می‌کند این خطاهای دسترسی به حافظهٔ هیپ را که یافتن و رفعشان دشوار است
+شناسایی کند و زمان و تلاش قابل‌توجهی از اشکال‌زدایی را صرفه‌جویی کند.
+Valgrind همچنین به برنامه‌نویس کمک می‌کند خطاهای پنهانِ حافظهٔ هیپ را بیابد که
+در آزمون و اشکال‌زدایی کدش کشف نشده بودند.</p>
+</div>
+<div class="sect3">
+<h4 id="_an_example_program_with_a_heap_memory_access_error">۳.۳.۱ برنامهٔ نمونه‌ای با خطای دسترسی به حافظهٔ هیپ</h4>
+<div class="paragraph">
+<p>برای نشان دادن اینکه کشف و رفع برنامه‌های دارای خطای
+دسترسی به حافظه چقدر می‌تواند دشوار باشد، برنامهٔ کوچک زیر را در نظر بگیرید
+(<a href="book/modules/C_debug/assets/attachments/bigfish.c">bigfish.c</a>). این برنامه
+در دومین حلقهٔ <code>for</code>، هنگام انتساب مقدارها فراتر از مرزهای آرایهٔ <code>bigfish</code>، خطای
+«نوشتن در حافظهٔ هیپِ تخصیص‌نیافته» دارد (توجه: این برنامه
+شمارهٔ خط‌های کد منبع را نشان می‌دهد و تعریف تابع <code>print_array()</code>
+آورده نشده است، اما این تابع همان‌طور که شرح داده می‌شود رفتار می‌کند):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-w">  </span><span class="tok-err">#</span><span class="tok-n">include</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-n">stdio</span><span class="tok-p">.</span><span class="tok-n">h</span><span class="tok-o">&gt;</span>
+<span class="tok-w"> </span><span class="tok-mi">2</span><span class="tok-w">  </span><span class="tok-err">#</span><span class="tok-n">include</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-n">stdlib</span><span class="tok-p">.</span><span class="tok-n">h</span><span class="tok-o">&gt;</span>
+<span class="tok-w"> </span><span class="tok-mi">3</span>
+<span class="tok-w"> </span><span class="tok-mi">4</span><span class="tok-w">  </span><span class="tok-cm">/* print size elms of array p with name name */</span>
+<span class="tok-w"> </span><span class="tok-mi">5</span><span class="tok-w">  </span><span class="tok-kt">void</span><span class="tok-w"> </span><span class="tok-n">print_array</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">p</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">name</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">;</span>
+<span class="tok-w"> </span><span class="tok-mi">6</span>
+<span class="tok-w"> </span><span class="tok-mi">7</span><span class="tok-w">  </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">main</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">argc</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">argv</span><span class="tok-p">[])</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w"> </span><span class="tok-mi">8</span><span class="tok-w">      </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">bigfish</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">littlefish</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+<span class="tok-w"> </span><span class="tok-mi">9</span>
+<span class="tok-mi">10</span><span class="tok-w">      </span><span class="tok-c1">// allocate space for two int arrays</span>
+<span class="tok-mi">11</span><span class="tok-w">      </span><span class="tok-n">bigfish</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-p">)</span><span class="tok-n">malloc</span><span class="tok-p">(</span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-mi">10</span><span class="tok-p">);</span>
+<span class="tok-mi">12</span><span class="tok-w">      </span><span class="tok-n">littlefish</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-p">)</span><span class="tok-n">malloc</span><span class="tok-p">(</span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-mi">10</span><span class="tok-p">);</span>
+<span class="tok-mi">13</span><span class="tok-w">      </span><span class="tok-k">if</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-o">!</span><span class="tok-n">bigfish</span><span class="tok-w"> </span><span class="tok-o">||</span><span class="tok-w"> </span><span class="tok-o">!</span><span class="tok-n">littlefish</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-mi">14</span><span class="tok-w">          </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"Error: malloc failed</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">);</span>
+<span class="tok-mi">15</span><span class="tok-w">          </span><span class="tok-n">exit</span><span class="tok-p">(</span><span class="tok-mi">1</span><span class="tok-p">);</span>
+<span class="tok-mi">16</span><span class="tok-w">      </span><span class="tok-p">}</span>
+<span class="tok-mi">17</span><span class="tok-w">      </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-o">=</span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-mi">10</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-mi">18</span><span class="tok-w">          </span><span class="tok-n">bigfish</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">]</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">10</span><span class="tok-w"> </span><span class="tok-o">+</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+<span class="tok-mi">19</span><span class="tok-w">          </span><span class="tok-n">littlefish</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">]</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+<span class="tok-mi">20</span><span class="tok-w">      </span><span class="tok-p">}</span>
+<span class="tok-mi">21</span><span class="tok-w">      </span><span class="tok-n">print_array</span><span class="tok-p">(</span><span class="tok-n">bigfish</span><span class="tok-p">,</span><span class="tok-mi">10</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-s">"bigfish"</span><span class="tok-p">);</span>
+<span class="tok-mi">22</span><span class="tok-w">      </span><span class="tok-n">print_array</span><span class="tok-p">(</span><span class="tok-n">littlefish</span><span class="tok-p">,</span><span class="tok-mi">10</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-s">"littlefish"</span><span class="tok-p">);</span>
+<span class="tok-mi">23</span>
+<span class="tok-mi">24</span><span class="tok-w">      </span><span class="tok-c1">// here is a heap memory access error</span>
+<span class="tok-mi">25</span><span class="tok-w">      </span><span class="tok-c1">// (write beyond bounds of allocated memory):</span>
+<span class="tok-mi">26</span><span class="tok-w">      </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-o">=</span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-mi">13</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-mi">27</span><span class="tok-w">          </span><span class="tok-n">bigfish</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">]</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">66</span><span class="tok-w"> </span><span class="tok-o">+</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+<span class="tok-mi">28</span><span class="tok-w">      </span><span class="tok-p">}</span>
+<span class="tok-mi">29</span><span class="tok-w">      </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"</span><span class="tok-se">\n</span><span class="tok-s">after loop:</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">);</span>
+<span class="tok-mi">30</span><span class="tok-w">      </span><span class="tok-n">print_array</span><span class="tok-p">(</span><span class="tok-n">bigfish</span><span class="tok-p">,</span><span class="tok-mi">10</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-s">"bigfish"</span><span class="tok-p">);</span>
+<span class="tok-mi">31</span><span class="tok-w">      </span><span class="tok-n">print_array</span><span class="tok-p">(</span><span class="tok-n">littlefish</span><span class="tok-p">,</span><span class="tok-mi">10</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-s">"littlefish"</span><span class="tok-p">);</span>
+<span class="tok-mi">32</span>
+<span class="tok-mi">33</span><span class="tok-w">      </span><span class="tok-n">free</span><span class="tok-p">(</span><span class="tok-n">bigfish</span><span class="tok-p">);</span>
+<span class="tok-mi">34</span><span class="tok-w">      </span><span class="tok-n">free</span><span class="tok-p">(</span><span class="tok-n">littlefish</span><span class="tok-p">);</span><span class="tok-w">  </span><span class="tok-c1">// program will crash here</span>
+<span class="tok-mi">35</span><span class="tok-w">      </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+<span class="tok-mi">36</span><span class="tok-w">  </span><span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>در تابع <code>main()</code>، دومین حلقهٔ <code>for</code> وقتی در سه اندیس فراتر از مرزهای آرایهٔ <code>bigfish</code> (در اندیس‌های
+۱۰، ۱۱ و ۱۲) می‌نویسد، خطای دسترسی به حافظهٔ هیپ ایجاد می‌کند. برنامه در نقطه‌ای که خطا
+رخ می‌دهد (هنگام اجرای دومین حلقهٔ <code>for</code>) از کار نمی‌افتد؛ در عوض، بعدتر در
+اجرا، هنگام فراخوانی <code>free(littlefish)</code> از کار می‌افتد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>bigfish:
+ 10  11  12  13  14  15  16  17  18  19
+littlefish:
+  0   1   2   3   4   5   6   7   8   9
+
+after loop:
+bigfish:
+ 66  67  68  69  70  71  72  73  74  75
+littlefish:
+ 78   1   2   3   4   5   6   7   8   9
+Segmentation fault (core dumped)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>اجرای این برنامه در GDB نشان می‌دهد برنامه با خطای قطعه‌بندی
+در فراخوانی <code>free(littlefish)</code> از کار می‌افتد. از کار افتادن در این نقطه ممکن است
+برنامه‌نویس را به وجود باگی در دسترسی‌ها به آرایهٔ <code>littlefish</code> مشکوک کند.
+اما علت خطا نوشتن‌ها در آرایهٔ <code>bigfish</code> است
+و ربطی به خطا در شیوهٔ دسترسی برنامه به آرایهٔ <code>littlefish</code> ندارد.</p>
+</div>
+<div class="paragraph">
+<p>محتمل‌ترین دلیل از کار افتادن برنامه این است که حلقهٔ <code>for</code> از مرزهای آرایهٔ <code>bigfish</code> فراتر می‌رود و حافظهٔ میان
+مکان آخرین عنصر تخصیص‌یافتهٔ <code>bigfish</code> در هیپ و
+نخستین عنصر تخصیص‌یافتهٔ <code>littlefish</code> را بازنویسی می‌کند. مکان‌های حافظهٔ هیپ میان
+این دو (و درست پیش از نخستین عنصر <code>littlefish</code>) را
+<code>malloc()</code> برای ذخیرهٔ فراداده دربارهٔ حافظهٔ هیپی که
+برای آرایهٔ <code>littlefish</code> تخصیص داده شده به کار می‌برد. تابع <code>free()</code> در درون خود از این
+فراداده استفاده می‌کند تا بفهمد چه مقدار حافظهٔ هیپ را باید آزاد کند. تغییرها
+در اندیس‌های <code>10</code> و <code>11</code> آرایهٔ <code>bigfish</code> این مقدارهای فراداده را بازنویسی می‌کنند
+و در نتیجه برنامه هنگام فراخوانی <code>free(littlefish)</code> از کار می‌افتد.
+البته توجه کنید که همهٔ پیاده‌سازی‌های تابع <code>malloc()</code>
+از این راهبرد استفاده نمی‌کنند.</p>
+</div>
+<div class="paragraph">
+<p>چون برنامه کدی دارد که پس از خطای دسترسی به <code>bigfish</code>،
+<code>littlefish</code> را چاپ می‌کند،
+علت خطا ممکن است برای برنامه‌نویس آشکارتر باشد:
+دومین حلقهٔ <code>for</code> به‌نحوی محتوای آرایهٔ
+<code>littlefish</code> را تغییر می‌دهد (مقدار عنصر ۰ آن پس از حلقه «به‌طور اسرارآمیزی» از
+<code>0</code> به <code>78</code> تغییر می‌کند). با این حال،
+حتی در همین برنامهٔ بسیار کوچک هم ممکن است یافتن خطای واقعی دشوار باشد:
+اگر برنامه
+پس از دومین حلقهٔ <code>for</code> که خطای دسترسی به حافظه را دارد، <code>littlefish</code> را چاپ نمی‌کرد، یا اگر کران بالای حلقهٔ <code>for</code> به‌جای <code>13</code> برابر <code>12</code> بود،
+هیچ تغییر اسرارآمیز و دیدنی در مقدار متغیرهای برنامه رخ نمی‌داد
+که به برنامه‌نویس کمک کند ببیند در شیوهٔ دسترسی برنامه به
+آرایهٔ <code>bigfish</code> خطایی هست.</p>
+</div>
+<div class="paragraph">
+<p>در برنامه‌های بزرگ‌تر، خطای دسترسی به حافظه از این نوع می‌تواند در
+بخشی از کد برنامه باشد که با بخشِ از کار افتاده بسیار فرق دارد. همچنین ممکن است
+هیچ ارتباط منطقی میان متغیرهایی که برای دسترسی به حافظهٔ هیپِ
+خراب‌شده به کار رفته‌اند و متغیرهایی که برای بازنویسی نادرست همان حافظه
+استفاده شده‌اند وجود نداشته باشد؛ در عوض، تنها ارتباطشان این است که
+اتفاقاً به نشانی‌هایی از حافظه ارجاع می‌دهند که در هیپ نزدیک به هم تخصیص یافته‌اند.
+توجه کنید که این وضعیت ممکن است از اجرایی به اجرای دیگر برنامه فرق کند و
+چنین رفتاری اغلب از دید برنامه‌نویس پنهان می‌ماند.
+به‌همین ترتیب، گاهی دسترسی‌های نادرست به حافظه هیچ اثر محسوسی بر
+یک اجرای برنامه ندارند و کشف این خطاها را دشوار می‌کنند. هرگاه
+برنامه‌ای برای ورودی‌ای درست اجرا شود، اما روی ورودی دیگری از کار بیفتد،
+این نشانهٔ وجود خطای دسترسی به حافظه در برنامه است.</p>
+</div>
+<div class="paragraph">
+<p>ابزارهایی مانند Valgrind با راهنمایی سریع برنامه‌نویس‌ها به سرچشمه و نوع خطاهای دسترسی به
+حافظهٔ هیپ در کدشان می‌توانند روزها از زمان اشکال‌زدایی را صرفه‌جویی کنند. در برنامهٔ قبلی، Valgrind
+نقطه‌ای را که خطا در آن رخ می‌دهد مشخص می‌کند (جایی که
+برنامه به عنصرهای فراتر از مرزهای آرایهٔ <code>bigfish</code> دسترسی پیدا می‌کند).
+پیام خطای Valgrind نوع خطا، نقطه‌ای از برنامه که خطا در آن رخ می‌دهد، و
+جایی از برنامه را که حافظهٔ هیپِ نزدیک به دسترسی نادرست در آن تخصیص داده شده است
+شامل می‌شود. برای مثال، اطلاعاتی که Valgrind هنگام اجرای خط ۲۷ برنامه
+نمایش می‌دهد این است (برخی جزئیات پیام خطای واقعی Valgrind
+حذف شده‌اند):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>Invalid write
+ at main (bigfish.c:27)
+ Address is 0 bytes after a block of size 40 alloc'd
+   by main (bigfish.c:11)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>این پیام خطای Valgrind می‌گوید برنامه در خط ۲۷ در حافظهٔ هیپِ نامعتبر
+(تخصیص‌نیافته) می‌نویسد و این حافظهٔ نامعتبر بلافاصله پس از
+بلوکی از حافظه قرار دارد که در خط ۱۱ تخصیص داده شده است؛ این نشان می‌دهد
+حلقه به برخی عنصرهای فراتر از مرزهای حافظهٔ تخصیص‌یافته
+در فضای هیپی که <code>bigfish</code> به آن اشاره می‌کند دسترسی پیدا می‌کند.
+رفع احتمالی این باگ این است که یا تعداد بایت‌هایی را که به <code>malloc()</code> داده می‌شود
+افزایش دهیم یا مرزهای دومین حلقهٔ <code>for</code> را طوری تغییر دهیم که از نوشتن فراتر از مرزهای
+فضای حافظهٔ هیپِ تخصیص‌یافته پرهیز شود.</p>
+</div>
+<div class="paragraph">
+<p>افزون بر یافتن خطاهای دسترسی به حافظهٔ هیپ، Valgrind
+می‌تواند برخی خطاهای دسترسی به حافظهٔ پشته را نیز بیابد،
+مانند استفاده از متغیرهای محلی مقداردهی‌نشده یا تلاش
+برای دسترسی به مکان‌هایی از حافظهٔ پشته که فراتر از مرزهای
+پشتهٔ کنونی‌اند. با این حال، Valgrind خطاهای دسترسی به حافظهٔ پشته را
+با همان دقتی که برای حافظهٔ هیپ دارد تشخیص نمی‌دهد، و خطاهای دسترسی
+به حافظهٔ داده‌های سراسری را هم تشخیص نمی‌دهد.</p>
+</div>
+<div class="paragraph">
+<p>برنامه می‌تواند در حافظهٔ پشته و سراسری خطاهای دسترسی داشته باشد
+که Valgrind نمی‌تواند بیابد.
+با این حال، این خطاها به رفتار نادرست
+برنامه یا از کار افتادن آن می‌انجامند، مشابه رفتاری که
+با خطاهای دسترسی به حافظهٔ هیپ پیش می‌آید.
+برای مثال، بازنویسی مکان‌های حافظه فراتر از
+مرزهای آرایه‌ای که روی پشته به‌صورت ایستا اعلان شده است ممکن است باعث شود
+مقدار متغیرهای محلی دیگر «به‌طور اسرارآمیزی» تغییر کند، یا ممکن است وضعیتی را بازنویسی کند که
+روی پشته برای بازگشت از فراخوانی تابع ذخیره شده است
+و هنگام بازگشت تابع به از کار افتادن برنامه بینجامد. تجربهٔ استفاده از
+Valgrind برای خطاهای حافظهٔ هیپ می‌تواند به برنامه‌نویس کمک کند خطاهای مشابه
+در دسترسی به حافظهٔ پشته و سراسری را بشناسد و
+رفع کند.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_how_to_use_memcheck">۳.۳.۲ نحوهٔ استفاده از Memcheck</h4>
+<div class="paragraph">
+<p>برخی ویژگی‌های اصلی ابزار تحلیل حافظهٔ Memcheck در Valgrind را روی
+برنامهٔ نمونهٔ <a href="book/modules/C_debug/assets/attachments/valgrindbadprog.c">valgrindbadprog.c</a> نشان می‌دهیم
+که چند خطای دسترسی بد به حافظه دارد (توضیح‌های درون کد نوع
+خطا را شرح می‌دهند). Valgrind به‌طور پیش‌فرض ابزار Memcheck را اجرا می‌کند؛ ما در تکه‌کدهای بعدی
+به همین رفتار پیش‌فرض تکیه می‌کنیم. می‌توانید ابزار
+Memcheck را با گزینهٔ <code>--tool=memcheck</code> صریحاً مشخص کنید. در بخش‌های بعدی
+ابزارهای پروفایل‌گیری دیگر Valgrind را با گزینهٔ <code>--tool</code> فرا می‌خوانیم.</p>
+</div>
+<div class="paragraph">
+<p>برای اجرای Memcheck، نخست برنامهٔ <code>valgrindbadprog.c</code> را با پرچم <code>-g</code> کامپایل کنید تا
+اطلاعات اشکال‌زدایی به فایل اجرایی (مثلاً <code>a.out</code>) افزوده شود. سپس
+فایل اجرایی را با <code>valgrind</code> اجرا کنید. توجه کنید که برای برنامه‌های غیرتعاملی، ممکن است مفید باشد
+خروجی Valgrind را به فایلی تغییر مسیر دهید تا پس از پایان برنامه آن را ببینید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ gcc -g valgrindbadprog.c
+$ valgrind -v ./a.out
+
+# re-direct valgrind (and a.out) output to file 'output.txt'
+$ valgrind -v ./a.out &gt;&amp; output.txt
+
+# view program and valgrind output saved to out file
+$ vim output.txt</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>ابزار Memcheck در Valgrind خطاها و هشدارهای دسترسی به حافظه را هنگام اجرای برنامه، همان لحظه‌ای که رخ می‌دهند چاپ می‌کند.
+در پایان اجرای برنامه،
+Memcheck خلاصه‌ای دربارهٔ نشت‌های حافظهٔ برنامه نیز چاپ می‌کند.
+اگرچه رفع نشت حافظه مهم است، انواع دیگر خطاهای دسترسی به حافظه
+برای درستی برنامه بسیار حیاتی‌ترند. در نتیجه، مگر اینکه
+نشت حافظه باعث شود فضای حافظهٔ هیپ برنامه تمام شود و
+برنامه از کار بیفتد، برنامه‌نویس باید پیش از پرداختن به نشت حافظه، نخست بر رفع این
+انواع دیگر خطاهای دسترسی به حافظه تمرکز کند. برای دیدن جزئیات
+نشت‌های حافظه، از گزینهٔ <code>--leak-check=yes</code> استفاده کنید.</p>
+</div>
+<div class="paragraph">
+<p>در نخستین استفاده از Valgrind، ممکن است تفسیر خروجی آن
+کمی دشوار به نظر برسد. اما خروجی همه از یک قالب اصلی پیروی می‌کند و
+وقتی این قالب را بشناسید، فهمیدن
+اطلاعاتی که Valgrind دربارهٔ خطاها و هشدارهای دسترسی به
+حافظهٔ هیپ نمایش می‌دهد آسان‌تر می‌شود. در اینجا نمونه‌ای از خطای Valgrind را
+در اجرای برنامهٔ <code>valgrindbadprog.c</code> می‌بینید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>==31059== Invalid write of size 1
+==31059==    at 0x4006C5: foo (valgrindbadprog.c:29)
+==31059==    by 0x40079A: main (valgrindbadprog.c:56)
+==31059==  Address 0x52045c5 is 0 bytes after a block of size 5 alloc'd
+==31059==    at 0x4C2DB8F: malloc (in /usr/lib/valgrind/...)
+==31059==    by 0x400660: foo (valgrindbadprog.c:18)
+==31059==    by 0x40079A: main (valgrindbadprog.c:56)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>هر خط از خروجی Valgrind با شمارهٔ شناسهٔ فرایند (PID)
+آغاز می‌شود (در این مثال ۳۱۰۵۹):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>==31059==</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>بیشتر خطاها و هشدارهای Valgrind این قالب را دارند:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>نوع خطا یا هشدار.</p>
+</li>
+<li>
+<p>محل رخ دادن خطا (ردیابی پشته در نقطه‌ای از اجرای برنامه که
+خطا رخ می‌دهد).</p>
+</li>
+<li>
+<p>محلی که حافظهٔ هیپ پیرامون خطا در آن تخصیص داده شده است (معمولاً
+تخصیص حافظه‌ای که به خطا مربوط است).</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>در خطای نمونهٔ بالا، خط نخست نشان‌دهندهٔ
+نوشتن نامعتبر در حافظه است (نوشتن در حافظهٔ تخصیص‌نیافته در
+هیپ — خطایی بسیار بد!):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>==31059== Invalid write of size 1</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>چند خط بعدی ردیابی پشته را در جایی که خطا رخ داده است نشان می‌دهند.
+این خط‌ها نشان می‌دهند نوشتن نامعتبر در خط ۲۹ در
+تابع <code>foo()</code> رخ داده است، که از تابع <code>main()</code> در خط ۵۶ فراخوانی شده بود:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>==31059== Invalid write of size 1
+==31059==    at 0x4006C5: foo (valgrindbadprog.c:29)
+==31059==    by 0x40079A: main (valgrindbadprog.c:56)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>خط‌های باقی‌مانده نشان می‌دهند فضای هیپِ نزدیک به
+نوشتن نامعتبر در کجای برنامه تخصیص داده شده است.
+این بخش از خروجی Valgrind می‌گوید
+نوشتن نامعتبر بلافاصله پس از (<code>0 bytes after</code>) بلوکی ۵ بایتی
+از فضای حافظهٔ هیپ رخ داده که با فراخوانی <code>malloc()</code>
+در خط ۱۸ تابع <code>foo()</code> تخصیص یافته و <code>main()</code> در خط ۵۶ آن را فراخوانده است:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>==31059==  Address 0x52045c5 is 0 bytes after a block of size 5 alloc'd
+==31059==    at 0x4C2DB8F: malloc (in /usr/lib/valgrind/...)
+==31059==    by 0x400660: foo (valgrindbadprog.c:18)
+==31059==    by 0x40079A: main (valgrindbadprog.c:56)</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>اطلاعات این خطا مشخص می‌کند
+در برنامه خطای نوشتن در حافظهٔ هیپِ تخصیص‌نیافته وجود دارد،
+و کاربر را به بخش‌های مشخصی از برنامه راهنمایی می‌کند: جایی که خطا
+رخ می‌دهد (خط ۲۹) و جایی که حافظهٔ پیرامون خطا تخصیص داده شده است
+(خط ۱۸). برنامه‌نویس با نگاه به این نقاط از برنامه
+ممکن است علت خطا و راه رفع آن را ببیند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-w"> </span><span class="tok-mi">18</span><span class="tok-w">   </span><span class="tok-n">c</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-p">)</span><span class="tok-n">malloc</span><span class="tok-p">(</span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-kt">char</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-mi">5</span><span class="tok-p">);</span>
+<span class="tok-w"> </span><span class="tok-p">...</span>
+<span class="tok-w"> </span><span class="tok-mi">22</span><span class="tok-w">   </span><span class="tok-n">strcpy</span><span class="tok-p">(</span><span class="tok-n">c</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-s">"cccc"</span><span class="tok-p">);</span>
+<span class="tok-w"> </span><span class="tok-p">...</span>
+<span class="tok-w"> </span><span class="tok-mi">28</span><span class="tok-w">   </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;=</span><span class="tok-w"> </span><span class="tok-mi">5</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w"> </span><span class="tok-mi">29</span><span class="tok-w">       </span><span class="tok-n">c</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">]</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">str</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">];</span>
+<span class="tok-w"> </span><span class="tok-mi">30</span><span class="tok-w">   </span><span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>علت این است که حلقهٔ <code>for</code> یک بار بیش از اندازه اجرا می‌شود
+و به <code>c[5]</code> دسترسی پیدا می‌کند که فراتر از انتهای آرایهٔ <code>c</code> است.
+راه رفع این است که یا مرزهای حلقه را در خط ۲۹ تغییر دهیم یا
+در خط ۱۸ آرایه‌ای بزرگ‌تر تخصیص دهیم.</p>
+</div>
+<div class="paragraph">
+<p>اگر بررسی کد پیرامون یک خطای Valgrind برای فهم یا رفع خطا
+کافی نباشد، استفاده از GDB
+ممکن است مفید باشد. تعیین نقطهٔ توقف در پیرامون نقاطی از کد
+که به خطاهای Valgrind مربوط‌اند می‌تواند به برنامه‌نویس کمک کند
+وضعیت زمان اجرای برنامه را ارزیابی کند و علت
+خطای Valgrind را بفهمد. برای مثال، با گذاشتن نقطهٔ توقف در خط ۲۹ و چاپ
+مقدار <code>i</code> و <code>str</code>، برنامه‌نویس می‌تواند
+خطای خارج از مرزهای آرایه را وقتی <code>i</code> برابر ۵ است ببیند. در این مورد،
+ترکیب استفاده از Valgrind و GDB به برنامه‌نویس کمک می‌کند
+دریابد باگ‌های دسترسی به حافظه‌ای را که Valgrind می‌یابد چگونه رفع کند.</p>
+</div>
+<div class="paragraph">
+<p>اگرچه این فصل بر ابزار پیش‌فرض Valgrind، یعنی Memcheck، متمرکز بوده است، برخی از قابلیت‌های دیگر Valgrind را
+در ادامهٔ کتاب معرفی می‌کنیم، از جمله
+<a href="#_cache_analysis_and_valgrind">ابزار پروفایل‌گیری حافظهٔ نهان
+Cachegrind (فصل ۱۱)</a>،
+<a href="#_using_callgrind_to_profile">ابزار پروفایل‌گیری کد
+Callgrind (فصل ۱۲)</a> و
+<a href="#_memory_profiling_with_massif">ابزار پروفایل‌گیری حافظه
+Massif (فصل ۱۲)</a>. برای اطلاعات بیشتر دربارهٔ استفاده از Valgrind، به
+<a href="http://valgrind.org">صفحهٔ اصلی Valgrind</a> و
+<a href="http://valgrind.org/docs/manual/">راهنمای برخط</a> آن مراجعه کنید.</p>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_advanced_gdb_features">۳.۴ قابلیت‌های پیشرفتهٔ GDB</h3>
+<div class="paragraph">
+<p>این بخش قابلیت‌های پیشرفتهٔ GDB را معرفی می‌کند؛ فهم بخشی از آن‌ها شاید
+تنها پس از خواندن فصل <a href="#_the_operating_system">سیستم‌عامل‌ها</a> میسر شود.</p>
+</div>
+<div class="sect3">
+<h4 id="_gdb_and_make">۳.۴.۱ GDB و make</h4>
+<div class="paragraph">
+<p>GDB دستور <code>make</code> را می‌پذیرد و می‌توان با آن در میانهٔ یک نشست اشکال‌زدایی فایل اجرایی را دوباره ساخت.
+اگر ساخت موفق باشد، با دستور <code>run</code> برنامهٔ تازه‌ساخته‌شده اجرا می‌شود.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) make
+(gdb) run</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>ساخت از درون GDB برای کاربری که نقاط توقف فراوانی گذاشته و یکی از باگ‌ها را رفع کرده، اما می‌خواهد
+نشست اشکال‌زدایی را ادامه دهد، دردسر را کم می‌کند. در این حالت کاربر لازم نیست از GDB خارج شود، برنامه را دوباره کامپایل کند،
+GDB را با فایل اجرایی جدید از نو راه بیندازد و همهٔ نقاط توقف را دوباره بگذارد؛
+می‌تواند <code>make</code> را اجرا کند و اشکال‌زدایی نسخهٔ جدید برنامه را با همان نقاط توقف سر بگیرد.
+با این حال به یاد داشته باشید که اگر خطی از کد منبع اضافه یا حذف شده باشد، تغییر کد C و کامپایل دوباره با اجرای <code>make</code> از درون GDB
+ممکن است باعث شود نقاط توقف در نسخهٔ جدید برنامه همان جایگاه منطقیِ نسخهٔ قدیمی را نداشته باشند.
+در این صورت یا از GDB خارج شوید و نشست را با فایل اجرایی جدید از نو آغاز کنید،
+یا با <code>disable</code> یا <code>delete</code> نقاط توقف قدیمی را غیرفعال یا حذف کنید
+و سپس با <code>break</code> نقاط توقف تازه را در جاهای درست نسخهٔ جدید بگذارید.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_attaching_gdb_to_a_running_process">۳.۴.۲ متصل کردن GDB به یک فرایند در حال اجرا</h4>
+<div class="paragraph">
+<p>GDB می‌تواند برنامه‌ای را که از پیش در حال اجراست اشکال‌زدایی کند (به‌جای آنکه برنامه از درون نشست GDB اجرا شود)؛
+این کار با <em>متصل کردن</em> (<span dir="ltr">attaching</span>) GDB به یک فرایند در حال اجرا انجام می‌شود.
+برای این کار کاربر باید مقدار شناسهٔ فرایند (<span dir="ltr">PID</span>) را به دست آورد:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>شناسهٔ فرایند را با دستور <code>ps</code> در پوسته (<span dir="ltr">shell</span>) به دست آورید:</p>
+<div class="listingblock">
+<div class="content">
+<pre># ps to get process's PID (lists all processes started in current shell):
+$ ps
+
+# list all processes and pipe through grep for just those named a.out:
+$ ps -A | grep a.out
+   PID TTY          TIME CMD
+   12345 pts/3     00:00:00 a.out</pre>
+</div>
+</div>
+</li>
+<li>
+<p>GDB را اجرا کنید و آن را به فرایند مورد نظر (با شناسهٔ ۱۲۳۴۵) متصل کنید:</p>
+<div class="listingblock">
+<div class="content">
+<pre># gdb &lt;executable&gt; &lt;pid&gt;
+$ gdb a.out 12345
+(gdb)
+
+# OR alternative syntax: gdb attach &lt;pid&gt;  &lt;executable&gt;
+$ gdb attach 12345 a.out
+(gdb)</pre>
+</div>
+</div>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>متصل شدن GDB به یک فرایند آن را متوقف می‌کند و کاربر می‌تواند پیش از ادامهٔ اجرا، دستورهای GDB را وارد کند.</p>
+</div>
+<div class="paragraph">
+<p>راه دیگر این است که برنامه خودش را برای انتظارِ اشکال‌زدایی متوقف کند؛ برای این کار
+<code>kill(getpid(), SIGSTOP)</code> را فراخوانی می‌کند (مانند نمونهٔ
+<a href="book/modules/C_debug/assets/attachments/attach_example.c">attach_example.c</a>). وقتی
+برنامه در این نقطه متوقف شد، برنامه‌نویس می‌تواند GDB را به فرایند متصل کند تا آن را اشکال‌زدایی کند.</p>
+</div>
+<div class="paragraph">
+<p>برنامه به هر روشی که متوقف شده باشد، پس از آنکه GDB متصل شد و کاربر چند دستور GDB را وارد کرد،
+اجرای برنامه از نقطهٔ اتصال با <code>cont</code> ادامه می‌یابد. اگر <code>cont</code> کار نکرد، شاید لازم باشد GDB
+برای ادامهٔ اجرا صریحاً سیگنال <code>SIGCONT</code> را به فرایند بفرستد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) signal SIGCONT</pre>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_following_a_process_on_a_fork">۳.۴.۳ دنبال کردن یک فرایند هنگام fork</h4>
+<div class="paragraph">
+<p>وقتی GDB برنامه‌ای را اشکال‌زدایی می‌کند که تابع <code>fork()</code> را برای ساختن یک فرایند فرزند (<span dir="ltr">child process</span>) تازه فراخوانی می‌کند،
+می‌توان GDB را طوری تنظیم کرد که فرایند والد (<span dir="ltr">parent process</span>) یا فرایند فرزند را دنبال کند (اشکال‌زدایی کند)
+و اجرای فرایند دیگر را دست‌نخورده بگذارد. به‌طور پیش‌فرض GDB پس از فراخوانی <code>fork()</code>
+فرایند والد را دنبال می‌کند. برای اینکه GDB به‌جای آن فرایند فرزند را دنبال کند،
+از دستور <code>set follow-fork-mode</code> استفاده کنید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) set follow-fork-mode child    # Set gdb to follow child on fork
+
+(gdb) set follow-fork-mode parent   # Set gdb to follow parent on fork
+(gdb) show follow-fork-mode         # Display gdb's follow mode</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>اگر کاربر بخواهد این رفتار را در میانهٔ یک نشست GDB تغییر دهد،
+گذاشتن نقطهٔ توقف روی فراخوانی‌های <code>fork()</code> در برنامه سودمند است.</p>
+</div>
+<div class="paragraph">
+<p>نمونهٔ <a href="book/modules/C_debug/assets/attachments/attach_example.c">attach_example.c</a> یک راه برای «دنبال کردن» هر دو فرایند
+هنگام fork را نشان می‌دهد: GDB پس از fork فرایند والد را دنبال می‌کند و فرایند فرزند با فرستادن سیگنال <code>SIGSTOP</code> به خودش
+پس از fork صریحاً متوقف می‌شود؛ به این ترتیب برنامه‌نویس می‌تواند پیش از ادامهٔ اجرای فرزند،
+یک فرایند GDB دوم را به آن متصل کند.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_signal_control">۳.۴.۴ کنترل سیگنال‌ها</h4>
+<div class="paragraph">
+<p>فرایند GDB می‌تواند به فرایند هدفی که اشکال‌زدایی می‌کند سیگنال بفرستد
+و سیگنال‌هایی را که فرایند هدف دریافت می‌کند مدیریت کند.</p>
+</div>
+<div class="paragraph">
+<p>GDB با دستور <code>signal</code> می‌تواند به فرایندی که اشکال‌زدایی می‌کند سیگنال بفرستد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) signal SIGCONT
+(gdb) signal SIGALARM
+...</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>گاهی کاربر می‌خواهد GDB هنگام دریافت یک سیگنال از سوی فرایند اشکال‌زدایی‌شده کاری انجام دهد.
+برای مثال، اگر برنامه‌ای بخواهد با نشانی حافظهٔ ناهم‌ترازی (<span dir="ltr">misaligned</span>) به حافظه دسترسی پیدا کند (یعنی نشانی‌ای که برای نوع داده‌ای که به آن دسترسی دارد ناهم‌تراز است)،
+سیگنال <code>SIGBUS</code> را دریافت می‌کند و معمولاً پایان می‌یابد. رفتار پیش‌فرض GDB هم در برابر <code>SIGBUS</code>
+این است که بگذارد فرایند پایان یابد. اما اگر بخواهید GDB هنگام دریافت <code>SIGBUS</code> وضعیت برنامه را بررسی کند،
+می‌توانید با دستور <code>handle</code> مشخص کنید که GDB با سیگنال <code>SIGBUS</code> طور دیگری رفتار کند
+(دستور <code>info</code> اطلاعات بیشتری دربارهٔ چگونگی برخورد GDB با سیگنال‌هایی که فرایند هنگام اشکال‌زدایی دریافت می‌کند نشان می‌دهد):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) handle SIGBUS stop    # if program gets a SIGBUS, gdb gets control
+
+(gdb) info signal           # list info on all signals
+(gdb) info SIGALRM          # list info just for the SIGALRM signal</pre>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_ddd_settings_and_bug_fixes">۳.۴.۵ تنظیمات DDD و رفع باگ‌ها</h4>
+<div class="paragraph">
+<p>اجرای DDD پوشه‌ای (<span dir="ltr">directory</span>) به نام <code>.ddd</code> در پوشهٔ خانگی شما می‌سازد و تنظیماتش را در آن نگه می‌دارد
+تا کاربران لازم نباشد در هر بار اجرا همهٔ ترجیحاتشان را از نو تنظیم کنند. اندازهٔ زیرپنجره‌ها،
+گزینه‌های نمایش منوها، و فعال‌بودن پنجره‌های نمایش مقدار ثبات‌ها و کد اسمبلی
+نمونه‌هایی از تنظیمات ذخیره‌شده‌اند.</p>
+</div>
+<div class="paragraph">
+<p>گاهی DDD هنگام راه‌اندازی با پیام <span dir="ltr">«Waiting until GDB ready»</span> از کار می‌افتد و گیر می‌کند.
+این معمولاً نشانهٔ خطا در فایل‌های تنظیمات ذخیره‌شدهٔ آن است. ساده‌ترین راه رفع این مشکل
+حذف پوشهٔ <code>.ddd</code> است (همهٔ تنظیمات ذخیره‌شده‌تان را از دست می‌دهید
+و پس از اجرای دوبارهٔ DDD باید دوباره آن‌ها را تنظیم کنید):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ rm -rf ~/.ddd  # Be careful when entering this command!
+$ ddd ./a.out</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_debugging_assembly_code">۳.۵ اشکال‌زدایی کد اسمبلی</h3>
+<div class="paragraph">
+<p>افزون بر اشکال‌زدایی در سطح بالای C و ++C، GDB می‌تواند برنامه را در سطح کد اسمبلی هم اشکال‌زدایی کند.
+با این کار GDB می‌تواند توالی‌های کد دی‌اسمبل‌شدهٔ (<span dir="ltr">disassembled</span>) تابع‌ها را فهرست کند،
+نقطهٔ توقف را در سطح دستورالعمل اسمبلی بگذارد، اجرای برنامه را یک دستورالعمل اسمبلی در هر بار گام‌به‌گام پیش ببرد،
+و مقادیر ذخیره‌شده در ثبات‌های ماشین و در نشانی‌های حافظهٔ پشته و هیپ را هنگام اجرا بررسی کند.
+در این بخش IA32 را زبان اسمبلی نمونه قرار می‌دهیم، اما دستورهای GDB که در اینجا می‌آید
+برای هر زبان اسمبلی‌ای که GCC پشتیبانی می‌کند کاربرد دارد. یادآوری می‌کنیم
+خوانندگان شاید این زیربخش را پس از خواندن بیشتر دربارهٔ کد اسمبلی در فصل‌های بعدی
+سودمندتر بیابند.</p>
+</div>
+<div class="paragraph">
+<p>برنامهٔ کوتاه C زیر را به‌عنوان نمونه به کار می‌بریم:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-nf">main</span><span class="tok-p">(</span><span class="tok-kt">void</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">y</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">+</span><span class="tok-w"> </span><span class="tok-mi">2</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">-</span><span class="tok-w"> </span><span class="tok-mi">14</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-n">y</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-mi">100</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">+</span><span class="tok-w"> </span><span class="tok-n">y</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-mi">6</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>برای کامپایل به فایل اجرایی IA32 از پرچم <code>-m32</code> استفاده کنید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code><span></span>$ gcc -m32 -o simpleops simpleops.c</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>اگر بخواهید، می‌توانید با گزینهٔ خط فرمان <code>-fno-asynchronous-unwind-tables</code> در <code>gcc</code> کامپایل کنید؛
+این گزینه کد IA32ای تولید می‌کند که خواندن و فهمیدنش برای برنامه‌نویس کمی آسان‌تر است:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code><span></span>$ gcc -m32 -fno-asynchronous-unwind-tables -o simpleops simpleops.c</code></pre>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_using_gdb_to_examine_binary_code">۳.۵.۱ بررسی کد دودویی با GDB</h4>
+<div class="paragraph">
+<p>در این بخش چند دستور نمونهٔ GDB را نشان می‌دهیم که برنامهٔ کوتاه C را
+در سطح کد اسمبلی اشکال‌زدایی می‌کنند. جدول زیر بسیاری از دستورهایی را
+که این بخش نشان می‌دهد خلاصه می‌کند:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 40%;"/>
+<col style="width: 60%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">دستور GDB</th>
+<th class="tableblock halign-left valign-top">توضیح</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>break sum</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">گذاشتن نقطهٔ توقف در ابتدای تابع <code>sum</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>break *0x0804851a</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">گذاشتن نقطهٔ توقف در نشانی حافظهٔ <span dir="ltr">0x0804851a</span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>disass main</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">دی‌اسمبل کردن تابع <code>main</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>ni</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">اجرای دستورالعمل بعدی</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>si</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">ورود به درون فراخوانی تابع (گام دستورالعمل، <span dir="ltr">step instruction</span>)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>info registers</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">فهرست‌کردن محتوای ثبات‌ها</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>p $eax</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">چاپ مقدار ذخیره‌شده در ثبات <span dir="ltr">%eax</span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>p  *(int *)($ebp+8)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">چاپ مقدار یک <span dir="ltr">int</span> در نشانی <span dir="ltr">(%ebp+8)</span></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>x/d $ebp+8</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">بررسی محتوای حافظه در یک نشانی</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>ابتدا به اسمبلی IA32 کامپایل کنید و GDB را روی برنامهٔ اجرایی IA32 به نام <code>simpleops</code>
+اجرا کنید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code><span></span>$ gcc -m32 -fno-asynchronous-unwind-tables -o simpleops simpleops.c
+$ gdb ./simpleops</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>سپس در <code>main</code> نقطهٔ توقف بگذارید و با دستور <code>run</code> اجرای برنامه را آغاز کنید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code><span></span>(gdb) break main
+(gdb) run</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>دستور <code>disass</code> بخش‌هایی از برنامه را دی‌اسمبل می‌کند (کد اسمبلی مربوط به آن‌ها را فهرست می‌کند).
+برای مثال، برای دیدن دستورالعمل‌های اسمبلی تابع main:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code><span></span>(gdb) disass main         # Disassemble the main function</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>GDB به برنامه‌نویس اجازه می‌دهد با مرجع‌زدایی نشانی حافظهٔ یک دستورالعمل،
+در تک‌تک دستورالعمل‌های اسمبلی نقطهٔ توقف بگذارد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code><span></span>(gdb) break *0x080483c1   # Set breakpoint at instruction at 0x080483c1</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>می‌توان اجرای برنامه را با <code>si</code> یا <code>ni</code> هر بار یک دستورالعمل اسمبلی پیش برد
+تا دستورالعمل بعدی را (با ورود به درون آن یا بدون ورود) اجرا کند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code><span></span>(gdb) ni     # Execute the next instruction
+
+(gdb) si     # Execute next instruction; if it is a call instruction,
+             # then step into the function</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>دستور <code>si</code> به درون فراخوانی تابع‌ها وارد می‌شود؛ یعنی GDB برنامه را در نخستین دستورالعملِ تابع فراخوانی‌شده متوقف می‌کند.
+دستور <code>ni</code> از آن‌ها می‌گذرد؛ یعنی GDB برنامه را در دستورالعمل بعد از
+دستورالعمل <span dir="ltr">call</span> متوقف می‌کند (پس از آنکه تابع اجرا شد و به فراخواننده بازگشت).</p>
+</div>
+<div class="paragraph">
+<p>برنامه‌نویس می‌تواند مقادیر ذخیره‌شده در ثبات‌های ماشین را با دستور <code>print</code>
+و نام ثبات با پیشوند <code>$</code> چاپ کند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code><span></span>(gdb) print $eax    # print the value stored in register eax</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>دستور <code>display</code> مقادیر را هنگام رسیدن به نقطهٔ توقف خودکار نمایش می‌دهد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code><span></span>(gdb) display $eax
+(gdb) display $edx</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>دستور <code>info registers</code> همهٔ مقادیر ذخیره‌شده در ثبات‌های ماشین را نشان می‌دهد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code><span></span>(gdb) info registers</code></pre>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_using_ddd_to_debug_at_the_assembly_level">۳.۵.۲ اشکال‌زدایی در سطح اسمبلی با DDD</h4>
+<div class="paragraph">
+<p>اشکال‌زدای DDD روی اشکال‌زدایی دیگری (در اینجا GDB) واسط گرافیکی فراهم می‌کند.
+واسط مناسبی برای نمایش کد اسمبلی، دیدن ثبات‌ها و گام‌به‌گام پیش بردن اجرای دستورالعمل‌های IA32 دارد.
+چون DDD برای نمایش کد دی‌اسمبل‌شده، مقادیر ثبات‌ها
+و اعلان فرمان (<span dir="ltr">command prompt</span>) GDB پنجره‌های جداگانه دارد، اشکال‌زدایی در سطح
+کد اسمبلی با آن اغلب آسان‌تر از GDB است.</p>
+</div>
+<div class="paragraph">
+<p>برای اشکال‌زدایی با DDD به‌جای <code>gdb</code> بنویسید <code>ddd</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code><span></span>$ ddd ./simpleops</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>اعلان GDB در پنجرهٔ پایین ظاهر می‌شود و دستورهای GDB را در همان‌جا می‌پذیرد.
+با اینکه برای برخی دستورهای GDB گزینه‌های منو و دکمه هم هست،
+اغلب استفاده از اعلان GDB در پایین آسان‌تر است.</p>
+</div>
+<div class="paragraph">
+<p>DDD نمای کد اسمبلی برنامه را با انتخاب گزینهٔ منوی <em><span dir="ltr">View</span></em> ←
+<em><span dir="ltr">Machine Code Window</span></em> نشان می‌دهد. این گزینه زیرپنجرهٔ تازه‌ای می‌سازد که
+کد اسمبلی برنامه را فهرست می‌کند (احتمالاً می‌خواهید اندازهٔ این پنجره را بزرگ‌تر کنید).</p>
+</div>
+<div class="paragraph">
+<p>برای دیدن همهٔ مقادیر ثبات‌های برنامه در پنجره‌ای جداگانه،
+گزینهٔ منوی <em><span dir="ltr">Status</span></em> ← <em><span dir="ltr">Registers</span></em> را فعال کنید.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_gdb_assembly_code_debugging_commands_and_examples">۳.۵.۳ دستورها و نمونه‌های اشکال‌زدایی کد اسمبلی در GDB</h4>
+<div class="paragraph">
+<p>در ادامه جزئیات و نمونه‌هایی از دستورهای GDB را می‌آوریم که
+برای اشکال‌زدایی در سطح کد اسمبلی سودمندند (برای جزئیات بیشتر دربارهٔ برخی از این دستورها،
+به‌ویژه گزینه‌های قالب‌بندی <code>print</code> و <code>x</code>، بخش
+<a href="#_common_gdb_commands">دستورهای رایج GDB</a> را ببینید):</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>disass</code>: کد اسمبلی یک تابع یا یک بازهٔ نشانی‌ها را دی‌اسمبل می‌کند.</p>
+<div class="listingblock">
+<div class="content">
+<pre>disass &lt;func_name&gt;   # Lists assembly code for function
+disass &lt;start&gt; &lt;end&gt; # Lists assembly instructions between start &amp; end address
+
+disass main          # Disassemble main function
+disass 0x1234 0x1248 # Disassemble instructions between addr 0x1234 &amp; 0x1248</pre>
+</div>
+</div>
+</li>
+<li>
+<p><code>break</code>: در نشانی یک دستورالعمل نقطهٔ توقف می‌گذارد.</p>
+<div class="listingblock">
+<div class="content">
+<pre>break *0x80dbef10  # Sets breakpoint at the instruction at address 0x80dbef10</pre>
+</div>
+</div>
+</li>
+<li>
+<p><code>stepi</code> (<code>si</code>)، <code>nexti</code> (<code>ni</code>) :</p>
+<div class="listingblock">
+<div class="content">
+<pre>stepi, si          # Execute next machine code instruction,
+                   # stepping into function call if it is a call instr
+nexti,  ni         # Execute next machine code instruction,
+                   # treating function call as a single instruction</pre>
+</div>
+</div>
+</li>
+<li>
+<p><code>info registers</code>: همهٔ مقادیر ثبات‌ها را فهرست می‌کند.</p>
+</li>
+<li>
+<p><code>print</code>: مقدار یک عبارت را نمایش می‌دهد.</p>
+<div class="listingblock">
+<div class="content">
+<pre>print $eax                # Print the value stored in the eax register
+print *(int *)0x8ff4bc10  # Print int value stored at memory addr 0x8ff4bc10</pre>
+</div>
+</div>
+</li>
+<li>
+<p><code>x</code>     محتوای مکان حافظه را با گرفتن یک نشانی نمایش می‌دهد.
+به یاد داشته باشید که قالب <code>x</code> ماندگار است و باید صریحاً تغییر داده شود.</p>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) x $ebp-4      # Examine memory at address: (contents of register ebp)-4
+                    # if the location stores an address x/a, an int x/wd, ...
+
+(gdb) x/s 0x40062d  # Examine the memory location 0x40062d as a string
+0x40062d   "Hello There"
+
+(gdb) x/4c 0x40062d # Examine the first 4 char memory locations
+                    # starting at address 0x40062d
+0x40062d   72 'H'  101 'e' 108 'l' 108 'l'
+
+(gdb) x/d 0x40062d  # Examine the memory location 0x40062d in decimal
+0x40062d   72       # NOTE: units is 1 byte, set by previous x/4c command
+
+(gdb) x/wd 0x400000 # Examine memory location 0x400000 as 4 bytes in decimal
+0x400000   100      # NOTE: units was 1 byte set, need to reset to w</pre>
+</div>
+</div>
+</li>
+<li>
+<p><code>set</code>: محتوای مکان‌های حافظه و ثبات‌ها را تنظیم می‌کند.</p>
+<div class="listingblock">
+<div class="content">
+<pre>set $eax = 10                 Set the value of register eax to 10
+set $esp = $esp + 4           Pop a 4-byte value off the stack
+set *(int *)0x8ff4bc10 = 44   Store 44 at address 0x8ff4bc10</pre>
+</div>
+</div>
+</li>
+<li>
+<p><code>display</code>: هر بار که به نقطهٔ توقف می‌رسیم یک عبارت را چاپ می‌کند.</p>
+<div class="listingblock">
+<div class="content">
+<pre>display $eax         Display value of register eax</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_quick_summary_of_common_commands_for_assembly_debugging">۳.۵.۴ خلاصهٔ سریع دستورهای رایج اشکال‌زدایی اسمبلی</h4>
+<div class="listingblock">
+<div class="content">
+<pre>$ ddd ./a.out
+(gdb) break main
+(gdb) run
+
+(gdb) disass main         # Disassemble the main function
+(gdb) break sum           # Set a breakpoint at the beginning of a function
+(gdb) cont                # Continue execution of the program
+(gdb) break *0x0804851a   # Set a breakpoint at memory address 0x0804851a
+(gdb) ni                  # Execute the next instruction
+(gdb) si                  # Step into a function call (step instruction)
+(gdb) info registers      # List the register contents
+(gdb) p $eax              # Print the value stored in register %eax
+(gdb) p  *(int *)($ebp+8) # Print out value of an int at addr (%ebp+8)
+(gdb) x/d $ebp+8          # Examine the contents of memory at the given
+                          #  address (/d: prints the value as an int)
+(gdb) x/s 0x0800004       # Examine contents of memory at address as a string
+(gdb) x/wd 0xff5634       # After x/s, the unit size is 1 byte, so if want
+                          # to examine as an int specify both the width w &amp; d</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_debugging_multithreaded_programs_with_gdb">۳.۶ اشکال‌زدایی برنامه‌های چندنخی با GDB</h3>
+<div class="paragraph">
+<p>اشکال‌زدایی برنامه‌های چندنخی به‌دلیل وجود چند جریان اجرا
+و برهم‌کنش میان نخ‌هایی که هم‌زمان اجرا می‌شوند، می‌تواند دشوار باشد. در ادامه چند توصیهٔ کلی
+می‌آوریم که اشکال‌زدایی برنامه‌های چندنخی را کمی آسان‌تر می‌کند:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>تا جای ممکن نسخه‌ای از برنامه را اشکال‌زدایی کنید که کم‌ترین تعداد نخ را دارد.</p>
+</li>
+<li>
+<p>هنگام افزودن دستورهای <code>printf</code> برای اشکال‌زدایی به کد، شناسهٔ نخ در حال اجرا را هم چاپ کنید
+تا معلوم شود کدام نخ چاپ می‌کند، و خط را با <code>\n</code> به پایان ببرید.</p>
+</li>
+<li>
+<p>با اینکه فقط یکی از نخ‌ها اطلاعات خودش و اطلاعات مشترک را چاپ کند، حجم خروجی اشکال‌زدایی را محدود کنید. برای مثال،
+اگر هر نخ شناسهٔ منطقی‌اش را
+در متغیر محلی‌ای به نام <code>my_tid</code> نگه می‌دارد، می‌توان با یک جملهٔ شرطی روی
+مقدار <code>my_tid</code> چاپ خروجی اشکال‌زدایی را به یک نخ محدود کرد،
+چنان‌که در نمونهٔ زیر می‌بینید:</p>
+</li>
+</ul>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-k">if</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">my_tid</span><span class="tok-w"> </span><span class="tok-o">==</span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"Tid:%d: value of count is %d and my i is %d</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">my_tid</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">count</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-n">fflush</span><span class="tok-p">(</span><span class="tok-n">stdout</span><span class="tok-p">);</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_gdb_and_pthreads">۳.۶.۱ GDB و Pthreads</h4>
+<div class="paragraph">
+<p>اشکال‌زدای GDB برای اشکال‌زدایی برنامه‌های نخ‌دار پشتیبانی ویژه دارد؛
+از جمله گذاشتن نقطهٔ توقف برای نخ‌های جداگانه و
+بررسی پشتهٔ هر نخ. نکته‌ای که هنگام
+اشکال‌زدایی برنامه‌های Pthreads در GDB باید به یاد داشت این است که
+هر نخ دست‌کم سه شناسه دارد:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>شناسهٔ نخ در کتابخانهٔ Pthreads (مقدار <code>pthread_t</code> آن).</p>
+</li>
+<li>
+<p>شناسهٔ فرایند سبک (<span dir="ltr">lightweight process, LWP</span>) نخ در سیستم‌عامل. سیستم‌عامل تا حدی از این شناسه برای
+پیگیری این نخ به‌منظور زمان‌بندی استفاده می‌کند.</p>
+</li>
+<li>
+<p>شناسهٔ نخ در GDB. هنگام مشخص‌کردن یک
+نخ خاص در دستورهای GDB باید از همین شناسه استفاده کرد.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>رابطهٔ دقیق میان شناسه‌های نخ ممکن است از یک سیستم‌عامل و پیاده‌سازی کتابخانهٔ Pthreads به دیگری فرق کند، اما
+در بیشتر سیستم‌ها میان شناسهٔ Pthreads، شناسهٔ LWP و
+شناسهٔ نخ در GDB تناظری یک‌به‌یک‌به‌یک وجود دارد.</p>
+</div>
+<div class="paragraph">
+<p>در اینجا چند مبحث پایه‌ای GDB را برای اشکال‌زدایی برنامه‌های نخ‌دار ارائه می‌کنیم.
+برای اطلاعات بیشتر،
+<a href="http://www.sourceware.org/gdb/current/onlinedocs/gdb/Threads.html#Threads">اشکال‌زدایی برنامه‌های نخ‌دار در GDB</a>
+را ببینید.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_gdb_thread_specific_commands">۳.۶.۲ دستورهای ویژهٔ نخ در GDB:</h4>
+<div class="ulist">
+<ul>
+<li>
+<p>فعال‌کردن چاپ رویدادهای آغاز و پایان نخ:</p>
+<div class="listingblock">
+<div class="content">
+<pre>set print thread-events</pre>
+</div>
+</div>
+</li>
+<li>
+<p>فهرست‌کردن همهٔ نخ‌های موجود در برنامه (شمارهٔ نخ در GDB
+نخستین مقدار فهرست است و نخی که به نقطهٔ توقف رسیده
+با <code>*</code> مشخص می‌شود):</p>
+<div class="listingblock">
+<div class="content">
+<pre>info threads</pre>
+</div>
+</div>
+</li>
+<li>
+<p>برای رفتن به بافت اجرای (<span dir="ltr">execution context</span>) یک نخ مشخص (مثلاً برای بررسی پشتهٔ آن
+هنگام اجرای <code>where</code>)، نخ را با شناسه‌اش مشخص کنید:</p>
+<div class="listingblock">
+<div class="content">
+<pre>thread &lt;threadno&gt;
+
+thread 12        # Switch to thread 12's execution context
+where            # Thread 12's stack trace</pre>
+</div>
+</div>
+</li>
+<li>
+<p>گذاشتن نقطهٔ توقف فقط برای یک نخ مشخص. نخ‌های دیگری که
+در نقطه‌ای از کد که نقطهٔ توقف در آن گذاشته شده اجرا می‌شوند،
+باعث توقف برنامه و چاپ اعلان GDB نمی‌شوند:</p>
+<div class="listingblock">
+<div class="content">
+<pre>break &lt;where&gt; thread &lt;threadno&gt;
+
+break foo thread 12    # Break when thread 12 executes function foo</pre>
+</div>
+</div>
+</li>
+<li>
+<p>برای اعمال یک دستور مشخص GDB روی همهٔ نخ‌ها یا زیرمجموعه‌ای از آن‌ها،
+پیشوند <code>thread apply &lt;threadno | all&gt;</code> را به دستور GDB اضافه کنید؛ در اینجا <code>threadno</code>
+به شناسهٔ نخ در GDB اشاره دارد:</p>
+<div class="listingblock">
+<div class="content">
+<pre>thread apply &lt;threadno|all&gt; command</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>این روش برای هر دستور GDB کار نمی‌کند، به‌ویژه برای گذاشتن نقطهٔ توقف،
+پس برای گذاشتن نقطهٔ توقف ویژهٔ یک نخ از این نحو استفاده کنید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>break &lt;where&gt; thread &lt;threadno&gt;</pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>GDB به‌طور پیش‌فرض با رسیدن به یک نقطهٔ توقف همهٔ نخ‌ها را متوقف می‌کند تا وقتی که کاربر
+<code>cont</code> را بزند. کاربر می‌تواند این رفتار را تغییر دهد و از GDB بخواهد فقط
+نخ‌هایی را متوقف کند که به نقطهٔ توقف رسیده‌اند و بگذارد نخ‌های دیگر به اجرا ادامه دهند.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_examples">۳.۶.۳ نمونه‌ها:</h4>
+<div class="paragraph">
+<p>چند دستور GDB و خروجی اجرای GDB را روی یک فایل اجرایی چندنخی نشان می‌دهیم
+که از فایل <a href="book/modules/C_debug/assets/attachments/racecond.c">racecond.c</a> کامپایل شده است.</p>
+</div>
+<div class="paragraph">
+<p>این برنامهٔ خطادار در دسترسی به متغیر اشتراکی <code>count</code> همگام‌سازی ندارد.
+در نتیجه اجراهای مختلف برنامه مقدار نهایی متفاوتی برای <code>count</code> تولید می‌کنند،
+که نشانهٔ وجود شرایط رقابتی (<span dir="ltr">race condition</span>) است. برای مثال، این دو اجرای برنامه با پنج نخ
+نتیجه‌های متفاوتی داده‌اند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>./a.out 5
+hello I'm thread 0 with pthread_id 139673141077760
+hello I'm thread 3 with pthread_id 139673115899648
+hello I'm thread 4 with pthread_id 139673107506944
+hello I'm thread 1 with pthread_id 139673132685056
+hello I'm thread 2 with pthread_id 139673124292352
+count = 159276966
+
+./a.out 5
+hello I'm thread 0 with pthread_id 140580986918656
+hello I'm thread 1 with pthread_id 140580978525952
+hello I'm thread 3 with pthread_id 140580961740544
+hello I'm thread 2 with pthread_id 140580970133248
+hello I'm thread 4 with pthread_id 140580953347840
+count = 132356636</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>راه‌حل این است که دسترسی به <code>count</code> را با یک متغیر <code>pthread_mutex_t</code>
+درون یک ناحیهٔ بحرانی (<span dir="ltr">critical section</span>) قرار دهیم.
+اگر کاربر نتوانسته باشد این راه‌حل را فقط با بررسی کد C ببیند،
+اجرا در GDB و گذاشتن نقطهٔ توقف پیرامون دسترسی‌ها
+به متغیر <code>count</code> ممکن است به برنامه‌نویس کمک کند مشکل را بیابد.</p>
+</div>
+<div class="paragraph">
+<p>در ادامه چند دستور نمونه از یک اجرای GDB روی این برنامه آمده است:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>(gdb) break worker_loop   # Set a breakpoint for all spawned threads
+(gdb) break 77 thread 4   # Set a breakpoint just for thread 4
+(gdb) info threads        # List information about all threads
+(gdb) where               # List stack of thread that hit the breakpoint
+(gdb) print i             # List values of its local variable i
+(gdb) thread 2            # Switch to different thread's (2) context
+(gdb) print i             # List thread 2's local variables i</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>نمونهٔ بعدی بخشی از خروجی اجرای GDB روی برنامهٔ <code>racecond</code>
+با ۳ نخ (<code>run 3</code>) را نشان می‌دهد و دستورهای نخ در GDB را
+در متن یک نشست اشکال‌زدایی GDB نمایش می‌دهد.
+نخ اصلی همیشه نخ شمارهٔ ۱ در GDB است و سه نخ ایجادشده
+نخ‌های شمارهٔ ۲ تا ۴ در GDB هستند.</p>
+</div>
+<div class="paragraph">
+<p>هنگام اشکال‌زدایی برنامه‌های چندنخی، کاربر GDB باید در زمان صدور دستورها
+حواسش باشد کدام نخ‌ها وجود دارند. برای مثال، وقتی به نقطهٔ توقف در
+<code>main</code> می‌رسیم، فقط نخ ۱ (نخ اصلی) وجود دارد. در نتیجه کاربر GDB
+باید صبر کند تا نخ‌ها ساخته شوند و سپس نقطهٔ توقفی فقط برای
+یک نخ مشخص بگذارد (در این نمونه نقطهٔ توقف فقط برای نخ ۴ در
+خط ۷۷ برنامه گذاشته شده است). هنگام مشاهدهٔ این خروجی توجه کنید که نقطه‌های توقف چه زمانی
+گذاشته و حذف می‌شوند، و به مقدار متغیر محلی <code>i</code> در هر نخ دقت کنید
+وقتی بافت نخ‌ها با دستور <code>thread</code> در GDB عوض می‌شود:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ gcc -g racecond.c -pthread
+
+$ gdb ./a.out
+(gdb) break main
+Breakpoint 1 at 0x919: file racecond.c, line 28.
+(gdb) run 3
+Starting program: ...
+[Thread debugging using libthread_db enabled] ...
+
+Breakpoint 1, main (argc=2, argv=0x7fffffffe388) at racecond.c:28
+28	    if (argc != 2) {
+(gdb) list 76
+71	  myid = *((int *)arg);
+72
+73	  printf("hello I'm thread %d with pthread_id %lu\n",
+74	      myid, pthread_self());
+75
+76	  for (i = 0; i &lt; 10000; i++) {
+77	      count += i;
+78	  }
+79
+80	  return (void *)0;
+
+(gdb) break 76
+Breakpoint 2 at 0x555555554b06: file racecond.c, line 76.
+(gdb) cont
+Continuing.
+
+[New Thread 0x7ffff77c4700 (LWP 5833)]
+hello I'm thread 0 with pthread_id 140737345505024
+[New Thread 0x7ffff6fc3700 (LWP 5834)]
+hello I'm thread 1 with pthread_id 140737337112320
+[New Thread 0x7ffff67c2700 (LWP 5835)]
+[Switching to Thread 0x7ffff77c4700 (LWP 5833)]
+
+Thread 2 "a.out" hit Breakpoint 2, worker_loop (arg=0x555555757280)
+    at racecond.c:76
+76	  for (i = 0; i &lt; 10000; i++) {
+(gdb) delete 2
+
+(gdb) break 77 thread 4
+Breakpoint 3 at 0x555555554b0f: file racecond.c, line 77.
+(gdb) cont
+Continuing.
+
+hello I'm thread 2 with pthread_id 140737328719616
+[Switching to Thread 0x7ffff67c2700 (LWP 5835)]
+
+Thread 4 "a.out" hit Breakpoint 3, worker_loop (arg=0x555555757288)
+    at racecond.c:77
+77	      count += i;
+(gdb) print i
+$2 = 0
+(gdb) cont
+Continuing.
+[Switching to Thread 0x7ffff67c2700 (LWP 5835)]
+
+Thread 4 "a.out" hit Breakpoint 3, worker_loop (arg=0x555555757288)
+    at racecond.c:77
+77	      count += i;
+(gdb) print i
+$4 = 1
+
+(gdb) thread 3
+[Switching to thread 3 (Thread 0x7ffff6fc3700 (LWP 5834))]
+#0  0x0000555555554b12 in worker_loop (arg=0x555555757284) at racecond.c:77
+77	      count += i;
+(gdb) print i
+$5 = 0
+
+(gdb) thread 2
+[Switching to thread 2 (Thread 0x7ffff77c4700 (LWP 5833))]
+#0  worker_loop (arg=0x555555757280) at racecond.c:77
+77	      count += i;
+(gdb) print i
+$6 = 1</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_summary_3">۳.۷ جمع‌بندی</h3>
+<div class="paragraph">
+<p>این فصل پایان بحث ما دربارهٔ زبان برنامه‌نویسی C است. در مقایسه با
+دیگر زبان‌های برنامه‌نویسی سطح بالا، C زبان نسبتاً کوچکی است که چند ساختار پایه دارد
+و برنامه‌نویس برنامه‌اش را از روی آن‌ها می‌سازد. چون انتزاع‌های زبان C
+به کد ماشینی که کامپیوتر اجرا می‌کند نزدیک‌ترند، برنامه‌نویس C می‌تواند کدی بنویسد که
+بسیار کارآمدتر از کد معادلی اجرا شود که با انتزاع‌های سطح بالاتر
+در زبان‌های برنامه‌نویسی دیگر نوشته شده است. به‌ویژه، برنامه‌نویس C
+کنترل بسیار بیشتری بر نحوهٔ استفادهٔ برنامه‌اش از حافظه دارد، که می‌تواند
+تأثیر چشمگیری بر عملکرد برنامه بگذارد. C زبان برنامه‌نویسی سیستمی است، آنجا که کنترل سطح پایین و کارایی
+حیاتی‌اند.</p>
+</div>
+<div class="paragraph">
+<p>در فصل‌های بعدی از نمونه‌های C استفاده می‌کنیم تا نشان دهیم یک سیستم کامپیوتری
+چگونه برای اجرای برنامه طراحی شده است.</p>
+</div>
+</div>
+</div>
+</div>

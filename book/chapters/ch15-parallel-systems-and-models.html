@@ -1,0 +1,1306 @@
+<div class="sect1">
+<h2 id="_looking_ahead_other_parallel_systems_and_parallel_programming_models">فصل ۱۵: نگاهی به آینده: دیگر سیستم‌های موازی و مدل‌های برنامه‌نویسی موازی</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>در <a href="#_leveraging_shared_memory_in_the_multicore_era">فصل پیشین</a> دربارهٔ موازی‌سازی با حافظهٔ اشتراکی (<span dir="ltr">shared memory</span>) و برنامه‌نویسی چندنخی (<span dir="ltr">multithreaded</span>) صحبت کردیم. در این فصل، مدل‌ها و زبان‌های برنامه‌نویسی موازیِ دیگری را معرفی می‌کنیم که برای رده‌های متفاوتی از معماری به کار می‌روند. به‌طور مشخص، نخست موازی‌سازی را برای شتاب‌دهنده‌های سخت‌افزاری (<span dir="ltr">hardware accelerators</span>) بررسی می‌کنیم، با تمرکز بر واحدهای پردازش گرافیکی (<span dir="ltr">graphics processing units</span>، به‌اختصار GPU) و محاسبات همه‌منظوره روی GPU (<span dir="ltr">general-purpose computing on GPUs</span>، به‌اختصار GPGPU) و با CUDA به‌عنوان نمونه؛ سپس سیستم‌های حافظهٔ توزیع‌شده (<span dir="ltr">distributed memory</span>) و ارسال پیام (<span dir="ltr">message passing</span>) را با MPI به‌عنوان نمونه می‌بینیم؛ و در پایان به رایانش ابری (<span dir="ltr">cloud computing</span>) می‌پردازیم، با MapReduce و Apache Spark به‌عنوان نمونه.</p>
+</div>
+<h3 class="discrete" id="_a_whole_new_world_flynns_taxonomy_of_architecture">دنیایی کاملاً تازه: طبقه‌بندی فلین برای معماری‌ها</h3>
+<div class="paragraph">
+<p><strong>طبقه‌بندی فلین</strong> (<span dir="ltr">Flynn’s taxonomy</span>) را معمولاً برای توصیف چشم‌انداز کلی معماری‌های کامپیوتری امروز به کار می‌برند (<a href="#Flynn">شکل ۲۱۵</a>).</p>
+</div>
+<div class="imageblock text-center" id="Flynn">
+<div class="content">
+<img alt="طبقه‌بندی فلین از دو محور مستقل تشکیل شده است" src="images/flynn.png" width="450"/>
+</div>
+<div class="title">شکل ۲۱۵. طبقه‌بندی فلین شیوه‌هایی را که یک پردازنده دستورها را به کار می‌گیرد دسته‌بندی می‌کند.</div>
+</div>
+<div class="paragraph">
+<p>محور افقی به جریان داده و محور عمودی به جریان دستورالعمل‌ها اشاره دارد. <strong>جریان</strong> (<span dir="ltr">stream</span>) در اینجا شارِ داده‌ها یا دستورالعمل‌هاست. <strong>جریان واحد</strong> (<span dir="ltr">single stream</span>) در هر واحد زمان یک عنصر صادر می‌کند، مانند یک صف (<span dir="ltr">queue</span>). در مقابل، <strong>جریان‌های چندگانه</strong> (<span dir="ltr">multiple streams</span>) معمولاً در هر واحد زمان عنصرهای بسیاری صادر می‌کنند (چند صف را در نظر بگیرید). بنابراین جریان دستورالعمل واحد (SI) در هر واحد زمان یک دستورالعمل صادر می‌کند، در حالی که جریان دستورالعمل چندگانه (MI) در هر واحد زمان دستورالعمل‌های بسیاری صادر می‌کند. همین‌طور، جریان داده واحد (SD) در هر واحد زمان یک عنصر داده صادر می‌کند، در حالی که جریان داده چندگانه (MD) در هر واحد زمان عنصرهای داده‌ای بسیاری صادر می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>بر پایهٔ نوع جریان‌هایی که یک پردازنده به کار می‌گیرد، می‌توان آن را در یکی از چهار دسته جای داد:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>SISD</strong>: سیستم‌های یک‌دستورالعمل/یک‌داده یک واحد کنترل (<span dir="ltr">control unit</span>) دارند که یک جریان از دستورالعمل‌ها را پردازش می‌کند، و بنابراین در هر لحظه فقط یک دستورالعمل را اجرا می‌کنند. به همین ترتیب، پردازنده فقط یک جریان داده را پردازش می‌کند، یعنی هر بار یک واحد داده. بیشتر پردازنده‌هایی که پیش از اواسط دههٔ ۲۰۰۰ میلادی در بازار بودند، ماشین‌های SISD بودند.</p>
+</li>
+<li>
+<p><strong>MISD</strong>: سیستم‌های چنددستورالعمل/یک‌داده چند واحد دستورالعمل دارند که روی یک جریان داده کار می‌کنند. سیستم‌های MISD را معمولاً برای افزودن تحمل‌پذیری خطا (<span dir="ltr">fault tolerance</span>) به سیستم‌های حیاتی طراحی می‌کردند؛ مانند برنامه‌های کنترل پرواز شاتل‌های ناسا (<span dir="ltr">NASA</span>). با این همه، امروزه ماشین‌های MISD در عمل بسیار کم به کار می‌روند.</p>
+</li>
+<li>
+<p><strong>SIMD</strong>: سیستم‌های یک‌دستورالعمل/چنددادده <em>همان</em> دستورالعمل را هم‌زمان و به‌صورت گام‌به‌گام هم‌زمان (<span dir="ltr">lockstep</span>) روی چند داده اجرا می‌کنند. در اجرای «گام‌به‌گام»، همهٔ دستورالعمل‌ها در یک صف قرار می‌گیرند و داده‌ها میان واحدهای محاسباتی مختلف پخش می‌شوند. هنگام اجرا، هر واحد محاسباتی نخستین دستورالعمل صف را هم‌زمان با بقیه اجرا می‌کند، سپس دستورالعمل بعدی را، و بعد دستورالعمل بعد از آن، و همین‌طور تا آخر. شناخته‌شده‌ترین نمونهٔ معماری SIMD واحد پردازش گرافیکی است. ابرکامپیوترهای نخستین نیز از معماری SIMD پیروی می‌کردند. دربارهٔ GPUها در <a href="#_GPUs">بخش بعد</a> بیشتر صحبت می‌کنیم.</p>
+</li>
+<li>
+<p><strong>MIMD</strong>: سیستم‌های چنددستورالعمل/چنددادده پرکاربردترین ردهٔ معماری‌اند. آن‌ها بسیار انعطاف‌پذیرند و می‌توانند روی چند جریان دستورالعمل یا چند جریان داده کار کنند. از آن‌جا که تقریباً همهٔ کامپیوترهای امروزی CPUهای چندهسته‌ای دارند، بیشتر آن‌ها در شمار ماشین‌های MIMD طبقه‌بندی می‌شوند. ردهٔ دیگری از سیستم‌های MIMD، یعنی سیستم‌های حافظهٔ توزیع‌شده، را در <a href="#_distributed_memory_systems_message_passing_and_mpi">بخش ۱۵.۲</a> بررسی می‌کنیم.</p>
+</li>
+</ul>
+</div>
+<div class="sect2">
+<h3 id="_GPUs">۱۵.۱ محاسبات ناهمگن: شتاب‌دهنده‌های سخت‌افزاری، محاسبات GPGPU و CUDA</h3>
+<div class="paragraph">
+<p><strong>محاسبات ناهمگن</strong> (<span dir="ltr">heterogeneous computing</span>) یعنی محاسبه با چند واحد پردازشِ متفاوت که در یک کامپیوتر وجود دارند. این واحدهای پردازش اغلب ISAهای متفاوتی دارند؛ بعضی را سیستم‌عامل مدیریت می‌کند و بعضی را نه. معمولاً محاسبات ناهمگن به این معناست که برای محاسبات موازی، هم از هسته‌های CPU کامپیوتر و هم از یک یا چند واحد شتاب‌دهندهٔ آن بهره گرفته شود؛ واحدهایی مانند <strong>واحدهای پردازش گرافیکی</strong> (<span dir="ltr">graphics processing units</span>، به‌اختصار GPU) یا <strong>آرایه‌های گیت برنامه‌پذیر میدانی</strong> (<span dir="ltr">field programmable gate arrays</span>، به‌اختصار FPGA)<sup>۱</sup>.</p>
+</div>
+<div class="paragraph">
+<p>امروزه توسعه‌دهندگان بیش از پیش برای مسئله‌های بزرگی که داده‌محور و محاسبه‌محورند، راه‌حل‌های ناهمگن پیاده‌سازی می‌کنند. این‌گونه مسئله‌ها در محاسبات علمی بسیار فراوان‌اند و در دامنهٔ متنوع‌تری از کاربردها نیز دیده می‌شوند، از پردازش کلان‌داده (<span dir="ltr">Big Data</span>) گرفته تا تحلیل و استخراج اطلاعات. برنامه‌نویس با بهره‌گیری از توان پردازشی هم CPU و هم واحدهای شتاب‌دهنده‌ای که روی کامپیوتر در دسترس‌اند، می‌تواند درجهٔ اجرای موازی برنامه‌اش را بالا ببرد و در نتیجه به عملکرد و مقیاس‌پذیری بهتری برسد.</p>
+</div>
+<div class="paragraph">
+<p>در این بخش، محاسبات ناهمگن را با استفاده از شتاب‌دهنده‌های سخت‌افزاری برای پشتیبانی از محاسبات موازی همه‌منظوره معرفی می‌کنیم. تمرکز ما بر GPUها و زبان برنامه‌نویسی CUDA است.</p>
+</div>
+<div class="sect3">
+<h4 id="_hardware_accelerators">۱۵.۱.۱ شتاب‌دهنده‌های سخت‌افزاری</h4>
+<div class="paragraph">
+<p>کامپیوترها افزون بر CPU، واحدهای پردازش دیگری هم دارند که برای انجام کارهای مشخصی طراحی شده‌اند. این واحدها مانند CPU واحدهای پردازش همه‌منظوره نیستند، بلکه سخت‌افزارهایی ویژه‌منظوره‌اند که برای پیاده‌سازی قابلیت‌هایی بهینه شده‌اند که یا مخصوص دستگاه‌های معینی است یا برای انجام انواع تخصصی پردازش در سیستم به کار می‌رود. FPGAها، پردازنده‌های Cell و GPUها سه نمونه از این‌گونه واحدهای پردازش‌اند.</p>
+</div>
+<div class="sect4">
+<h5 id="_fpgas">FPGAها</h5>
+<div class="paragraph">
+<p>FPGA یک مدار مجتمع است که از گیت‌ها، حافظه و اجزای اتصال داخلی تشکیل شده است. FPGAها بازبرنامه‌پذیرند؛ یعنی می‌توان آن‌ها را دوباره پیکربندی کرد تا قابلیت مشخصی را در سخت‌افزار پیاده کنند، و اغلب برای ساخت نمونهٔ اولیهٔ مدارهای مجتمع کاربرد‌ویژه (<span dir="ltr">application-specific integrated circuits</span>، به‌اختصار ASIC) به کار می‌روند. FPGAها معمولاً برای اجرا به توان کمتری از یک CPU کامل نیاز دارند و در نتیجه کارکردی کم‌مصرف دارند. از جمله شیوه‌هایی که FPGAها در سیستم کامپیوتری به کار گرفته می‌شوند می‌توان به این موارد اشاره کرد: کنترلر دستگاه، پردازش داده‌های حسگر، رمزنگاری، و آزمودن طراحی‌های سخت‌افزاری تازه (چون بازبرنامه‌پذیرند، طراحی‌ها را می‌توان روی FPGA پیاده‌سازی، اشکال‌زدایی و آزمایش کرد). یک FPGA را می‌توان به‌صورت مداری با شمار زیادی واحد پردازش ساده طراحی کرد. FPGAها همچنین دستگاه‌هایی با تأخیر کم‌اند و می‌توان آن‌ها را مستقیماً به گذرگاه‌های سیستم وصل کرد. به همین دلیل، برای پیاده‌سازی محاسبات موازیِ بسیار سریع به کار رفته‌اند؛ محاسباتی که از الگوهای منظمِ پردازش موازی مستقل روی چند کانال ورودی داده تشکیل می‌شوند. با این حال، بازبرنامه‌ریزی FPGAها زمان زیادی می‌برد و کاربردشان محدود است به پشتیبانی از اجرای سریع بخش‌های معینی از بارهای کاری موازی یا اجرای یک بار کاری ثابت<sup>۲</sup>.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_gpus_and_cell_processors">GPUها و پردازنده‌های Cell</h5>
+<div class="paragraph">
+<p>پردازندهٔ Cell یک پردازندهٔ چندهسته‌ای است که از یک پردازندهٔ همه‌منظوره و چند هم‌پردازنده تشکیل می‌شود؛ هم‌پردازنده‌هایی که برای شتاب‌دادن به نوع مشخصی از محاسبه، مانند پردازش چندرسانه‌ای، تخصصی شده‌اند. سیستم بازی Sony PlayStation 3 نخستین معماری Cell بود که از هم‌پردازنده‌های Cell برای گرافیک سریع بهره می‌گرفت.</p>
+</div>
+<div class="paragraph">
+<p>GPUها محاسبات گرافیک کامپیوتری انجام می‌دهند — روی داده‌های تصویر کار می‌کنند تا رندر (<span dir="ltr">rendering</span>) گرافیک و پردازش تصویر با سرعت بالا ممکن شود. یک GPU نتایجش را در بافر فریم (<span dir="ltr">frame buffer</span>) می‌نویسد که داده‌ها را به نمایشگر کامپیوتر می‌رساند. امروزه، به‌پشتوانهٔ برنامه‌های بازی کامپیوتری، GPUهای پیشرفته به‌طور استاندارد در سیستم‌های رومیزی و لپ‌تاپ‌ها وجود دارند.</p>
+</div>
+<div class="paragraph">
+<p>در اواسط دههٔ ۲۰۰۰ میلادی، پژوهشگران محاسبات موازی به توانایی بالقوهٔ شتاب‌دهنده‌ها پی بردند: می‌توان آن‌ها را در کنار هسته‌های CPU کامپیوتر به کار گرفت تا از محاسبات موازی همه‌منظوره پشتیبانی شود.</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_gpu_architecture_overview">۱۵.۱.۲ نگاهی کلی به معماری GPU</h4>
+<div class="paragraph">
+<p>سخت‌افزار GPU برای گرافیک کامپیوتری و پردازش تصویر طراحی شده است. از نظر تاریخی، توسعهٔ GPU را صنعت بازی‌های ویدیویی پیش برده است. برای پشتیبانی از گرافیک با جزئیات بیشتر و رندر سریع‌ترِ فریم‌ها، یک دستگاه GPU از هزاران پردازندهٔ ویژه‌منظوره تشکیل شده که به‌طور خاص برای دست‌کاری کارآمد داده‌های تصویر طراحی شده‌اند، مثلاً مقدار تک‌تک پیکسل‌های (<span dir="ltr">pixels</span>) یک تصویر دوبعدی، به‌صورت موازی.</p>
+</div>
+<div class="paragraph">
+<p>مدل اجرای سخت‌افزاری‌ای که GPUها پیاده‌سازی می‌کنند <strong>یک‌دستورالعمل/چندنخ</strong> (<span dir="ltr">single instruction/multiple thread</span>، به‌اختصار SIMT) است، گونه‌ای از SIMD. SIMT مانند SIMD چندنخی است، به این معنا که یک دستورالعمل را چند نخ که روی واحدهای پردازش اجرا می‌شوند، به‌صورت گام‌به‌گام هم‌زمان اجرا می‌کنند. در SIMT، شمار کل نخ‌ها می‌تواند از شمار کل واحدهای پردازش بیشتر باشد؛ بنابراین برای اجرای یک رشتهٔ یکسان از دستورالعمل‌ها، باید چند گروه از نخ‌ها روی پردازنده‌ها زمان‌بندی شوند.</p>
+</div>
+<div class="paragraph">
+<p>برای نمونه، GPUهای NVIDIA از چند چندپردازندهٔ جریانی (<span dir="ltr">streaming multiprocessors</span>، به‌اختصار SM) تشکیل شده‌اند که هرکدام واحدهای کنترل اجرا و فضای حافظهٔ خود را دارد (ثبات‌ها، حافظهٔ نهان L1 و حافظهٔ اشتراکی). هر SM از چند هستهٔ پردازندهٔ اسکالر (<span dir="ltr">scalar processor</span>، به‌اختصار SP) تشکیل می‌شود. SM یک زمان‌بند وارپ هم دارد که <strong>وارپ‌ها</strong> (<span dir="ltr">warps</span>)، یعنی مجموعه‌هایی از نخ‌های برنامه، را زمان‌بندی می‌کند تا روی هسته‌های SP آن به‌صورت گام‌به‌گام هم‌زمان اجرا شوند. در اجرای گام‌به‌گام هم‌زمان، هر نخِ یک وارپ در هر چرخه همان دستورالعمل را اجرا می‌کند، اما روی داده‌ای متفاوت. برای مثال، اگر برنامه‌ای یک تصویر رنگی را به تصویر خاکستری تبدیل کند، هر نخ در یک وارپ در یک زمان واحد همان رشتهٔ دستورالعمل‌ها را اجرا می‌کند تا مقدار RGB یک پیکسل را به معادل خاکستری‌اش تغییر دهد. هر نخ در وارپ این دستورالعمل‌ها را روی مقدار داده‌ای متفاوتِ یک پیکسل اجرا می‌کند، و حاصل آن است که چند پیکسل از تصویر به‌صورت موازی به‌روز می‌شوند. چون نخ‌ها گام‌به‌گام هم‌زمان اجرا می‌شوند، می‌توان طراحی پردازنده را ساده کرد، به‌طوری که چند هسته واحدهای کنترل دستورالعمل یکسانی را به اشتراک بگذارند. هر واحد شامل حافظهٔ نهان و چند ثبات است که برای نگه‌داشتن داده‌ها به کار می‌برد، تا هسته‌های پردازش موازی آن‌ها را به‌صورت گام‌به‌گام هم‌زمان دست‌کاری کنند.</p>
+</div>
+<div class="paragraph">
+<p><a href="#Figgpuarch">شکل ۲۱۶</a> معماری ساده‌شدهٔ یک GPU را نشان می‌دهد که نمایی تفصیلی از یکی از واحدهای SM آن را هم دربر دارد. هر SM از چند هستهٔ SP، یک زمان‌بند وارپ، یک واحد کنترل اجرا، یک حافظهٔ نهان L1 و فضای حافظهٔ اشتراکی تشکیل شده است.</p>
+</div>
+<div class="imageblock" id="Figgpuarch">
+<div class="content">
+<img alt="نمونه‌ای از معماری GPU با چند واحد SM که هرکدام ۳۲ هستهٔ SP دارند." src="images/gpugpu.png"/>
+</div>
+<div class="title">شکل ۲۱۶. نمونه‌ای از معماری ساده‌شدهٔ GPU با ۲٬۰۴۸ هسته. این شکل GPU را تقسیم‌شده به ۶۴ واحد SM نشان می‌دهد، و جزئیات یک SM را که از ۳۲ هستهٔ SP تشکیل شده است. زمان‌بند وارپِ SM وارپ‌های نخ را روی SPهای آن زمان‌بندی می‌کند. یک وارپ از نخ‌ها روی هسته‌های SP به‌صورت گام‌به‌گام هم‌زمان اجرا می‌شود.</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_gpgpu_computing">۱۵.۱.۳ محاسبات GPGPU</h4>
+<div class="paragraph">
+<p>محاسبات <strong>GPU همه‌منظوره</strong> (<span dir="ltr">General Purpose GPU</span>، به‌اختصار GPGPU) پردازنده‌های ویژه‌منظورهٔ GPU را برای کارهای محاسباتی موازی همه‌منظوره به کار می‌گیرد. محاسبات GPGPU محاسبه روی هسته‌های CPU میزبان (<span dir="ltr">host</span>) را با محاسبهٔ SIMT روی پردازنده‌های GPU ترکیب می‌کند. محاسبات GPGPU بهترین عملکرد را روی برنامه‌های موازی (یا بخش‌هایی از برنامه‌ها) دارد که بتوان آن‌ها را به‌صورت یک محاسبهٔ پردازش جریانی (<span dir="ltr">stream processing</span>) روی شبکه‌ای از داده‌های چندبعدی ساخت.</p>
+</div>
+<div class="paragraph">
+<p>سیستم‌عامل میزبان پردازنده‌ها یا حافظهٔ GPU را مدیریت نمی‌کند. در نتیجه، برنامه‌نویس باید فضای داده‌های برنامه را روی GPU تخصیص دهد و داده‌ها را میان حافظهٔ میزبان و حافظهٔ GPU کپی کند. زبان‌ها و کتابخانه‌های برنامه‌نویسی GPGPU معمولاً برای حافظهٔ GPU واسط‌های برنامه‌نویسی‌ای فراهم می‌کنند که بخشی از دشواری مدیریت صریح حافظهٔ GPU، یا همهٔ آن، را از برنامه‌نویس پنهان می‌کنند. برای مثال، در CUDA برنامه‌نویس می‌تواند فراخوانی‌هایی به توابع کتابخانهٔ CUDA بگنجاند تا حافظهٔ CUDA را روی GPU به‌صراحت تخصیص دهد و داده‌ها را میان حافظهٔ CUDA روی GPU و حافظهٔ میزبان کپی کند. برنامه‌نویس CUDA همچنین می‌تواند از حافظهٔ یکپارچهٔ CUDA (<span dir="ltr">unified memory</span>) استفاده کند، که انتزاعِ CUDA از یک فضای حافظهٔ واحد روی حافظهٔ میزبان و حافظهٔ GPU است. حافظهٔ یکپارچهٔ CUDA حافظهٔ جداگانهٔ GPU و میزبان، و کپی‌های حافظه میان آن دو را از برنامه‌نویس CUDA پنهان می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>GPUها پشتیبانی محدودی هم از همگام‌سازی نخ‌ها دارند؛ یعنی محاسبات موازی GPGPU به‌ویژه روی برنامه‌های موازی‌ای خوب عمل می‌کند که یا موازی بدیهی (<span dir="ltr">embarrassingly parallel</span>) باشند یا بخش‌های گسترده‌ای از محاسبات مستقل جریان‌محور موازی با نقطه‌های همگام‌سازی بسیار اندک داشته باشند. GPUها پردازنده‌هایی با موازی‌سازی انبوه‌اند و هر برنامه‌ای که رشته‌های بلندی از گام‌های محاسبهٔ مستقلِ یکسان (یا تقریباً یکسان) را روی داده‌ها انجام دهد، ممکن است به‌عنوان برنامهٔ موازی GPGPU خوب عمل کند. محاسبات GPGPU همچنین وقتی خوب عمل می‌کند که کپی‌های حافظه میان حافظهٔ میزبان و دستگاه کم باشد. اگر انتقال داده میان GPU و CPU بر زمان اجرا غالب شود، یا اگر برنامه به همگام‌سازی ریزدانه نیاز داشته باشد، محاسبات GPGPU ممکن است عملکرد خوبی نداشته باشد یا نسبت به نسخهٔ چندنخیِ برنامه روی CPU سودی چندانی — اگر اصلاً سودی — نداشته باشد.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_cuda">۱۵.۱.۴ CUDA</h4>
+<div class="paragraph">
+<p>CUDA (<span dir="ltr">Compute Unified Device Architecture</span>)<sup>۳</sup> واسط برنامه‌نویسی شرکت NVIDIA برای محاسبات GPGPU روی دستگاه‌های گرافیکی این شرکت است.
+CUDA برای محاسبات ناهمگن طراحی شده است؛ یعنی بعضی از تابع‌های برنامه روی CPU میزبان اجرا می‌شوند و بعضی دیگر روی دستگاه GPU. برنامه‌نویسان معمولاً برنامه‌های CUDA را به زبان C یا C++ می‌نویسند و با حاشیه‌نویسی‌هایی، تابع‌های کرنل CUDA را مشخص می‌کنند، و برای مدیریت حافظهٔ دستگاه GPU فراخوانی‌هایی به تابع‌های کتابخانهٔ CUDA می‌گنجانند. <strong>تابع کرنل</strong> (<span dir="ltr">kernel function</span>) در CUDA تابعی است که روی GPU اجرا می‌شود، و <strong>نخ</strong> CUDA واحد پایهٔ اجرا در یک برنامهٔ CUDA است. نخ‌های CUDA در قالب وارپ‌هایی زمان‌بندی می‌شوند که روی SMهای GPU به‌صورت گام‌به‌گام هم‌زمان اجرا می‌شوند و کد کرنل CUDA را روی سهم خود از داده‌های موجود در حافظهٔ GPU اجرا می‌کنند.
+تابع‌های کرنل با <code><em>global</em></code> حاشیه‌نویسی می‌شوند تا از تابع‌های میزبان بازشناخته شوند. تابع‌های <code><em>device</em></code> در CUDA
+تابع‌های کمکی‌ای هستند که از درون یک تابع کرنل CUDA می‌توان آن‌ها را فراخوانی کرد.</p>
+</div>
+<div class="paragraph">
+<p>فضای حافظهٔ یک برنامهٔ CUDA به حافظهٔ میزبان و حافظهٔ GPU تقسیم می‌شود. برنامه باید فضای حافظهٔ GPU را که برای نگهداری داده‌های مورد دست‌کاری کرنل‌های CUDA لازم است، به‌صراحت تخصیص دهد و آزاد کند.
+برنامه‌نویس CUDA یا باید داده‌ها را به‌صراحت میان حافظهٔ میزبان و حافظهٔ GPU کپی کند، یا از حافظهٔ یکپارچهٔ CUDA استفاده کند که نمایی از فضای حافظه را عرضه می‌کند که GPU و میزبان مستقیماً در آن شریک‌اند.
+نمونه‌ای از تابع‌های پایهٔ CUDA برای تخصیص حافظه، آزادسازی حافظه و کپی صریح حافظه این است:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cm">/* "returns" through pass-by-pointer param dev_ptr GPU memory of size bytes</span>
+<span class="tok-cm"> * returns cudaSuccess or a cudaError value on error</span>
+<span class="tok-cm"> */</span>
+<span class="tok-n">cudaMalloc</span><span class="tok-p">(</span><span class="tok-kt">void</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">dev_ptr</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">size_t</span><span class="tok-w"> </span><span class="tok-n">size</span><span class="tok-p">);</span>
+
+<span class="tok-cm">/* free GPU memory</span>
+<span class="tok-cm"> * returns cudaSuccess or cudaErrorInvalidValue on error</span>
+<span class="tok-cm"> */</span>
+<span class="tok-n">cudaFree</span><span class="tok-p">(</span><span class="tok-kt">void</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">data</span><span class="tok-p">);</span>
+
+<span class="tok-cm">/* copies data from src to dst, direction is based on value of kind</span>
+<span class="tok-cm"> *   kind: cudaMemcpyHosttoDevice is copy from cpu to gpu memory</span>
+<span class="tok-cm"> *   kind: cudaMemcpyDevicetoHost is copy from gpu to cpu memory</span>
+<span class="tok-cm"> * returns cudaSuccess or a cudaError value on error</span>
+<span class="tok-cm"> */</span>
+<span class="tok-n">cudaMemcpy</span><span class="tok-p">(</span><span class="tok-kt">void</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">dst</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-k">const</span><span class="tok-w"> </span><span class="tok-kt">void</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">src</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">size_t</span><span class="tok-w"> </span><span class="tok-n">count</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">cudaMemcpyKind</span><span class="tok-w"> </span><span class="tok-n">kind</span><span class="tok-p">);</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>نخ‌های CUDA در <strong>بلوک</strong> (<span dir="ltr">block</span>)ها سازمان می‌یابند و بلوک‌ها در یک <strong>گرید</strong> (<span dir="ltr">grid</span>).   گرید را می‌توان به‌صورت دسته‌بندی‌های یک‌بعدی، دوبعدی یا سه‌بعدی از بلوک‌ها سازمان داد. بلوک‌ها نیز به همین ترتیب می‌توانند دسته‌بندی‌های یک‌بعدی، دوبعدی یا سه‌بعدی از نخ‌ها باشند. هر نخ با موقعیت (<em>x</em>,<em>y</em>,<em>z</em>) خودش در بلوکی که آن را دربر دارد، و با موقعیت (<em>x</em>,<em>y</em>,<em>z</em>) آن بلوک در گرید، به‌طور یکتا شناسایی می‌شود. برای نمونه، برنامه‌نویس می‌تواند ابعاد دوبعدی بلوک و گرید را این‌گونه تعریف کند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-n">dim3</span><span class="tok-w"> </span><span class="tok-nf">blockDim</span><span class="tok-p">(</span><span class="tok-mi">16</span><span class="tok-p">,</span><span class="tok-mi">16</span><span class="tok-p">);</span><span class="tok-w">  </span><span class="tok-c1">// 256 threads per block, in a 16x16 2D arrangement</span>
+<span class="tok-n">dim3</span><span class="tok-w"> </span><span class="tok-nf">gridDim</span><span class="tok-p">(</span><span class="tok-mi">20</span><span class="tok-p">,</span><span class="tok-mi">20</span><span class="tok-p">);</span><span class="tok-w">   </span><span class="tok-c1">// 400 blocks per grid, in a 20x20 2D arrangement</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>وقتی کرنلی فراخوانی می‌شود، چیدمان بلوک‌ها/گرید و نخ‌ها/بلوک در همان فراخوانی مشخص می‌شود. برای مثال، این فراخوانی تابع کرنلی به نام
+<code>do_something</code> است که چیدمان گرید و بلوک را با <code>gridDim</code> و
+<code>blockDim</code> تعریف‌شده در بالا معین می‌کند (و پارامترهای <code>dev_array</code> و ۱۰۰ را به آن می‌دهد):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-n">ret</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">do_something</span><span class="tok-o">&lt;&lt;&lt;</span><span class="tok-n">gridDim</span><span class="tok-p">,</span><span class="tok-n">blockDim</span><span class="tok-o">&gt;&gt;&gt;</span><span class="tok-p">(</span><span class="tok-n">dev_array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">100</span><span class="tok-p">);</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><a href="#Figcuda">شکل ۲۱۷</a> نمونه‌ای از چیدمان دوبعدی بلوک‌های نخ را نشان می‌دهد.
+در این نمونه، گرید آرایه‌ای ۳ × ۲ از بلوک‌هاست و هر بلوک آرایه‌ای ۴ × ۳ از نخ‌ها.</p>
+</div>
+<div class="imageblock" id="Figcuda">
+<div class="content">
+<img alt="یک گرید از بلوک‌های دوبعدی که هر بلوک مجموعه‌ای دوبعدی از نخ‌ها را دربر دارد." src="images/gridblockthr.png"/>
+</div>
+<div class="title">شکل ۲۱۷. مدل نخ در CUDA. یک گرید از بلوک‌هایی از نخ‌ها. بلوک‌ها و نخ‌ها را می‌توان در چیدمان‌های یک‌بعدی، دوبعدی یا سه‌بعدی سازمان داد. این نمونه گریدی از بلوک‌های دوبعدی را نشان می‌دهد، با ۳ × ۲ بلوک در هر گرید، و هر بلوک مجموعه‌ای دوبعدی از نخ‌ها دارد، با ۴ × ۳ نخ در هر بلوک.</div>
+</div>
+<div class="paragraph">
+<p>موقعیت یک نخ در این چیدمان با مختصات (<em>x</em>,<em>y</em>) آن در بلوکی که آن را دربر دارد (<code>threadId.x</code>، <code>threadId.y</code>) و با مختصات (<em>x</em>,<em>y</em>) بلوکش در گرید (<code>blockIdx.x</code>، <code>blockIdx.y</code>) مشخص می‌شود. توجه کنید که مختصات بلوک و نخ بر پایهٔ (<em>x</em>,<em>y</em>) است، به‌طوری که محور x افقی است و محور y عمودی.
+عنصر (۰٫۰) در گوشهٔ بالا و چپ قرار دارد. در کرنل CUDA متغیرهایی هم برای ابعاد بلوک تعریف شده‌اند (<code>blockDim.x</code> و
+<code>blockDim.y</code>). بنابراین برای هر نخی که کرنل را اجرا می‌کند، موقعیت (سطر، ستون) آن در آرایهٔ دوبعدیِ نخ‌ها، در آرایهٔ دوبعدیِ بلوک‌ها، از نظر منطقی به این صورت قابل تعیین است:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">row</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">blockIdx</span><span class="tok-p">.</span><span class="tok-n">y</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-n">blockDim</span><span class="tok-p">.</span><span class="tok-n">y</span><span class="tok-w"> </span><span class="tok-o">+</span><span class="tok-w"> </span><span class="tok-n">threadIdx</span><span class="tok-p">.</span><span class="tok-n">y</span><span class="tok-p">;</span>
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">col</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">blockIdx</span><span class="tok-p">.</span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-n">blockDim</span><span class="tok-p">.</span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">+</span><span class="tok-w"> </span><span class="tok-n">threadIdx</span><span class="tok-p">.</span><span class="tok-n">x</span><span class="tok-p">;</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>هرچند الزامی نیست، برنامه‌نویسان CUDA اغلب بلوک‌ها و نخ‌ها را مطابق سازمان منطقی داده‌های برنامه سامان می‌دهند. برای مثال، اگر برنامه‌ای روی یک ماتریس دوبعدی کار می‌کند، معمولاً منطقی است که نخ‌ها و بلوک‌ها نیز در چیدمانی دوبعدی سازمان یابند. به این ترتیب می‌توان از (<em>x</em>,<em>y</em>) بلوکِ یک نخ و (<em>x</em>,<em>y</em>) خودِ نخ در بلوک، برای نسبت‌دادن موقعیت آن نخ در بلوک‌های دوبعدیِ نخ‌ها به یک یا چند مقدار داده در آرایهٔ دوبعدی استفاده کرد.</p>
+</div>
+<div class="sect4">
+<h5 id="_example_cuda_program_scalar_multiply">نمونه برنامهٔ CUDA: ضرب اسکالر</h5>
+<div class="paragraph">
+<p>برای نمونه، برنامهٔ CUDA‌ای را در نظر بگیرید که ضرب اسکالر یک بردار را انجام می‌دهد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code><span></span>x = a * x    // where x is a vector and a is a scalar value</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>چون داده‌های برنامه از آرایه‌های یک‌بعدی تشکیل شده‌اند، استفاده از چیدمان یک‌بعدی برای بلوک‌ها/گرید و نخ‌ها/بلوک به‌خوبی جواب می‌دهد. این کار الزامی نیست، اما نگاشت نخ‌ها به داده‌ها را ساده‌تر می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>وقتی این برنامه اجرا شود، تابع main آن این کارها را انجام می‌دهد:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>حافظه‌ای در سمت میزبان برای بردار <code>x</code> تخصیص می‌دهد و آن را مقداردهی اولیه می‌کند.</p>
+</li>
+<li>
+<p>حافظه‌ای در سمت دستگاه برای بردار <code>x</code> تخصیص می‌دهد و آن را از حافظهٔ میزبان به حافظهٔ GPU کپی می‌کند.</p>
+</li>
+<li>
+<p>یک تابع کرنل CUDA را فراخوانی می‌کند تا ضرب اسکالر بردار را به‌صورت موازی انجام دهد؛ نشانی بردار <code>x</code> روی دستگاه و مقدار اسکالر <code>a</code> را به‌عنوان آرگومان به آن می‌دهد.</p>
+</li>
+<li>
+<p>نتیجه را از حافظهٔ GPU به بردار <code>x</code> در حافظهٔ میزبان کپی می‌کند.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>در نمونهٔ زیر، برنامهٔ CUDA‌ای را نشان می‌دهیم که این گام‌ها را برای پیاده‌سازی ضرب اسکالر بردار اجرا می‌کند. بخشی از مدیریت خطا و جزئیات را از فهرست کد حذف کرده‌ایم، اما راه‌حل کامل در اینجا در دسترس است:
+<a href="book/modules/Parallel/assets/attachments/scalar_multiply_cuda.cu">scalar_multiply_cuda.cu</a>.</p>
+</div>
+<div class="paragraph">
+<p>تابع main برنامهٔ CUDA<sup>۳</sup> چهار گام یادشده را انجام می‌دهد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">&lt;cuda.h&gt;</span>
+
+<span class="tok-cp">#define BLOCK_SIZE       64     </span><span class="tok-cm">/* threads per block */</span>
+<span class="tok-cp">#define N              10240    </span><span class="tok-cm">/* vector size */</span>
+
+<span class="tok-c1">// some host-side init function</span>
+<span class="tok-kt">void</span><span class="tok-w"> </span><span class="tok-nf">init_array</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">vector</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">step</span><span class="tok-p">);</span>
+
+<span class="tok-c1">// host-side function: main</span>
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-nf">main</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">argc</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">argv</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+
+<span class="tok-w">  </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">vector</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">dev_vector</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">scalar</span><span class="tok-p">;</span>
+
+<span class="tok-w">  </span><span class="tok-n">scalar</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">3</span><span class="tok-p">;</span><span class="tok-w">     </span><span class="tok-c1">// init scalar to some default value</span>
+<span class="tok-w">  </span><span class="tok-k">if</span><span class="tok-p">(</span><span class="tok-n">argc</span><span class="tok-w"> </span><span class="tok-o">==</span><span class="tok-w"> </span><span class="tok-mi">2</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span><span class="tok-w"> </span><span class="tok-c1">// get scalar's value from a command line argument</span>
+<span class="tok-w">    </span><span class="tok-n">scalar</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">atoi</span><span class="tok-p">(</span><span class="tok-n">argv</span><span class="tok-p">[</span><span class="tok-mi">1</span><span class="tok-p">]);</span>
+<span class="tok-w">  </span><span class="tok-p">}</span>
+
+<span class="tok-w">  </span><span class="tok-c1">// 1. allocate host memory space for the vector (missing error handling)</span>
+<span class="tok-w">  </span><span class="tok-n">vector</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-p">)</span><span class="tok-n">malloc</span><span class="tok-p">(</span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-p">)</span><span class="tok-o">*</span><span class="tok-n">N</span><span class="tok-p">);</span>
+
+<span class="tok-w">  </span><span class="tok-c1">// initialize vector in host memory</span>
+<span class="tok-w">  </span><span class="tok-c1">// (a user-defined initialization function not listed here)</span>
+<span class="tok-w">  </span><span class="tok-n">init_array</span><span class="tok-p">(</span><span class="tok-n">vector</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">N</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">7</span><span class="tok-p">);</span>
+
+<span class="tok-w">  </span><span class="tok-c1">// 2. allocate GPU device memory for vector (missing error handling)</span>
+<span class="tok-w">  </span><span class="tok-n">cudaMalloc</span><span class="tok-p">(</span><span class="tok-o">&amp;</span><span class="tok-n">dev_vector</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-p">)</span><span class="tok-o">*</span><span class="tok-n">N</span><span class="tok-p">);</span>
+
+<span class="tok-w">  </span><span class="tok-c1">// 2. copy host vector to device memory (missing error handling)</span>
+<span class="tok-w">  </span><span class="tok-n">cudaMemcpy</span><span class="tok-p">(</span><span class="tok-n">dev_vector</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">vector</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-p">)</span><span class="tok-o">*</span><span class="tok-n">N</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">cudaMemcpyHostToDevice</span><span class="tok-p">);</span>
+
+<span class="tok-w">  </span><span class="tok-c1">// 3. call the CUDA scalar_multiply kernel</span>
+<span class="tok-w">  </span><span class="tok-c1">// specify the 1D layout for blocks/grid (N/BLOCK_SIZE)</span>
+<span class="tok-w">  </span><span class="tok-c1">//    and the 1D layout for threads/block (BLOCK_SIZE)</span>
+<span class="tok-w">  </span><span class="tok-n">scalar_multiply</span><span class="tok-o">&lt;&lt;&lt;</span><span class="tok-p">(</span><span class="tok-n">N</span><span class="tok-o">/</span><span class="tok-n">BLOCK_SIZE</span><span class="tok-p">),</span><span class="tok-w"> </span><span class="tok-n">BLOCK_SIZE</span><span class="tok-o">&gt;&gt;&gt;</span><span class="tok-p">(</span><span class="tok-n">dev_vector</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">scalar</span><span class="tok-p">);</span>
+
+<span class="tok-w">  </span><span class="tok-c1">// 4. copy device vector to host memory (missing error handling)</span>
+<span class="tok-w">  </span><span class="tok-n">cudaMemcpy</span><span class="tok-p">(</span><span class="tok-n">vector</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">dev_vector</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-p">)</span><span class="tok-o">*</span><span class="tok-n">N</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">cudaMemcpyDeviceToHost</span><span class="tok-p">);</span>
+
+<span class="tok-w">  </span><span class="tok-c1">// ...(do something on the host with the result copied into vector)</span>
+
+<span class="tok-w">  </span><span class="tok-c1">// free allocated memory space on host and GPU</span>
+<span class="tok-w">  </span><span class="tok-n">cudaFree</span><span class="tok-p">(</span><span class="tok-n">dev_vector</span><span class="tok-p">);</span>
+<span class="tok-w">  </span><span class="tok-n">free</span><span class="tok-p">(</span><span class="tok-n">vector</span><span class="tok-p">);</span>
+
+<span class="tok-w">  </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>هر نخ CUDA تابع کرنل <code>scalar_multiply</code> را اجرا می‌کند.
+تابع کرنل CUDA از دید یک نخ تکی نوشته می‌شود. معمولاً از دو گام اصلی تشکیل می‌شود: (۱) نخِ فراخواننده، بر پایهٔ موقعیت خود در بلوک دربرگیرنده و موقعیت بلوکش در گرید، تعیین می‌کند که مسئول کدام بخش از داده‌هاست؛ (۲) و نخِ فراخواننده محاسبهٔ ویژهٔ برنامه را روی سهم خود از داده‌ها انجام می‌دهد.
+در این مثال، هر نخ مسئول انجام ضرب اسکالر روی دقیقاً یک عنصر آرایه است. کد تابع کرنل ابتدا یک مقدار اندیس یکتا را بر پایهٔ شناسهٔ بلوک و شناسهٔ نخِ فراخواننده محاسبه می‌کند. سپس این مقدار را به‌عنوان اندیس در آرایهٔ داده‌ها به کار می‌برد تا ضرب اسکالر را روی عنصر آرایهٔ خود انجام دهد
+(<code>array[index] = array[index] * scalar</code>).
+نخ‌های CUDA که روی واحدهای SM در GPU اجرا می‌شوند، هرکدام مقدار اندیس متفاوتی محاسبه می‌کنند تا عنصرهای آرایه را به‌صورت موازی به‌روز کنند.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cm">/*</span>
+<span class="tok-cm"> * CUDA kernel function that performs scalar multiply</span>
+<span class="tok-cm"> * of a vector on the GPU device</span>
+<span class="tok-cm"> *</span>
+<span class="tok-cm"> * This assumes that there are enough threads to associate</span>
+<span class="tok-cm"> * each array[i] element with a signal thread</span>
+<span class="tok-cm"> * (in general, each thread would be responsible for a set of data elements)</span>
+<span class="tok-cm"> */</span>
+<span class="tok-n">__global__</span><span class="tok-w"> </span><span class="tok-kt">void</span><span class="tok-w"> </span><span class="tok-n">scalar_multiply</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">scalar</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+
+<span class="tok-w">  </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">index</span><span class="tok-p">;</span>
+
+<span class="tok-w">  </span><span class="tok-c1">// compute the calling thread's index value based on</span>
+<span class="tok-w">  </span><span class="tok-c1">// its position in the enclosing block and grid</span>
+<span class="tok-w">  </span><span class="tok-n">index</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">blockIdx</span><span class="tok-p">.</span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-n">blockDim</span><span class="tok-p">.</span><span class="tok-n">x</span><span class="tok-w"> </span><span class="tok-o">+</span><span class="tok-w"> </span><span class="tok-n">threadIdx</span><span class="tok-p">.</span><span class="tok-n">x</span><span class="tok-p">;</span>
+
+<span class="tok-w">  </span><span class="tok-c1">// the thread's uses its index value is to</span>
+<span class="tok-w">  </span><span class="tok-c1">// perform scalar multiply on its array element</span>
+<span class="tok-w">  </span><span class="tok-n">array</span><span class="tok-p">[</span><span class="tok-n">index</span><span class="tok-p">]</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">array</span><span class="tok-p">[</span><span class="tok-n">index</span><span class="tok-p">]</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-n">scalar</span><span class="tok-p">;</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_cuda_thread_scheduling_and_synchronization">زمان‌بندی و همگام‌سازی نخ‌ها در CUDA</h5>
+<div class="paragraph">
+<p>هر بلوک نخ در CUDA را یک واحد SM در GPU اجرا می‌کند. SM یک وارپ از نخ‌های همان بلوک نخ را زمان‌بندی می‌کند تا روی هسته‌های پردازندهٔ آن اجرا شود. همهٔ نخ‌های یک وارپ مجموعهٔ یکسانی از دستورالعمل‌ها را به‌صورت گام‌به‌گام هم‌زمان اجرا می‌کنند، معمولاً روی داده‌های متفاوت. نخ‌ها خط لولهٔ دستورالعمل را با هم به اشتراک می‌گذارند، اما ثبات‌ها و فضای پشتهٔ خودشان را برای متغیرهای محلی و پارامترها دارند.</p>
+</div>
+<div class="paragraph">
+<p>چون بلوک‌های نخ روی SMهای جداگانه زمان‌بندی می‌شوند، افزایش شمار نخ‌ها در هر بلوک درجهٔ اجرای موازی را بالا می‌برد.
+چون SM وارپ‌های نخ را زمان‌بندی می‌کند تا روی واحدهای پردازشی‌اش اجرا شوند، اگر شمار نخ‌ها در هر بلوک مضرب اندازهٔ وارپ باشد، هیچ هستهٔ پردازندهٔ SM در محاسبه تلف نمی‌شود. در عمل، به‌کار بردن شمار نخ‌ها در هر بلوک برابر با مضرب کوچکی از شمار هسته‌های پردازشی یک SM خوب جواب می‌دهد.</p>
+</div>
+<div class="paragraph">
+<p>CUDA تضمین می‌کند که همهٔ نخ‌های یک فراخوانی کرنل پیش از آنکه هر نخی از فراخوانی کرنل بعدی زمان‌بندی شود، تمام شوند. بنابراین میان فراخوانی‌های جداگانهٔ کرنل یک نقطهٔ همگام‌سازی ضمنی وجود دارد. اما درون یک فراخوانی کرنل، بلوک‌های نخ به هر ترتیب ممکن است برای اجرای کد کرنل روی SMهای GPU زمان‌بندی شوند. در نتیجه، برنامه‌نویس نباید هیچ ترتیب اجرایی را میان نخ‌های بلوک‌های نخِ گوناگون فرض کند. CUDA پشتیبانی‌هایی برای همگام‌سازی نخ‌ها فراهم می‌کند، اما فقط برای نخ‌هایی که در یک بلوک نخ‌اند.</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_other_languages_for_gpgpu_programming">۱۵.۱.۵ زبان‌های دیگر برای برنامه‌نویسی GPGPU</h4>
+<div class="paragraph">
+<p>زبان‌های برنامه‌نویسی دیگری هم برای محاسبات GPGPU وجود دارند. OpenCL، OpenACC
+و OpenHMPP سه نمونه از زبان‌هایی‌اند که می‌توان با آن‌ها هر دستگاه گرافیکی را برنامه‌نویسی کرد (مخصوص دستگاه‌های NVIDIA نیستند). OpenCL (<span dir="ltr">Open Computing Language</span>) مدل برنامه‌نویسی‌ای مشابه CUDA دارد؛ هر دو مدل برنامه‌نویسی‌ای در سطح پایین‌تر (یا انتزاع برنامه‌نویسی نازک‌تری) را روی معماری‌های هدف پیاده‌سازی می‌کنند.
+OpenCL گسترهٔ وسیعی از سکوهای محاسباتی ناهمگن را هدف می‌گیرد که شامل یک CPU میزبان در کنار واحدهای محاسباتی دیگر است؛ این واحدها می‌توانند CPU یا شتاب‌دهنده‌هایی مانند GPU و FPGA باشند.
+OpenACC (<span dir="ltr">Open Accelerator</span>) مدل برنامه‌نویسی‌ای با انتزاعی در سطح بالاتر از CUDA یا OpenCL است. برای قابلیت حمل و سهولت کار برنامه‌نویس طراحی شده است. برنامه‌نویس بخش‌هایی از کدش را برای اجرای موازی حاشیه‌نویسی می‌کند و کامپایلر کد موازی‌ای تولید می‌کند که می‌تواند روی GPUها اجرا شود. OpenHMPP (<span dir="ltr">Open Hybrid Multicore Programming</span>) زبان دیگری است که انتزاع برنامه‌نویسی سطح بالاتری برای برنامه‌نویسی ناهمگن فراهم می‌کند.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_references_18">۱۵.۱.۶ مراجع</h4>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>«A Survey Of Techniques for Architecting and Managing Asymmetric
+Multicore Processors», Sparsh Mittal, in ACM Computing Surveys 48(3),
+February 2016</p>
+</li>
+<li>
+<p>«FPGAs and the Road to Reprogrammable HPC», inside HPC, July 2019 (<a class="bare" href="https://insidehpc.com/2019/07/fpgas-and-the-road-to-reprogrammable-hpc/">https://insidehpc.com/2019/07/fpgas-and-the-road-to-reprogrammable-hpc/</a>)</p>
+</li>
+<li>
+<p>CUDA Toolkit documentation: <a class="bare" href="https://docs.nvidia.com/cuda/index.html">https://docs.nvidia.com/cuda/index.html</a></p>
+</li>
+<li>
+<p>«GPU Programming», from CSinParallel: <a class="bare" href="https://csinparallel.org/csinparallel/modules/gpu_programming.html">https://csinparallel.org/csinparallel/modules/gpu_programming.html</a>, and CSinParallel has other GPU programming modules: <a class="bare" href="https://csinparallel.org">https://csinparallel.org</a></p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_distributed_memory_systems_message_passing_and_mpi">۱۵.۲ سیستم‌های حافظهٔ توزیع‌شده، ارسال پیام و MPI</h3>
+<div class="paragraph">
+<p>فصل ۱۴ سازوکارهایی مانند
+<a href="#_hello_threading_writing_your_first_multithreaded_program">Pthreads</a>
+و <a href="#_implicit_threading_with_openmp">OpenMP</a> را شرح می‌دهد که برنامه‌ها برای بهره‌گیری از چند هستهٔ CPU روی یک <em>سیستم حافظهٔ اشتراکی</em> (<span dir="ltr">shared memory system</span>) به کار می‌برند. در چنین سیستم‌هایی همهٔ هسته‌ها از یک سخت‌افزار حافظهٔ فیزیکی مشترک استفاده می‌کنند و می‌توانند با خواندن از نشانی‌های حافظهٔ اشتراکی و نوشتن در آن‌ها داده‌ها را میان خود رد‌وبدل و رفتارشان را همگام کنند. هرچند سیستم‌های حافظهٔ اشتراکی ارتباط را نسبتاً آسان می‌کنند، مقیاس‌پذیری‌شان با شمار هسته‌های CPU در سیستم محدود می‌شود.</p>
+</div>
+<div class="paragraph">
+<p>تا سال ۲۰۱۹، CPUهای سرور تجاریِ سطح بالا معمولاً حداکثر ۶۴ هسته دارند. با این حال، برای بعضی کارها حتی چند صد هستهٔ CPU هم به‌هیچ‌وجه کافی نیست.
+برای نمونه، تصور کنید بخواهید دینامیک سیالات اقیانوس‌های زمین را شبیه‌سازی کنید یا از کل محتوای شبکهٔ جهانی وب فهرست‌سازی کنید تا یک برنامهٔ جست‌وجو بسازید. چنین کارهای عظیمی حافظهٔ فیزیکی و پردازندهٔ بیشتری می‌خواهند
+از آنچه هر کامپیوتر منفردی می‌تواند فراهم کند. به همین دلیل، برنامه‌هایی که شمار زیادی هستهٔ CPU لازم دارند، روی سیستم‌هایی اجرا می‌شوند که حافظهٔ اشتراکی را کنار می‌گذارند. در عوض، روی سیستم‌هایی اجرا می‌شوند که از چند کامپیوتر ساخته شده‌اند؛ کامپیوترهایی که هرکدام CPU (یا CPUها) و حافظهٔ خودش را دارد و برای هماهنگ‌کردن رفتارشان از راه یک شبکه با هم ارتباط برقرار می‌کنند.</p>
+</div>
+<div class="paragraph">
+<p>مجموعه‌ای از کامپیوترهایی که با هم کار می‌کنند، <strong>سیستم حافظهٔ توزیع‌شده</strong> (<span dir="ltr">distributed memory system</span>) نامیده می‌شود (و اغلب فقط <strong>سیستم توزیع‌شده</strong> (<span dir="ltr">distributed system</span>)).</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-note" title="نکته"></i>
+</td>
+<td class="content">
+<div class="title">نکته‌ای دربارهٔ ترتیب زمانی</div>
+<div class="paragraph">
+<p>با اینکه ترتیب ارائهٔ مطالب در این کتاب چنین است، طراحان سیستم‌ها بسیار پیش از پیدایش سازوکارهایی مانند نخ‌ها یا OpenMP سیستم‌های توزیع‌شده می‌ساختند.</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+<div class="paragraph">
+<p>بعضی سیستم‌های حافظهٔ توزیع‌شده سخت‌افزار را یکپارچه‌تر از بقیه می‌کنند.
+برای مثال، <strong>ابرکامپیوتر</strong> (<span dir="ltr">supercomputer</span>) سیستمی با کارایی بالاست که در آن تعداد زیادی <em>گره محاسباتی</em> (<span dir="ltr">compute nodes</span>) به یک شبکهٔ اتصال داخلیِ سریع تنگاتنگ متصل‌اند (یعنی یکپارچگی نزدیکی دارند). هر گره محاسباتی CPU (یا CPUها)، GPU (یا GPUها) و حافظهٔ خودش را دارد، اما چند گره ممکن است منابع کمکی‌ای مانند ذخیره‌سازی ثانویه و منبع تغذیه را به اشتراک بگذارند. میزان دقیق اشتراک سخت‌افزار از یک ابرکامپیوتر به ابرکامپیوتر دیگر فرق می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>در سوی دیگر این طیف، ممکن است یک برنامهٔ توزیع‌شده روی مجموعه‌ای سست‌متصل (با یکپارچگی کمتر) از کامپیوترهای کاملاً خودمختار
+(<em>گره‌ها</em>) اجرا شود که با فناوری سنتی شبکهٔ محلی (<span dir="ltr">local area network</span>، به‌اختصار LAN) مانند اترنت به هم وصل شده‌اند. چنین مجموعه‌ای از گره‌ها <strong>خوشهٔ تجاری آماده</strong>
+(<span dir="ltr">commodity off-the-shelf</span>، به‌اختصار COTS) نامیده می‌شود. خوشه‌های COTS معمولاً از <strong>معماری بدون‌اشتراک</strong> (<span dir="ltr">shared-nothing architecture</span>) بهره می‌گیرند که در آن هر گره مجموعهٔ محاسباتی سخت‌افزاری خودش را دارد
+(CPU یا CPUها، GPU یا GPUها، حافظه و فضای ذخیره‌سازی). <a href="#FigSharedNothing">شکل ۲۱۸</a>
+یک سیستم توزیع‌شدهٔ بدون‌اشتراک را نشان می‌دهد که از دو کامپیوتر حافظهٔ اشتراکی تشکیل شده است.</p>
+</div>
+<div class="imageblock" id="FigSharedNothing">
+<div class="content">
+<img alt="نمودار بلوکی دو کامپیوتر که هرکدام یک CPU چهارهسته‌ای دارد و به یک حافظهٔ اختصاصی و یک کنترلر ورودی/خروجی وصل است. کنترلر ورودی/خروجی به یک رابط شبکه وصل می‌شود که دو گره را از راه زیرساخت شبکه‌ای نامشخص (مثلاً اترنت، InfiniBand یا Fibre Channel) به هم می‌پیوندد." src="images/SharedNothing.png"/>
+</div>
+<div class="title">شکل ۲۱۸. اجزای اصلی یک معماری حافظهٔ توزیع‌شدهٔ بدون‌اشتراک که از دو گره محاسباتی ساخته شده است</div>
+</div>
+<div class="sect3">
+<h4 id="_parallel_and_distributed_processing_models">۱۵.۲.۱ مدل‌های پردازش موازی و توزیع‌شده</h4>
+<div class="paragraph">
+<p>طراحان برنامه اغلب برنامه‌های توزیع‌شده را با طرح‌های آزموده‌شده سازمان می‌دهند. به‌کار بردن چنین مدل‌هایی به توسعه‌دهندگان کمک می‌کند دربارهٔ برنامه استدلال کنند، چون رفتار آن با هنجارهای خوب‌شناخته‌شده سازگار خواهد بود. هر مدل مزیت‌ها و کاستی‌های خاص خود را دارد — راه‌حلی نیست که برای همه جواب بدهد. در ادامه چند مدل از رایج‌ترها را به‌اختصار معرفی می‌کنیم، اما توجه کنید که فهرست ما جامع نیست.</p>
+</div>
+<div class="sect4">
+<h5 id="_clientserver">کلاینت/سرور</h5>
+<div class="paragraph">
+<p><strong>مدل کلاینت/سرور</strong> (<span dir="ltr">client/server model</span>) مدلی بسیار رایج برای برنامه‌هاست که مسئولیت‌های برنامه را میان دو بازیگر تقسیم می‌کند: فرایندهای کلاینت و فرایندهای سرور. فرایند سرور به کلاینت‌هایی که درخواست انجام کاری دارند، خدمت می‌دهد. فرایندهای سرور معمولاً در نشانی‌های شناخته‌شده منتظر می‌مانند تا اتصال‌های ورودی را از کلاینت‌ها بگیرند. کلاینت پس از برقراری اتصال، درخواست‌هایی برای فرایند سرور می‌فرستد و سرور یا آن درخواست‌ها را برآورده می‌کند (مثلاً با واکشی فایل درخواستی) یا خطا گزارش می‌دهد (مثلاً وجود‌نداشتن فایل، یا ناتوانی در احراز هویتِ درستِ کلاینت).</p>
+</div>
+<div class="paragraph">
+<p>شاید به آن فکر نکرده باشید، اما کتابی را که همین حالا می‌خوانید نیز از راه مدل کلاینت/سرور در دسترس گرفته‌اید! مرورگر وب شما (کلاینت) به یک وب‌سایت (سرور) در یک نشانی عمومی (<code>diveintosystems.org</code>) وصل شد تا محتوای کتاب را بازیابی کند.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_pipeline">خط لوله</h5>
+<div class="paragraph">
+<p><strong>مدل خط لوله</strong> (<span dir="ltr">pipeline model</span>)  برنامه را به رشته‌ای مشخص از گام‌ها تقسیم می‌کند که در آن داده از یک گام به گام دیگر جریان می‌یابد. اجزای جداگانهٔ خط لوله هرکدام داده‌های خود را مستقل و در آنِ واحد پردازش می‌کنند. این مدل برای برنامه‌هایی مناسب است که روند کارشان شامل کارهای خطی و تکراری روی ورودی‌های بزرگ داده است. برای نمونه، تولید فیلم‌های انیمیشنیِ کامپیوتری را در نظر بگیرید. هر فریم فیلم باید از رشته‌ای از گام‌ها عبور کند که فریم را دگرگون می‌کنند (مثلاً افزودن تکسچر یا اعمال نورپردازی). چون هر گام در دنبالهٔ کار مستقل از بقیه انجام می‌شود، انیماتورها می‌توانند با پردازش موازی فریم‌ها روی یک خوشهٔ بزرگ از کامپیوترها، رندر را سریع‌تر کنند.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_bossworker">رئیس/کارگر</h5>
+<div class="paragraph">
+<p>در <strong>مدل رئیس/کارگر</strong> (<span dir="ltr">boss/worker model</span>)، یک فرایند نقش هماهنگ‌کنندهٔ مرکزی را دارد و کار را میان فرایندهای گره‌های دیگر پخش می‌کند. این مدل برای مسئله‌هایی مناسب است که پردازش یک ورودی بزرگ و تقسیم‌پذیر را می‌طلبند. رئیس ورودی را به تکه‌های کوچک‌تر تقسیم می‌کند و یک تکه یا بیشتر را به هر کارگر می‌سپارد. در بعضی برنامه‌ها ممکن است رئیس به‌طور ایستا به هر کارگر دقیقاً یک تکه از ورودی را بدهد. در موارد دیگر ممکن است کارگرها بارها یک تکه از ورودی را تمام کنند و سپس نزد رئیس بازگردند تا تکهٔ بعدی ورودی را به‌طور پویا بگیرند. در ادامهٔ همین بخش، برنامهٔ نمونه‌ای ارائه می‌کنیم که در آن یک رئیس آرایه‌ای را میان کارگرهای بسیار تقسیم می‌کند تا ضرب اسکالر را روی آن آرایه انجام دهند.</p>
+</div>
+<div class="paragraph">
+<p>توجه کنید که این مدل گاهی نام‌های دیگری مانند «استاد/کارگر» یا گونه‌های دیگر دارد، اما ایدهٔ اصلی همان است.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_peer_to_peer">همتا‌به‌همتا</h5>
+<div class="paragraph">
+<p>برخلاف مدل رئیس/کارگر، برنامهٔ <strong>همتا‌به‌همتا</strong> (<span dir="ltr">peer-to-peer</span>) از تکیه بر یک فرایند کنترل متمرکز پرهیز می‌کند. در عوض، فرایندهای همتا برنامه را خودسازمان‌دهی می‌کنند و ساختاری می‌سازند که در آن همه تقریباً مسئولیت‌های یکسانی بر عهده دارند. برای مثال، در پروتکل اشتراک‌گذاری فایل BitTorrent، هر همتا بارها بخش‌هایی از یک فایل را با دیگران رد‌وبدل می‌کند تا همه کل فایل را دریافت کنند.</p>
+</div>
+<div class="paragraph">
+<p>چون برنامه‌های همتا‌به‌همتا مؤلفهٔ متمرکزی ندارند، معمولاً در برابر خرابی گره‌ها مقاوم‌اند. از سوی دیگر، این برنامه‌ها معمولاً به الگوریتم‌های هماهنگی پیچیده نیاز دارند و همین ساخت و آزمودن دقیقشان را دشوار می‌کند.</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_communication_protocols">۱۵.۲.۲ پروتکل‌های ارتباطی</h4>
+<div class="paragraph">
+<p>فرایندها در یک سیستم حافظهٔ توزیع‌شده، چه بخشی از ابرکامپیوتر باشند و چه بخشی از یک خوشهٔ COTS، از راه <strong>ارسال پیام</strong> با هم ارتباط برقرار می‌کنند؛ یعنی یک فرایند به‌صراحت پیامی به فرایندهای یک یا چند گرهٔ دیگر می‌فرستد و آن‌ها آن را دریافت می‌کنند. تصمیم دربارهٔ چگونگی استفاده از شبکه با برنامه‌هایی است که روی سیستم اجرا می‌شوند — بعضی برنامه‌ها ارتباط پرتکرار لازم دارند تا رفتار فرایندها را در گره‌های بسیار به‌دقت هماهنگ کنند، در حالی که برنامه‌های دیگر فقط برای تقسیم یک ورودی بزرگ میان فرایندها ارتباط برقرار می‌کنند و بعد از آن بیشتر مستقل کار می‌کنند.</p>
+</div>
+<div class="paragraph">
+<p>برنامهٔ توزیع‌شده انتظارهای ارتباطی‌اش را با تعریف یک <strong>پروتکل</strong> (<span dir="ltr">protocol</span>) ارتباطی صوری می‌کند؛ پروتکل مجموعه‌ای از قواعد است که نحوهٔ استفادهٔ برنامه از شبکه را تنظیم می‌کند، از جمله:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>فرایند چه زمانی باید پیام بفرستد</p>
+</li>
+<li>
+<p>پیام را به کدام فرایند (یا فرایندها) بفرستد</p>
+</li>
+<li>
+<p>پیام را چگونه قالب‌بندی کند</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>بدون پروتکل، ممکن است برنامه پیام‌ها را درست تفسیر نکند یا حتی به <a href="#_deadlock">بن‌بست</a> بیفتد. برای مثال، اگر برنامه‌ای از دو فرایند تشکیل شده باشد و هر فرایند منتظر باشد دیگری برایش پیام بفرستد، هیچ‌کدام هرگز پیش نخواهد رفت. پروتکل‌ها به ارتباط ساختار می‌دهند تا احتمال چنین شکست‌هایی را کم کنند.</p>
+</div>
+<div class="paragraph">
+<p>برای پیاده‌سازی یک پروتکل ارتباطی، برنامه‌ها به قابلیت‌های پایه‌ای برای کارهایی مانند فرستادن و دریافت پیام، نام‌گذاری فرایندها (نشانی‌دهی) و همگام‌سازی اجرای فرایندها نیاز دارند. بسیاری از برنامه‌ها برای چنین قابلیت‌هایی به واسط ارسال پیام روی می‌آورند.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_message_passing_interface_mpi">۱۵.۲.۳ واسط ارسال پیام (MPI)</h4>
+<div class="paragraph">
+<p><strong>واسط ارسال پیام</strong> (<span dir="ltr">Message Passing Interface</span>، به‌اختصار MPI) واسطی استاندارد تعریف می‌کند (اما خودش آن را پیاده‌سازی نمی‌کند) که برنامه‌ها می‌توانند برای ارتباط در سیستم حافظهٔ توزیع‌شده به کار ببرند. با پذیرش استاندارد ارتباطی MPI، برنامه‌ها <strong>قابل‌حمل</strong> (<span dir="ltr">portable</span>) می‌شوند؛ یعنی می‌توان آن‌ها را روی سیستم‌های گوناگون کامپایل و اجرا کرد. به بیان دیگر، تا وقتی پیاده‌سازی‌ای از MPI نصب شده باشد، برنامهٔ قابل‌حمل می‌تواند از یک سیستم به سیستم دیگر برود و انتظار داشته باشد درست اجرا شود، حتی اگر ویژگی‌های زیربنایی آن دو سیستم متفاوت باشد.</p>
+</div>
+<div class="paragraph">
+<p>MPI به برنامه‌نویس اجازه می‌دهد برنامه را به چند فرایند تقسیم کند. به هر یک از فرایندهای برنامه شناسه‌ای یکتا می‌دهد که <strong>رتبه</strong> (<span dir="ltr">rank</span>) نامیده می‌شود و برای برنامه‌ای با <em>N</em> فرایند از ۰ تا <em>N</em>-۱ است. فرایند با فراخوانی تابع <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Comm_rank.3.php">MPI_Comm_rank</a></code> رتبهٔ خود را می‌فهمد و با فراخوانی <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Comm_size.3.php">MPI_Comm_size</a></code> می‌تواند بفهمد چند فرایند در برنامه در حال اجرایند. برای فرستادن پیام، فرایند <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Send.3.php">MPI_Send</a></code> را فراخوانی می‌کند و رتبهٔ گیرندهٔ موردنظر را مشخص می‌کند. به‌همین‌ترتیب، فرایند برای دریافت پیام <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Recv.3.php">MPI_Recv</a></code> را فراخوانی می‌کند و معین می‌کند که منتظر پیام از یک گرهٔ مشخص بماند یا پیام را از هر فرستنده‌ای دریافت کند (با به‌کار بردن ثابت <code>MPI_ANY_SOURCE</code> به‌جای رتبه).</p>
+</div>
+<div class="paragraph">
+<p>افزون بر تابع‌های پایهٔ فرستادن و دریافت، MPI مجموعه‌ای از تابع‌ها را هم تعریف می‌کند که ارتباط‌دادنِ داده از یک فرایند به چند گیرنده را آسان‌تر می‌کنند. برای مثال، <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Bcast.3.php">MPI_Bcast</a></code> اجازه می‌دهد یک فرایند فقط با یک فراخوانی تابع، پیامی را به هر فرایند دیگر برنامه بفرستد.
+MPI همچنین دو تابع <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Scatter.3.php">MPI_Scatter</a></code> و <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Gather.3.php">MPI_Gather</a></code> را تعریف می‌کند که به یک فرایند اجازه می‌دهند آرایه‌ای را تقسیم کند و تکه‌هایش را میان فرایندها پخش کند (پراکنش)، روی داده‌ها کار شود، و بعد همهٔ داده‌ها را باز پس بگیرد تا نتیجه‌ها یکجا ادغام شوند (گردآوری).</p>
+</div>
+<div class="paragraph">
+<p>چون MPI فقط مجموعه‌ای از تابع‌ها و چگونگی رفتار آن‌ها را <em>مشخص می‌کند</em>، هر طراح سیستم می‌تواند قابلیت‌های MPI را به شیوه‌ای پیاده کند که با توانایی‌های سیستم خاص او جور باشد. برای مثال، سیستمی که شبکهٔ اتصال داخلی‌اش از پخش همگانی (فرستادن یک نسخه از پیام به چند گیرنده در یک زمان) پشتیبانی می‌کند، ممکن است بتواند تابع <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Bcast.3.php">MPI_Bcast</a></code> را کارآمدتر از سیستمی پیاده کند که چنین پشتیبانی‌ای ندارد.</p>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mpi_hello_world">۱۵.۲.۴ «سلام دنیا» در MPI</h4>
+<div class="paragraph">
+<p>برای آشنایی با برنامه‌نویسی MPI، برنامهٔ «سلام دنیا» (<a href="book/modules/Parallel/assets/attachments/hello_world_mpi.c">hello_world_mpi.c</a>) را که در اینجا آمده در نظر بگیرید:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">&lt;stdio.h&gt;</span>
+<span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">&lt;unistd.h&gt;</span>
+<span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">"mpi.h"</span>
+
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-nf">main</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">argc</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">argv</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">rank</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">process_count</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-n">hostname</span><span class="tok-p">[</span><span class="tok-mi">1024</span><span class="tok-p">];</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Initialize MPI. */</span>
+<span class="tok-w">    </span><span class="tok-n">MPI_Init</span><span class="tok-p">(</span><span class="tok-o">&amp;</span><span class="tok-n">argc</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-o">&amp;</span><span class="tok-n">argv</span><span class="tok-p">);</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Determine how many processes there are and which one this is. */</span>
+<span class="tok-w">    </span><span class="tok-n">MPI_Comm_size</span><span class="tok-p">(</span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-o">&amp;</span><span class="tok-n">process_count</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-n">MPI_Comm_rank</span><span class="tok-p">(</span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-o">&amp;</span><span class="tok-n">rank</span><span class="tok-p">);</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Determine the name of the machine this process is running on. */</span>
+<span class="tok-w">    </span><span class="tok-n">gethostname</span><span class="tok-p">(</span><span class="tok-n">hostname</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">1024</span><span class="tok-p">);</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Print a message, identifying the process and machine it comes from. */</span>
+<span class="tok-w">    </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"Hello from %s process %d of %d</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">hostname</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">rank</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">process_count</span><span class="tok-p">);</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Clean up. */</span>
+<span class="tok-w">    </span><span class="tok-n">MPI_Finalize</span><span class="tok-p">();</span>
+
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>هنگام آغاز این برنامه، MPI هم‌زمان چند نسخه از آن را به‌صورت فرایندهای مستقل روی یک یا چند کامپیوتر اجرا می‌کند. هر فرایند با فراخوانی MPI تشخیص می‌دهد در کل چند فرایند در حال اجراست (با
+<code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Comm_size.3.php">MPI_Comm_size</a></code>) و خودش در میان آن فرایندها کدام است (رتبهٔ فرایند، با <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Comm_rank.3.php">MPI_Comm_rank</a></code>). هر فرایند پس از پیداکردن این اطلاعات، پیش از پایان یافتن، پیام کوتاهی چاپ می‌کند که رتبه و نام کامپیوتری
+(<code>hostname</code>) را که روی آن اجرا می‌شود دربر دارد.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-note" title="نکته"></i>
+</td>
+<td class="content">
+<div class="title">اجرای کد MPI</div>
+<div class="paragraph">
+<p>برای اجرای این نمونه‌های MPI، باید پیاده‌سازی‌ای از MPI مانند
+<a href="https://www.open-mpi.org/">OpenMPI</a> یا <a href="https://www.mpich.org/">MPICH</a> روی سیستم شما نصب شده باشد.</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+<div class="paragraph">
+<p>برای کامپایل این نمونه، برنامهٔ کامپایلر <code>mpicc</code> را فراخوانی کنید؛ این برنامه نسخه‌ای از <code>gcc</code> را که با MPI سازگار است اجرا می‌کند تا برنامه را بسازد و آن را با کتابخانه‌های MPI پیوند دهد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ mpicc -o hello_world_mpi hello_world_mpi.c</pre>
+</div>
+</div>
+<div class="paragraph">
+<p>برای اجرای برنامه، از ابزار <code>mpirun</code> استفاده کنید تا چند فرایند موازی را با MPI راه‌اندازی کند. باید به فرمان <code>mpirun</code> گفته شود فرایندها را روی کدام کامپیوترها اجرا کند (<code>--hostfile</code>) و روی هر ماشین چند فرایند اجرا شود (<code>-np</code>). در اینجا فایلی به نام <code>hosts.txt</code> به آن می‌دهیم که به <code>mpirun</code> می‌گوید چهار فرایند روی دو کامپیوتر بسازد، یکی به نام <code>lemon</code> و دیگری به نام <code>orange</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ mpirun -np 8 --hostfile hosts.txt ./hello_world_mpi
+Hello from lemon process 4 of 8
+Hello from lemon process 5 of 8
+Hello from orange process 2 of 8
+Hello from lemon process 6 of 8
+Hello from orange process 0 of 8
+Hello from lemon process 7 of 8
+Hello from orange process 3 of 8
+Hello from orange process 1 of 8</pre>
+</div>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-warning" title="هشدار"></i>
+</td>
+<td class="content">
+<div class="title">ترتیب اجرای MPI</div>
+<div class="paragraph">
+<p>دربارهٔ ترتیب اجرای فرایندهای MPI <em>هرگز</em> هیچ فرضی نکنید. فرایندها روی چند ماشین راه می‌افتند و هر ماشین سیستم‌عامل و زمان‌بند فرایند خودش را دارد. اگر درستیِ برنامهٔ شما به اجرای فرایندها با یک ترتیب مشخص وابسته است، باید خودتان مطمئن شوید که ترتیب درست برقرار می‌شود — برای مثال، با واداشتن بعضی فرایندها به توقف تا زمانی که پیامی دریافت کنند.</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_mpi_scalar_multiplication">۱۵.۲.۵ ضرب اسکالر با MPI</h4>
+<div class="paragraph">
+<p>برای نمونه‌ای جدی‌تر از MPI، انجام ضرب اسکالر روی یک آرایه را در نظر بگیرید. این نمونه از مدل رئیس/کارگر پیروی می‌کند — یک فرایند آرایه را به تکه‌های کوچک‌تر تقسیم می‌کند و آن‌ها را میان فرایندهای کارگر پخش می‌کند. توجه کنید که در این پیاده‌سازی از ضرب اسکالر، فرایند رئیس پس از آنکه بخش‌های آرایه را به کارگرهای دیگر می‌دهد، خودش هم مثل یک کارگر رفتار می‌کند و بخشی از آرایه را ضرب می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>برای بهره‌مندی از کار موازی، هر فرایند فقط تکهٔ محلی خودش از آرایه را در مقدار اسکالر ضرب می‌کند و سپس همهٔ کارگرها نتیجه‌ها را به فرایند رئیس برمی‌گردانند تا نتیجهٔ نهایی ساخته شود. در چند نقطه از برنامه، کد بررسی می‌کند که آیا رتبهٔ فرایند صفر است یا نه:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-k">if</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">rank</span><span class="tok-w"> </span><span class="tok-o">==</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-cm">/* This code only executes at the boss. */</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>این بررسی تضمین می‌کند که فقط یک فرایند (فرایندی با رتبهٔ ۰) نقش رئیس را بازی کند. طبق قرارداد، برنامه‌های MPI اغلب رتبهٔ ۰ را برای انجام کارهای یک‌باره برمی‌گزینند، چون مهم نیست چند فرایند وجود دارد، همیشه یکی از آن‌ها رتبهٔ ۰ می‌گیرد (حتی اگر فقط یک فرایند در حال اجرا باشد).</p>
+</div>
+<div class="sect4">
+<h5 id="_mpi_communication">ارتباط در MPI</h5>
+<div class="paragraph">
+<p>فرایند رئیس کار را با تعیین مقدار اسکالر و آرایهٔ ورودی اولیه آغاز می‌کند. در یک برنامهٔ واقعی محاسبات علمی، رئیس به‌احتمال زیاد چنین مقدارهایی را از یک فایل ورودی می‌خواند. برای ساده‌کردن این نمونه، رئیس از یک مقدار اسکالر ثابت (۱۰) استفاده می‌کند و برای نمایش مطلب، آرایه‌ای ساده با ۴۰ عنصر (شامل دنبالهٔ ۰ تا ۳۹) می‌سازد.</p>
+</div>
+<div class="paragraph">
+<p>این برنامه برای سه کار مهم به ارتباط میان فرایندهای MPI نیاز دارد:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>رئیس مقدار اسکالر و اندازهٔ آرایه را برای <em>همهٔ</em> کارگرها می‌فرستد.</p>
+</li>
+<li>
+<p>رئیس آرایهٔ اولیه را به تکه‌هایی تقسیم می‌کند و یک تکه برای هر کارگر می‌فرستد.</p>
+</li>
+<li>
+<p>هر کارگر مقدارهای تکهٔ خود از آرایه را در اسکالر ضرب می‌کند و سپس مقدارهای به‌روزشده را برای رئیس برمی‌گرداند.</p>
+</li>
+</ol>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_broadcasting_important_values">پخش همگانیِ مقدارهای مهم</h5>
+<div class="paragraph">
+<p>برای فرستادن مقدار اسکالر به کارگرها، برنامهٔ نمونه از تابع
+<code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Bcast.3.php">MPI_Bcast</a></code> استفاده می‌کند که به یک فرایند MPI اجازه می‌دهد با یک فراخوانی تابع، یک مقدار یکسان را برای همهٔ فرایندهای دیگر MPI بفرستد:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cm">/* Boss sends the scalar value to every process with a broadcast. */</span>
+<span class="tok-n">MPI_Bcast</span><span class="tok-p">(</span><span class="tok-o">&amp;</span><span class="tok-n">scalar</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">);</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>این فراخوانی یک عدد صحیح (<code>MPI_INT</code>) را از نشانی متغیر
+<code>scalar</code> در فرایندی با رتبهٔ ۰ برای هر فرایند دیگر (<code>MPI_COMM_WORLD</code>) می‌فرستد. همهٔ فرایندهای کارگر (آن‌هایی که رتبهٔ غیرصفر دارند) پخش همگانی را در نسخهٔ محلی خود از متغیر <code>scalar</code> دریافت می‌کنند؛ بنابراین وقتی این فراخوانی تمام شود، هر فرایند مقدار اسکالرِ مورد استفاده را می‌داند.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tbody><tr>
+<td class="icon">
+<i class="fa icon-note" title="نکته"></i>
+</td>
+<td class="content">
+<div class="title">رفتار MPI_Bcast</div>
+<div class="paragraph">
+<p>هر فرایند <code>MPI_Bcast</code> را اجرا می‌کند، اما رفتارش بسته به رتبهٔ فرایندِ فراخواننده فرق می‌کند. اگر رتبه با رتبهٔ آرگومان چهارم یکی باشد، فراخواننده نقش فرستنده را بر عهده می‌گیرد. همهٔ فرایندهای دیگری که <code>MPI_Bcast</code> را فراخوانی می‌کنند در نقش گیرنده عمل می‌کنند.</p>
+</div>
+</td>
+</tr>
+</tbody></table>
+</div>
+<div class="paragraph">
+<p>رئیس به‌همین‌ترتیب اندازهٔ کل آرایه را هم برای هر فرایند دیگر پخش همگانی می‌کند. هر فرایند پس از آگاهی از اندازهٔ کل آرایه، متغیر <code>local_size</code> را با تقسیم اندازهٔ کل آرایه بر شمار فرایندهای MPI مقداردهی می‌کند. متغیر <code>local_size</code> نشان می‌دهد تکهٔ هر کارگر از آرایه چند عنصر خواهد داشت. برای مثال، اگر آرایهٔ ورودی ۴۰ عنصر داشته باشد و برنامه از هشت فرایند تشکیل شده باشد، هر فرایند مسئول تکه‌ای پنج‌عنصری از آرایه است (۴۰ / ۸ = ۵). برای ساده نگه‌داشتن مثال، فرض شده است که شمار فرایندها اندازهٔ آرایه را به‌طور مساوی تقسیم می‌کند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cm">/* Each process determines how many processes there are. */</span>
+<span class="tok-n">MPI_Comm_size</span><span class="tok-p">(</span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-o">&amp;</span><span class="tok-n">process_count</span><span class="tok-p">);</span>
+
+<span class="tok-cm">/* Boss sends the total array size to every process with a broadcast. */</span>
+<span class="tok-n">MPI_Bcast</span><span class="tok-p">(</span><span class="tok-o">&amp;</span><span class="tok-n">array_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">);</span>
+
+<span class="tok-cm">/* Determine how many array elements each process will get.</span>
+<span class="tok-cm"> * Assumes the array is evenly divisible by the number of processes. */</span>
+<span class="tok-n">local_size</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">array_size</span><span class="tok-w"> </span><span class="tok-o">/</span><span class="tok-w"> </span><span class="tok-n">process_count</span><span class="tok-p">;</span></code></pre>
+</div>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_distributing_the_array">توزیع آرایه</h5>
+<div class="paragraph">
+<p>اکنون که هر فرایند مقدار اسکالر و شمار مقدارهایی را که مسئول ضرب آن‌هاست می‌داند، رئیس باید آرایه را به تکه‌هایی تقسیم و میان کارگرها توزیع کند. توجه کنید که در این پیاده‌سازی، رئیس (رتبهٔ ۰) هم مانند یک کارگر مشارکت می‌کند. برای مثال، با آرایه‌ای ۴۰عنصری و هشت فرایند (رتبه‌های ۰ تا ۷)، رئیس باید عنصرهای ۰ تا ۴ آرایه را برای خودش (رتبهٔ ۰) نگه دارد، عنصرهای ۵ تا ۹ را به رتبهٔ ۱ بفرستد، عنصرهای ۱۰ تا ۱۴ را به رتبهٔ ۲، و همین‌طور تا آخر. <a href="#FigArrayDivision">شکل ۲۱۹</a> نشان می‌دهد رئیس تکه‌های آرایه را چگونه به هر فرایند MPI اختصاص می‌دهد.</p>
+</div>
+<div class="imageblock" id="FigArrayDivision">
+<div class="content">
+<img alt="هر تکهٔ پنج‌عنصری از آرایه به فرایند بعدی داده می‌شود. برای مثال، عنصرهای ۰ تا ۴ به رتبهٔ ۰، عنصرهای ۵ تا ۹ به رتبهٔ ۱ و عنصرهای ۱۰ تا ۱۴ به رتبهٔ ۲ اختصاص می‌یابد و این الگو ادامه پیدا می‌کند تا عنصرهای ۳۵ تا ۳۹ که به رتبهٔ ۷ اختصاص می‌یابد." src="images/ArrayDivision.png"/>
+</div>
+<div class="title">شکل ۲۱۹. توزیع یک آرایهٔ ۴۰عنصری میان هشت فرایند MPI (رتبه‌های ۰ تا ۷)</div>
+</div>
+<div class="paragraph">
+<p>یک راه برای توزیع تکه‌های آرایه به هر کارگر این است که فراخوانی‌های
+<code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Send.3.php">MPI_Send</a></code> در رئیس را با یک فراخوانی <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Recv.3.php">MPI_Recv</a></code> در هر کارگر ترکیب کنیم:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-k">if</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">rank</span><span class="tok-w"> </span><span class="tok-o">==</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* For each worker process, send a unique chunk of the array. */</span>
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">process_count</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-cm">/* Send local_size ints starting at array index (i * local_size) */</span>
+<span class="tok-w">        </span><span class="tok-n">MPI_Send</span><span class="tok-p">(</span><span class="tok-n">array</span><span class="tok-w"> </span><span class="tok-o">+</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">),</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">,</span>
+<span class="tok-w">                 </span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+<span class="tok-p">}</span><span class="tok-w"> </span><span class="tok-k">else</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-n">MPI_Recv</span><span class="tok-p">(</span><span class="tok-n">local_array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">,</span>
+<span class="tok-w">             </span><span class="tok-n">MPI_STATUS_IGNORE</span><span class="tok-p">);</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>در این کد، رئیس حلقه‌ای اجرا می‌کند که برای هر فرایند کارگر یک بار اجرا می‌شود و در آن یک تکه از آرایه را برای کارگر می‌فرستد. ارسال داده را از نشانی <code>array</code> با آفستی برابر با <code>(i * local_size)</code> آغاز می‌کند تا مطمئن شود هر کارگر تکه‌ای یکتا از آرایه می‌گیرد. یعنی کارگر با رتبهٔ ۱ تکه‌ای از آرایه را می‌گیرد که از اندیس ۵ شروع می‌شود، رتبهٔ ۲ تکه‌ای که از اندیس ۱۰ شروع می‌شود، و همین‌طور تا آخر، همان‌طور که در <a href="#FigArrayDivision">شکل ۲۱۹</a> دیده می‌شود.</p>
+</div>
+<div class="paragraph">
+<p>هر فراخوانی <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Send.3.php">MPI_Send</a></code> به‌اندازهٔ <code>local_size</code> (۵) عدد صحیح داده (۲۰ بایت) را برای فرایندی با رتبهٔ i می‌فرستد. آرگومان <code>0</code> نزدیک پایان فراخوانی نشان‌دهندهٔ یک برچسب پیام است؛ این قابلیتی پیشرفته است که این برنامه به آن نیاز ندارد — با مقداردهی آن به <code>0</code> با همهٔ پیام‌ها یکسان رفتار می‌شود.</p>
+</div>
+<div class="paragraph">
+<p>کارگرها همگی <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Recv.3.php">MPI_Recv</a></code> را فراخوانی می‌کنند تا تکهٔ خود از آرایه را بگیرند و آن را در حافظه، در نشانی‌ای که <code>local_array</code> به آن اشاره می‌کند، ذخیره کنند. آن‌ها به‌اندازهٔ <code>local_size</code> (۵) عدد صحیح داده (۲۰ بایت) را از گرهٔ دارای رتبهٔ ۰ دریافت می‌کنند.
+توجه کنید که <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Recv.3.php">MPI_Recv</a></code> یک فراخوانی <strong>مسدودکننده</strong> است؛ یعنی فرایندی که آن را فراخوانی می‌کند تا زمانی که داده‌ای دریافت کند متوقف می‌ماند. چون فراخوانی <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Recv.3.php">MPI_Recv</a></code>
+مسدود می‌کند، هیچ کارگری پیش نمی‌رود تا وقتی رئیس تکهٔ آرایهٔ او را بفرستد.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_parallel_execution">اجرای موازی</h5>
+<div class="paragraph">
+<p>پس از آنکه کارگر تکهٔ خود از آرایه را دریافت کرد، می‌تواند ضرب هر مقدار آرایه در اسکالر را آغاز کند. چون هر کارگر زیرمجموعه‌ای یکتا از آرایه را می‌گیرد، کارگرها می‌توانند مستقل و به‌صورت موازی و بدون نیاز به ارتباط اجرا شوند.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_aggregating_results">تجمیع نتیجه‌ها</h5>
+<div class="paragraph">
+<p>سرانجام، کارگرها پس از پایان ضرب، مقدارهای به‌روزشدهٔ آرایه را برای رئیس برمی‌گردانند و رئیس نتیجه‌ها را تجمیع می‌کند. با به‌کار بردن
+<code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Send.3.php">MPI_Send</a></code> و <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Recv.3.php">MPI_Recv</a></code>، این کار شبیه کد توزیع آرایه در بالاست، جز اینکه نقش‌های فرستنده و گیرنده برعکس شده است:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-k">if</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">rank</span><span class="tok-w"> </span><span class="tok-o">==</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">process_count</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">MPI_Recv</span><span class="tok-p">(</span><span class="tok-n">array</span><span class="tok-w"> </span><span class="tok-o">+</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">),</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">,</span>
+<span class="tok-w">                 </span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_STATUS_IGNORE</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+<span class="tok-p">}</span><span class="tok-w"> </span><span class="tok-k">else</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-n">MPI_Send</span><span class="tok-p">(</span><span class="tok-n">local_array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">);</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>به یاد بیاورید که <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Recv.3.php">MPI_Recv</a></code> اجرا را <strong>مسدود می‌کند</strong> یا متوقف می‌سازد؛ بنابراین هر فراخوانی در حلقهٔ <code>for</code> باعث می‌شود رئیس منتظر بماند تا تکه‌ای از آرایه را از کارگر <em>i</em> دریافت کند.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_scattergather">پراکنش/گردآوری</h5>
+<div class="paragraph">
+<p>هرچند حلقه‌های <code>for</code> در مثال قبل داده را با <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Send.3.php">MPI_Send</a></code> و
+<code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Recv.3.php">MPI_Recv</a></code> درست توزیع می‌کنند، <em>مقصود</em> پشت آن‌ها را به‌طور موجز بیان نمی‌کنند. یعنی از دید MPI فقط رشته‌ای از فراخوانی‌های ارسال و دریافت به نظر می‌رسند، بی‌آنکه هدف روشنِ توزیع یک آرایه میان فرایندهای MPI در آن‌ها پیدا باشد. چون برنامه‌های موازی اغلب باید داده‌هایی مانند همین آرایهٔ نمونه را توزیع و جمع‌آوری کنند، MPI تابع‌هایی دقیقاً برای همین منظور فراهم می‌کند: <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Scatter.3.php">MPI_Scatter</a></code> و
+<code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Gather.3.php">MPI_Gather</a></code>.</p>
+</div>
+<div class="paragraph">
+<p>این تابع‌ها دو مزیت مهم دارند:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>اجازه می‌دهند هر یک از بلوک‌های کدِ بالا یکجا با فقط یک فراخوانی تابع MPI بیان شود و در نتیجه کد ساده‌تر شود.</p>
+</li>
+<li>
+<p><em>مقصود</em> عملیات را به پیاده‌سازی زیربنایی MPI منتقل می‌کنند و آن پیاده‌سازی ممکن است بتواند کارایی آن را بهتر بهینه کند.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>برای جایگزینی حلقهٔ اول در بالا، هر فرایند می‌تواند <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Scatter.3.php">MPI_Scatter</a></code> را فراخوانی کند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cm">/* Boss scatters chunks of the array evenly among all the processes. */</span>
+<span class="tok-n">MPI_Scatter</span><span class="tok-p">(</span><span class="tok-n">array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">local_array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span>
+<span class="tok-w">            </span><span class="tok-mi">0</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">);</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>این تابع محتوای حافظه را که از <code>array</code> شروع می‌شود، به‌طور خودکار در تکه‌هایی شامل <code>local_size</code> عدد صحیح میان متغیرهای مقصد <code>local_array</code> توزیع می‌کند. آرگومان <code>0</code> معین می‌کند که فرایند با رتبهٔ ۰ (رئیس) فرستنده است؛ پس مبدأ <code>array</code> را می‌خواند و میان فرایندهای دیگر توزیع می‌کند (از جمله فرستادن یک تکه برای خودش). هر فرایند دیگر در نقش گیرنده عمل می‌کند و داده را در مقصد <code>local_array</code> خود می‌گیرد.</p>
+</div>
+<div class="paragraph">
+<p>پس از همین یک فراخوانی، کارگرها می‌توانند هرکدام آرایه را به‌صورت موازی ضرب کنند.
+وقتی کارشان تمام شد، هر فرایند <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Gather.3.php">MPI_Gather</a></code> را فراخوانی می‌کند تا نتیجه‌ها را در متغیر <code>array</code> رئیس تجمیع کند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cm">/* Boss gathers the chunks from all the processes and coalesces the</span>
+<span class="tok-cm"> * results into a final array. */</span>
+<span class="tok-n">MPI_Gather</span><span class="tok-p">(</span><span class="tok-n">local_array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span>
+<span class="tok-w">           </span><span class="tok-mi">0</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">);</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>این فراخوانی مانند عکس <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Scatter.3.php">MPI_Scatter</a></code> رفتار می‌کند: این بار آرگومان <code>0</code>
+نشان می‌دهد که فرایند با رتبهٔ ۰ (رئیس) گیرنده است، پس متغیر <code>array</code> را به‌روز می‌کند و کارگرها هرکدام <code>local_size</code> عدد صحیح را
+از متغیرهای <code>local_array</code> خود می‌فرستند.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_full_code_for_mpi_scalar_multiply">کد کامل ضرب اسکالر با MPI</h5>
+<div class="paragraph">
+<p>این هم فهرست کد کامل ضرب اسکالر با MPI که از <code>MPI_Scatter</code> و
+<code>MPI_Gather</code> استفاده می‌کند
+(<a href="book/modules/Parallel/assets/attachments/scalar_multiply_mpi.c">scalar_multiply_mpi.c</a>):</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">&lt;stdio.h&gt;</span>
+<span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">&lt;stdlib.h&gt;</span>
+<span class="tok-cp">#include</span><span class="tok-w"> </span><span class="tok-cpf">"mpi.h"</span>
+
+<span class="tok-cp">#define ARRAY_SIZE (40)</span>
+<span class="tok-cp">#define SCALAR (10)</span>
+
+<span class="tok-cm">/* In a real application, the boss process would likely read its input from a</span>
+<span class="tok-cm"> * data file.  This example program produces a simple array and informs the</span>
+<span class="tok-cm"> * caller of the size of the array through the array_size pointer parameter.*/</span>
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-nf">build_array</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">array_size</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">result</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">malloc</span><span class="tok-p">(</span><span class="tok-n">ARRAY_SIZE</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-p">));</span>
+
+<span class="tok-w">    </span><span class="tok-k">if</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">result</span><span class="tok-w"> </span><span class="tok-o">==</span><span class="tok-w"> </span><span class="tok-nb">NULL</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">exit</span><span class="tok-p">(</span><span class="tok-mi">1</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">ARRAY_SIZE</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">result</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">]</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-o">*</span><span class="tok-n">array_size</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">ARRAY_SIZE</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-n">result</span><span class="tok-p">;</span>
+<span class="tok-p">}</span>
+
+<span class="tok-cm">/* Print the elements of an array, given the array and its size. */</span>
+<span class="tok-kt">void</span><span class="tok-w"> </span><span class="tok-nf">print_array</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">array_size</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">array_size</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"%3d "</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">array</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">]);</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+<span class="tok-w">    </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"</span><span class="tok-se">\n\n</span><span class="tok-s">"</span><span class="tok-p">);</span>
+<span class="tok-p">}</span>
+
+<span class="tok-cm">/* Multiply each element of an array by a scalar value. */</span>
+<span class="tok-kt">void</span><span class="tok-w"> </span><span class="tok-nf">scalar_multiply</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">array_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">scalar</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">array_size</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">array</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">]</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">array</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">]</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-n">scalar</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+<span class="tok-p">}</span>
+
+<span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-nf">main</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">argc</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">**</span><span class="tok-n">argv</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">rank</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">process_count</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">array_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">scalar</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">local_array</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Initialize MPI */</span>
+<span class="tok-w">    </span><span class="tok-n">MPI_Init</span><span class="tok-p">(</span><span class="tok-o">&amp;</span><span class="tok-n">argc</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-o">&amp;</span><span class="tok-n">argv</span><span class="tok-p">);</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Determine how many processes there are and which one this is. */</span>
+<span class="tok-w">    </span><span class="tok-n">MPI_Comm_size</span><span class="tok-p">(</span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-o">&amp;</span><span class="tok-n">process_count</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-n">MPI_Comm_rank</span><span class="tok-p">(</span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-o">&amp;</span><span class="tok-n">rank</span><span class="tok-p">);</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Designate rank 0 to be the boss.  It sets up the problem by generating</span>
+<span class="tok-cm">     * the initial input array and choosing the scalar to multiply it by. */</span>
+<span class="tok-w">    </span><span class="tok-k">if</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">rank</span><span class="tok-w"> </span><span class="tok-o">==</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">array</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">build_array</span><span class="tok-p">(</span><span class="tok-o">&amp;</span><span class="tok-n">array_size</span><span class="tok-p">);</span>
+<span class="tok-w">        </span><span class="tok-n">scalar</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">SCALAR</span><span class="tok-p">;</span>
+
+<span class="tok-w">        </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"Initial array:</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">);</span>
+<span class="tok-w">        </span><span class="tok-n">print_array</span><span class="tok-p">(</span><span class="tok-n">array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">array_size</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Boss sends the scalar value to every process with a broadcast.</span>
+<span class="tok-cm">     * Worker processes receive the scalar value by making this MPI_Bcast</span>
+<span class="tok-cm">     * call. */</span>
+<span class="tok-w">    </span><span class="tok-n">MPI_Bcast</span><span class="tok-p">(</span><span class="tok-o">&amp;</span><span class="tok-n">scalar</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">);</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Boss sends the total array size to every process with a broadcast.</span>
+<span class="tok-cm">     * Worker processes receive the size value by making this MPI_Bcast</span>
+<span class="tok-cm">     * call. */</span>
+<span class="tok-w">    </span><span class="tok-n">MPI_Bcast</span><span class="tok-p">(</span><span class="tok-o">&amp;</span><span class="tok-n">array_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">1</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">);</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Determine how many array elements each process will get.</span>
+<span class="tok-cm">     * Assumes the array is evenly divisible by the number of processes. */</span>
+<span class="tok-w">    </span><span class="tok-n">local_size</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">array_size</span><span class="tok-w"> </span><span class="tok-o">/</span><span class="tok-w"> </span><span class="tok-n">process_count</span><span class="tok-p">;</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Each process allocates space to store its portion of the array. */</span>
+<span class="tok-w">    </span><span class="tok-n">local_array</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">malloc</span><span class="tok-p">(</span><span class="tok-n">local_size</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-w"> </span><span class="tok-k">sizeof</span><span class="tok-p">(</span><span class="tok-kt">int</span><span class="tok-p">));</span>
+<span class="tok-w">    </span><span class="tok-k">if</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">local_array</span><span class="tok-w"> </span><span class="tok-o">==</span><span class="tok-w"> </span><span class="tok-nb">NULL</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">exit</span><span class="tok-p">(</span><span class="tok-mi">1</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Boss scatters chunks of the array evenly among all the processes. */</span>
+<span class="tok-w">    </span><span class="tok-n">MPI_Scatter</span><span class="tok-p">(</span><span class="tok-n">array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">local_array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span>
+<span class="tok-w">                </span><span class="tok-mi">0</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">);</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Every process (including boss) performs scalar multiplication over its</span>
+<span class="tok-cm">     * chunk of the array in parallel. */</span>
+<span class="tok-w">    </span><span class="tok-n">scalar_multiply</span><span class="tok-p">(</span><span class="tok-n">local_array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">scalar</span><span class="tok-p">);</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Boss gathers the chunks from all the processes and coalesces the</span>
+<span class="tok-cm">     * results into a final array. */</span>
+<span class="tok-w">    </span><span class="tok-n">MPI_Gather</span><span class="tok-p">(</span><span class="tok-n">local_array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">local_size</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_INT</span><span class="tok-p">,</span>
+<span class="tok-w">               </span><span class="tok-mi">0</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">MPI_COMM_WORLD</span><span class="tok-p">);</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Boss prints the final answer. */</span>
+<span class="tok-w">    </span><span class="tok-k">if</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">rank</span><span class="tok-w"> </span><span class="tok-o">==</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">printf</span><span class="tok-p">(</span><span class="tok-s">"Final array:</span><span class="tok-se">\n</span><span class="tok-s">"</span><span class="tok-p">);</span>
+<span class="tok-w">        </span><span class="tok-n">print_array</span><span class="tok-p">(</span><span class="tok-n">array</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">array_size</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+
+<span class="tok-w">    </span><span class="tok-cm">/* Clean up. */</span>
+<span class="tok-w">    </span><span class="tok-k">if</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">rank</span><span class="tok-w"> </span><span class="tok-o">==</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">free</span><span class="tok-p">(</span><span class="tok-n">array</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+<span class="tok-w">    </span><span class="tok-n">free</span><span class="tok-p">(</span><span class="tok-n">local_array</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-n">MPI_Finalize</span><span class="tok-p">();</span>
+
+<span class="tok-w">    </span><span class="tok-k">return</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>در تابع <code>main</code>، رئیس مسئله را آماده می‌کند و آرایه‌ای می‌سازد.
+اگر این برنامه مسئلهٔ واقعی‌ای را حل می‌کرد (مثلاً یک برنامهٔ محاسبات علمی)، رئیس به‌احتمال زیاد داده‌های اولیه‌اش را از یک فایل ورودی می‌خواند. رئیس پس از مقداردهی اولیهٔ آرایه، باید اطلاعات مربوط به اندازهٔ آرایه و اسکالرِ مورد استفاده برای ضرب را برای همهٔ فرایندهای کارگر دیگر بفرستد؛ پس آن متغیرها را برای هر فرایند پخش همگانی می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>اکنون که هر فرایند اندازهٔ آرایه و شمار فرایندها را می‌داند، هرکدام می‌توانند با یک تقسیم دریابند مسئول ضرب چند عنصر از آرایه‌اند. برای سادگی، این کد فرض می‌کند آرایه به‌طور مساوی بر شمار فرایندها بخش‌پذیر است.</p>
+</div>
+<div class="paragraph">
+<p>سپس رئیس با تابع <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Scatter.3.php">MPI_Scatter</a></code> سهمی برابر از آرایه را برای هر فرایند کارگر (از جمله خودش) می‌فرستد. اکنون کارگرها همهٔ اطلاعات لازم را دارند و هرکدام ضرب را روی سهم خود از آرایه به‌صورت موازی انجام می‌دهند. سرانجام، با پایان یافتن ضرب کارگرها، رئیس با <code><a href="https://www.open-mpi.org/doc/v4.0/man3/MPI_Gather.3.php">MPI_Gather</a></code> تکهٔ هر کارگر از آرایه را جمع می‌کند تا نتیجه‌های نهایی را گزارش دهد.</p>
+</div>
+<div class="paragraph">
+<p>کامپایل و اجرای این برنامه به این صورت است:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre>$ mpicc -o scalar_multiply_mpi scalar_multiply_mpi.c
+
+$ mpirun -np 8 --hostfile hosts.txt ./scalar_multiply_mpi
+Initial array:
+  0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19
+ 20  21  22  23  24  25  26  27  28  29  30  31  32  33  34  35  36  37  38  39
+
+Final array:
+  0  10  20  30  40  50  60  70  80  90 100 110 120 130 140 150 160 170 180 190
+200 210 220 230 240 250 260 270 280 290 300 310 320 330 340 350 360 370 380 390</pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="_distributed_systems_challenges">۱۵.۲.۶ چالش‌های سیستم‌های توزیع‌شده</h4>
+<div class="paragraph">
+<p>به‌طور کلی، هماهنگ‌کردن رفتار چند فرایند در سیستم‌های توزیع‌شده به‌شدت دشوار است. اگر در یک سیستم حافظهٔ اشتراکی یک مؤلفهٔ سخت‌افزاری (مثلاً CPU یا منبع تغذیه) خراب شود، کل سیستم از کار می‌افتد. اما در یک سیستم توزیع‌شده، گره‌های خودمختار می‌توانند مستقل از هم خراب شوند. برای نمونه، اگر یک گره ناپدید شود و بقیه همچنان در حال اجرا باشند، برنامه باید تصمیم بگیرد چگونه ادامه دهد. به‌همین‌ترتیب، شبکهٔ اتصال داخلی هم ممکن است خراب شود و برای هر فرایند چنین به نظر برسد که همهٔ فرایندهای دیگر خراب شده‌اند.</p>
+</div>
+<div class="paragraph">
+<p>سیستم‌های توزیع‌شده به‌سبب نبود سخت‌افزار مشترک — به‌ویژه ساعت‌ها — با چالش‌هایی هم روبه‌رو می‌شوند. به‌سبب تأخیرهای پیش‌بینی‌ناپذیر در انتقال شبکه‌ای، گره‌های خودمختار به‌سادگی نمی‌توانند ترتیب ارسال پیام‌ها را تشخیص دهند. حل این چالش‌ها (و بسیاری چالش‌های دیگر) از حوصلهٔ این کتاب بیرون است. خوشبختانه طراحان نرم‌افزارهای توزیع‌شده چند چارچوب ساخته‌اند که توسعهٔ برنامه‌های توزیع‌شده را آسان می‌کنند. در بخش بعد بعضی از این چارچوب‌ها را معرفی می‌کنیم.</p>
+</div>
+<h4 class="discrete" id="_mpi_resources">منابع MPI</h4>
+<div class="paragraph">
+<p>MPI بزرگ و پیچیده است و این بخش به‌سختی سطح آن را خراشیده است. برای اطلاعات بیشتر دربارهٔ MPI این‌ها را پیشنهاد می‌کنیم:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="https://hpc-tutorials.llnl.gov/mpi/">آموزش MPI</a> از آزمایشگاه ملی لارنس لیورمور، نوشتهٔ بلیز بارنی (<span dir="ltr">Blaise Barney</span>).</p>
+</li>
+<li>
+<p><a href="http://selkie.macalester.edu/csinparallel/modules/Patternlets/build/html/MessagePassing/MPI_Patternlets.html">الگوهای MPI</a> از CSinParallel.</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="to-exascale-and-beyond-cloud-computing-big-data-and-the-future-of-computing">۱۵.۳ به‌سوی اگزااسکیل و فراتر از آن: رایانش ابری، کلان‌داده و آیندهٔ رایانش</h3>
+<div class="paragraph">
+<p>پیشرفت فناوری این امکان را برای بشر پدید آورده که داده‌ها را با سرعتی بی‌سابقه تولید کند. ابزارهای علمی مانند تلسکوپ‌ها، توالی‌یاب‌های زیستی و حسگرها، داده‌های علمی با دقت بالا را با هزینهٔ کم تولید می‌کنند. دانشمندان که برای تحلیل این «سیل داده‌ها» دست‌وپا می‌زنند، بیش از پیش به ابرکامپیوترهای پیچیدهٔ چندگره‌ای تکیه می‌کنند؛ ابرکامپیوترهایی که شالودهٔ <strong>محاسبات با کارایی بالا</strong> (<span dir="ltr">high-performance computing</span>، به‌اختصار HPC) را می‌سازند.</p>
+</div>
+<div class="paragraph">
+<p>برنامه‌های HPC را معمولاً به زبان‌هایی مانند C، C++ یا Fortran می‌نویسند و
+<a href="#_programming_multicore_systems">چندنخی‌سازی</a> و
+<a href="#_distributed_memory_systems_message_passing_and_mpi">ارسال پیام</a>
+را با کتابخانه‌هایی مانند
+<a href="#_hello_threading_writing_your_first_multithreaded_program">نخ‌های POSIX</a>،
+<a href="#_implicit_threading_with_openmp">OpenMP</a> و
+<a href="#_message_passing_interface_mpi">MPI</a>
+فراهم می‌کنند.
+تا اینجا، بیشتر مطالب این کتاب ویژگی‌های معماری، زبان‌ها و کتابخانه‌هایی را شرح داده‌اند که معمولاً روی سیستم‌های HPC به کار می‌روند. شرکت‌ها، آزمایشگاه‌های ملی و سازمان‌های دیگری که به پیشبرد علم علاقه دارند، معمولاً از سیستم‌های HPC استفاده می‌کنند و هستهٔ اکوسیستم علوم محاسباتی را می‌سازند.</p>
+</div>
+<div class="paragraph">
+<p>در همین حال، گسترش دستگاه‌های متصل به اینترنت و فراگیری رسانه‌های اجتماعی باعث شده بشر بی‌هیچ زحمتی حجم عظیمی چندرسانه‌ای برخط تولید کند، در قالب صفحه‌های وب، تصویرها، ویدیوها، توییت‌ها و پست‌های رسانه‌های اجتماعی. برآورد می‌شود که ۹۰٪ از همهٔ داده‌های برخط در دو سال گذشته تولید شده و جامعه در هر ثانیه ۳۰ ترابایت داده‌های کاربران (یا ۲٫۵ اگزابایت در روز) تولید می‌کند. سیل <strong>داده‌های کاربران</strong> (<span dir="ltr">user data</span>) گنجینه‌ای از اطلاعات دربارهٔ عادت‌ها، علاقه‌ها و رفتار کاربران در اختیار شرکت‌ها و سازمان‌ها می‌گذارد و ساخت پروفایل‌های مشتریِ سرشار از داده را ممکن می‌کند تا محصولات و خدمات تجاری بهتر متناسب با آنان شوند. برای تحلیل داده‌های کاربران، شرکت‌ها معمولاً به مراکز دادهٔ چندگره‌ای تکیه می‌کنند که بسیاری از مؤلفه‌های معماری سخت‌افزاری ابرکامپیوترهای معمولی را به اشتراک می‌گذارند. اما این مراکز داده بر پشتهٔ نرم‌افزاری متفاوتی تکیه دارند که ویژهٔ داده‌های مبتنی بر اینترنت طراحی شده است. سیستم‌های رایانه‌ای‌ای که برای ذخیره و تحلیل داده‌های اینترنتیِ بزرگ‌مقیاس به کار می‌روند، گاهی سیستم‌های <strong>تحلیل داده‌های سطح بالا</strong> (<span dir="ltr">high-end data analysis</span>، به‌اختصار HDA) خوانده می‌شوند. شرکت‌هایی مانند Amazon، Google، Microsoft و Facebook در تحلیل داده‌های اینترنتی نفع مستقیم دارند و هستهٔ اکوسیستم تحلیل داده را می‌سازند. انقلاب HDA و تحلیل داده حدود سال ۲۰۱۰ آغاز شد و امروز زمینه‌ای غالب در پژوهش‌های رایانش ابری است.</p>
+</div>
+<div class="paragraph">
+<p><a href="#BDEC">شکل ۲۲۰</a> تفاوت‌های کلیدی نرم‌افزارهای مورد استفادهٔ جوامع HDA و HPC را برجسته می‌کند. توجه کنید که هر دو جامعه از سخت‌افزار خوشه‌ای مشابهی استفاده می‌کنند که از مدل
+<a href="#_distributed_memory_systems_message_passing_and_mpi">حافظهٔ
+توزیع‌شده</a> پیروی می‌کند؛ مدلی که در آن هر گره محاسباتی معمولاً یک پردازندهٔ
+<a href="#_leveraging_shared_memory_in_the_multicore_era">چندهسته‌ای</a>
+یا بیشتر دارد و اغلب یک <a href="#_GPUs">GPU</a>. سخت‌افزار خوشه معمولاً شامل یک <strong>سیستم فایل توزیع‌شده</strong> (<span dir="ltr">distributed filesystem</span>) است که به کاربران و برنامه‌ها دسترسی مشترک می‌دهد به فایل‌هایی که به‌صورت محلی روی چند گره از خوشه قرار دارند.</p>
+</div>
+<div class="imageblock" id="BDEC">
+<div class="content">
+<img alt="مقایسهٔ تحلیل داده‌های سطح بالا (HDA) با محاسبات با کارایی بالا (HPC)." src="images/NewHPCHDAFigure.png"/>
+</div>
+<div class="title">شکل ۲۲۰. مقایسهٔ چارچوب‌های HDA و HPC. برگرفته از شکلی از جک دونگارا (<span dir="ltr">Jack Dongarra</span>) و دنیل رید (<span dir="ltr">Daniel Reed</span>).<sup>۸</sup></div>
+</div>
+<div class="paragraph">
+<p>برخلاف ابرکامپیوترها که معمولاً برای استفادهٔ HPC ساخته و بهینه می‌شوند، جامعهٔ HDA بر <strong>مراکز داده</strong> (<span dir="ltr">data centers</span>) تکیه می‌کند؛ مراکزی که از مجموعهٔ بزرگی از گره‌های محاسباتی همه‌منظوره تشکیل می‌شوند و معمولاً از راه اترنت به هم شبکه شده‌اند. در سطح نرم‌افزار، مراکز داده معمولاً از ماشین‌های مجازی، پایگاه‌های داده توزیع‌شدهٔ بزرگ و چارچوب‌هایی بهره می‌گیرند که تحلیل داده‌های اینترنتی را با گذردهی بالا ممکن می‌کنند. اصطلاح <strong>ابر</strong> (<span dir="ltr">cloud</span>) به مؤلفه‌های ذخیرهٔ داده و توان محاسباتی مراکز دادهٔ HDA اشاره دارد.</p>
+</div>
+<div class="paragraph">
+<p>در این بخش نگاهی کوتاه به رایانش ابری می‌اندازیم، همچنین به بعضی نرم‌افزارهایی که معمولاً برای امکان‌پذیر کردن رایانش ابری به کار می‌روند (به‌ویژه MapReduce)، و به چند چالش پیش روی آینده. توجه کنید که این بخش قرار نیست نگاهی عمیق به این مفهوم‌ها باشد؛ خوانندگان علاقه‌مند را تشویق می‌کنیم برای جزئیات بیشتر سراغ منابع ارجاع‌شده بروند.</p>
+</div>
+<div class="sect3">
+<h4 id="_cloud_computing">۱۵.۳.۱ رایانش ابری</h4>
+<div class="paragraph">
+<p><strong>رایانش ابری</strong> (<span dir="ltr">cloud computing</span>) یعنی استفاده یا اجارهٔ ابر برای انواع خدمات. رایانش ابری امکان می‌دهد زیرساخت محاسباتی مانند یک «خدمت همگانی» عمل کند: چند ارائه‌دهندهٔ مرکزی از راه اینترنت دسترسی به (مقدار به‌ظاهر بی‌نهایتی از) توان محاسباتی را به کاربران و سازمان‌ها می‌دهند و کاربران و سازمان‌ها هر قدر بخواهند استفاده می‌کنند و بر اساس میزان مصرفشان پول می‌پردازند. رایانش ابری سه ستون اصلی دارد:
+نرم‌افزار به‌عنوان سرویس (SaaS)، زیرساخت به‌عنوان سرویس (IaaS) و پلتفرم به‌عنوان سرویس (PaaS)<sup>۱</sup>.</p>
+</div>
+<div class="sect4">
+<h5 id="_software_as_a_service">نرم‌افزار به‌عنوان سرویس</h5>
+<div class="paragraph">
+<p><strong>نرم‌افزار به‌عنوان سرویس</strong> (<span dir="ltr">software as a service</span>، به‌اختصار SaaS) به نرم‌افزاری گفته می‌شود که از راه ابر مستقیماً به کاربران ارائه می‌شود. بیشتر مردم بی‌آنکه متوجه باشند از این ستون رایانش ابری استفاده می‌کنند. برنامه‌هایی که بسیاری از مردم هر روز به کار می‌برند (مثلاً ایمیل تحت وب، رسانه‌های اجتماعی و پخش ویدیو) به زیرساخت ابری وابسته‌اند. ایمیل تحت وب را به‌عنوان نمونهٔ کلاسیک در نظر بگیرید. کاربران می‌توانند از هر دستگاهی وارد شوند و به ایمیل تحت وب خود دسترسی داشته باشند، ایمیل بفرستند و دریافت کنند و ظاهراً هرگز فضای ذخیره‌سازی‌شان تمام نشود. سازمان‌های علاقه‌مند نیز می‌توانند خدمات ایمیل ابری را «اجاره کنند» تا برای مشتریان و کارکنان خودشان ایمیل فراهم کنند، بی‌آنکه هزینهٔ سخت‌افزار و نگهداریِ راه‌اندازی خودِ سرویس را بپردازند. خدمات ستون SaaS کاملاً به‌دست ارائه‌دهندگان ابری مدیریت می‌شود؛ سازمان‌ها و کاربران (جز پیکربندی چند تنظیم، شاید) هیچ بخشی از برنامه، داده، نرم‌افزار یا زیرساخت سخت‌افزاری را مدیریت نمی‌کنند، در حالی که اگر می‌خواستند سرویس را روی سخت‌افزار خودشان راه بیندازند، همهٔ این‌ها لازم می‌شد. پیش از پیدایش رایانش ابری، سازمان‌هایی که می‌خواستند برای کاربرانشان ایمیل تحت وب فراهم کنند، به زیرساخت خودشان و کارکنان پشتیبانی فناوری اطلاعات اختصاصی برای نگهداری آن نیاز داشتند. نمونه‌های شناخته‌شدهٔ ارائه‌دهندگان SaaS عبارت‌اند از <span dir="ltr">G Suite</span> از Google و <span dir="ltr">Office 365</span> از Microsoft.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_infrastructure_as_a_service">زیرساخت به‌عنوان سرویس</h5>
+<div class="paragraph">
+<p><strong>زیرساخت به‌عنوان سرویس</strong> (<span dir="ltr">infrastructure as a service</span>، به‌اختصار IaaS) به افراد و سازمان‌ها اجازه می‌دهد منابع محاسباتی را بنا به نیازشان «اجاره کنند»، معمولاً در قالب دسترسی به ماشین‌های مجازی‌ای که یا همه‌منظوره‌اند یا برای برنامهٔ خاصی از پیش پیکربندی شده‌اند.
+یک نمونهٔ کلاسیک، سرویس <span dir="ltr">Elastic Compute Cloud</span> (EC2) از <span dir="ltr">Amazon Web Services</span> (AWS) شرکت Amazon است. EC2 به کاربران امکان می‌دهد ماشین‌های مجازیِ کاملاً سفارشی بسازند. اصطلاح <strong>کشسان</strong> (<span dir="ltr">elastic</span>) در EC2 به توانایی کاربر اشاره دارد که درخواست‌های منابع محاسباتی‌اش را به‌اندازهٔ نیاز بزرگ یا کوچک کند و به همان اندازه که مصرف می‌کند بپردازد. برای مثال، یک سازمان ممکن است از ارائه‌دهندهٔ IaaS برای میزبانی وب‌سایت خود یا عرضهٔ مجموعه‌ای از برنامه‌های سفارش‌ساختهٔ خود به کاربران استفاده کند. بعضی آزمایشگاه‌های پژوهشی و کلاس‌های درس به‌جای ماشین‌های آزمایشگاهی از خدمات IaaS استفاده می‌کنند، آزمایش‌ها را در ابر اجرا می‌کنند یا برای آموزش دانشجویانشان یک پلتفرم مجازی عرضه می‌کنند. در همهٔ این موارد، هدف از میان بردن هزینهٔ نگهداری و سرمایه‌ای است که برای نگه‌داشتن خوشه یا سروری شخصی برای مقاصدی مشابه لازم است. برخلاف موارد استفاده در ستون SaaS، موارد استفاده در ستون IaaS از مشتریان می‌خواهد برنامه‌ها، داده‌ها و در بعضی موارد خودِ سیستم‌عامل ماشین مجازی را پیکربندی کنند. با این حال، سیستم‌عامل میزبان و زیرساخت سخت‌افزاری را ارائه‌دهندهٔ ابری راه‌اندازی و مدیریت می‌کند. ارائه‌دهندگان شناخته‌شدهٔ IaaS عبارت‌اند از <span dir="ltr">Amazon AWS</span>، <span dir="ltr">Google Cloud Services</span> و <span dir="ltr">Microsoft Azure</span>.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_platform_as_a_service">پلتفرم به‌عنوان سرویس</h5>
+<div class="paragraph">
+<p><strong>پلتفرم به‌عنوان سرویس</strong> (<span dir="ltr">platform as a service</span>، به‌اختصار PaaS) به افراد و سازمان‌ها اجازه می‌دهد برنامه‌های وب خودشان را برای ابر توسعه دهند و مستقر کنند و دیگر نیازی به پیکربندی یا نگهداری محلی نباشد. بیشتر ارائه‌دهندگان PaaS به توسعه‌دهندگان امکان می‌دهند برنامه‌هایشان را به زبان‌های گوناگون بنویسند و مجموعه‌ای از APIها را برای انتخاب در اختیارشان می‌گذارند. برای مثال، سرویس <span dir="ltr">Microsoft Azure</span> به کاربران اجازه می‌دهد برنامه‌های وب را در محیط توسعهٔ یکپارچهٔ <span dir="ltr">Visual Studio</span> کد بزنند و برای آزمایش روی Azure مستقر کنند. <span dir="ltr">Google App Engine</span> به توسعه‌دهندگان امکان می‌دهد برنامه‌های موبایل سفارشی را در ابر و به زبان‌های گوناگون بسازند و آزمایش کنند. Heroku و CloudBees نمونه‌های شاخص دیگرند. توجه کنید که توسعه‌دهندگان فقط بر برنامه‌ها و داده‌های خودشان کنترل دارند؛ بقیهٔ زیرساخت نرم‌افزاری و همهٔ زیرساخت سخت‌افزاری زیربنایی در کنترل ارائه‌دهندهٔ ابری است.</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="mapreduce">۱۵.۳.۲ MapReduce</h4>
+<div class="paragraph">
+<p>شاید مشهورترین پارادایم برنامه‌نویسی که روی سیستم‌های ابری به کار می‌رود MapReduce باشد<sup>۳</sup>. هرچند ریشهٔ MapReduce در عملیات نگاشت (Map) و کاهش (Reduce) در برنامه‌نویسی تابعی است، Google نخستین کسی بود که این مفهوم را برای تحلیل حجم‌های بزرگ داده‌های وب به کار گرفت. MapReduce به Google امکان داد پرس‌وجوهای وب را سریع‌تر از رقبایش انجام دهد و اوج‌گیری برق‌آسای Google را به‌عنوان ارائه‌دهندهٔ مرجع خدمات وب و غول اینترنتی امروز رقم زد.</p>
+</div>
+<div class="sect4">
+<h5 id="_understanding_map_and_reduce_operations">شناخت عملیات نگاشت و کاهش</h5>
+<div class="paragraph">
+<p>تابع‌های <code>map</code> و <code>reduce</code> در پارادایم MapReduce بر پایهٔ عملیات ریاضیِ نگاشت و کاهش در برنامه‌نویسی تابعی‌اند. در این بخش، با مرور چند مثال که پیش‌تر در کتاب آمد، به‌اختصار توضیح می‌دهیم این عملیات ریاضی چگونه کار می‌کنند.</p>
+</div>
+<div class="paragraph">
+<p>عملیات نگاشت معمولاً یک تابع یکسان را روی همهٔ عنصرهای یک مجموعه اعمال می‌کند. خوانندگانی که با Python آشنایند، شاید این قابلیت را از همه روشن‌تر در ویژگی لیست‌سازی فشرده (<span dir="ltr">list comprehension</span>) در Python بشناسند. برای مثال، دو قطعه‌کد زیر در <a href="#ScalarMap">جدول ۱۳۴</a> ضرب اسکالر را در Python انجام می‌دهند:</p>
+</div>
+<table class="tableblock frame-all grid-all stretch" id="ScalarMap">
+<caption class="title">جدول ۱۳۴. مقایسهٔ ضرب اسکالر با حلقه و با لیست‌سازی فشرده.</caption>
+<colgroup>
+<col style="width: 50%;"/>
+<col style="width: 50%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">ضرب اسکالر معمولی</th>
+<th class="tableblock halign-left valign-top">ضرب اسکالر با لیست‌سازی فشرده</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="python"><span></span><span class="tok-sd">'''</span>
+<span class="tok-sd">    The typical way to perform</span>
+<span class="tok-sd">    scalar multiplication</span>
+<span class="tok-sd">'''</span>
+
+<span class="tok-c1"># array is an array of numbers</span>
+<span class="tok-c1"># s is an integer</span>
+<span class="tok-k">def</span> <span class="tok-nf">scalarMultiply</span><span class="tok-p">(</span><span class="tok-n">array</span><span class="tok-p">,</span> <span class="tok-n">s</span><span class="tok-p">):</span>
+
+    <span class="tok-k">for</span> <span class="tok-n">i</span> <span class="tok-ow">in</span> <span class="tok-nb">range</span><span class="tok-p">(</span><span class="tok-nb">len</span><span class="tok-p">(</span><span class="tok-n">array</span><span class="tok-p">)):</span>
+        <span class="tok-n">array</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">]</span> <span class="tok-o">=</span> <span class="tok-n">array</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">]</span> <span class="tok-o">*</span> <span class="tok-n">s</span>
+
+    <span class="tok-k">return</span> <span class="tok-n">array</span>
+
+<span class="tok-c1"># call the scalarMultiply function:</span>
+<span class="tok-n">myArray</span> <span class="tok-o">=</span> <span class="tok-p">[</span><span class="tok-mi">1</span><span class="tok-p">,</span> <span class="tok-mi">3</span><span class="tok-p">,</span> <span class="tok-mi">5</span><span class="tok-p">,</span> <span class="tok-mi">7</span><span class="tok-p">,</span> <span class="tok-mi">9</span><span class="tok-p">]</span>
+<span class="tok-n">result</span> <span class="tok-o">=</span> <span class="tok-n">scalarMultiply</span><span class="tok-p">(</span><span class="tok-n">myArray</span><span class="tok-p">,</span> <span class="tok-mi">2</span><span class="tok-p">)</span>
+
+<span class="tok-c1">#prints [2, 6, 10, 14, 18]</span>
+<span class="tok-nb">print</span><span class="tok-p">(</span><span class="tok-n">result</span><span class="tok-p">)</span></code></pre>
+</div>
+</div></div></td>
+<td class="tableblock halign-left valign-top"><div class="content"><div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="python"><span></span><span class="tok-sd">'''</span>
+<span class="tok-sd">    Equivalent program that</span>
+<span class="tok-sd">    performs scalar multiplication</span>
+<span class="tok-sd">    with list comprehension</span>
+<span class="tok-sd">'''</span>
+
+<span class="tok-c1"># multiplies two numbers together</span>
+<span class="tok-k">def</span> <span class="tok-nf">multiply</span><span class="tok-p">(</span><span class="tok-n">num1</span><span class="tok-p">,</span> <span class="tok-n">num2</span><span class="tok-p">):</span>
+    <span class="tok-k">return</span> <span class="tok-n">num1</span> <span class="tok-o">*</span> <span class="tok-n">num2</span>
+
+<span class="tok-c1"># array is an array of numbers</span>
+<span class="tok-c1"># s is an integer</span>
+<span class="tok-k">def</span> <span class="tok-nf">scalarMultiply</span><span class="tok-p">(</span><span class="tok-n">array</span><span class="tok-p">,</span> <span class="tok-n">s</span><span class="tok-p">):</span>
+
+    <span class="tok-c1"># using list comprehension</span>
+    <span class="tok-k">return</span> <span class="tok-p">[</span><span class="tok-n">multiply</span><span class="tok-p">(</span><span class="tok-n">x</span><span class="tok-p">,</span> <span class="tok-n">s</span><span class="tok-p">)</span> <span class="tok-k">for</span> <span class="tok-n">x</span> <span class="tok-ow">in</span> <span class="tok-n">array</span><span class="tok-p">]</span>
+
+<span class="tok-c1"># call the scalarMultiply function:</span>
+<span class="tok-n">myArray</span> <span class="tok-o">=</span> <span class="tok-p">[</span><span class="tok-mi">1</span><span class="tok-p">,</span> <span class="tok-mi">3</span><span class="tok-p">,</span> <span class="tok-mi">5</span><span class="tok-p">,</span> <span class="tok-mi">7</span><span class="tok-p">,</span> <span class="tok-mi">9</span><span class="tok-p">]</span>
+<span class="tok-n">result</span> <span class="tok-o">=</span> <span class="tok-n">scalarMultiply</span><span class="tok-p">(</span><span class="tok-n">myArray</span><span class="tok-p">,</span> <span class="tok-mi">2</span><span class="tok-p">)</span>
+
+<span class="tok-c1"># prints [2, 6, 10, 14, 18]</span>
+<span class="tok-nb">print</span><span class="tok-p">(</span><span class="tok-n">result</span><span class="tok-p">)</span></code></pre>
+</div>
+</div></div></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>لیست‌سازی فشرده یک تابع یکسان را (در اینجا، ضرب یک عنصر آرایه در مقدار اسکالر <code>s</code>) روی هر عنصر <code>x</code> از <code>array</code> اعمال می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>یک عملیات کاهش مجموعه‌ای از عنصرها را می‌گیرد و با یک تابع مشترک آن‌ها را در یک مقدار واحد ترکیب می‌کند. برای مثال، تابع <code>sum</code> در Python شبیه عملیات کاهش عمل می‌کند، چون مجموعه‌ای (معمولاً یک لیست Python) را می‌گیرد و همهٔ عنصرها را با جمع به هم ترکیب می‌کند. بنابراین، مثلاً اعمال جمع روی همهٔ عنصرهای آرایهٔ <code>result</code> که تابع <code>scalarMultiply</code> در <a href="#ScalarMap">جدول ۱۳۴</a> برمی‌گرداند، مجموع ۵۰ را به دست می‌دهد.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_the_mapreduce_programming_model">مدل برنامه‌نویسی MapReduce</h5>
+<div class="paragraph">
+<p>یکی از ویژگی‌های کلیدی MapReduce مدل برنامه‌نویسی ساده‌شدهٔ آن است. توسعه‌دهندگان فقط باید دو نوع تابع، <code>map</code> و <code>reduce</code>، را پیاده کنند؛ چارچوب زیربنایی MapReduce بقیهٔ کار را خودکار می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>تابع <code>map</code> که برنامه‌نویس می‌نویسد یک جفت (<em>کلید</em>، <em>مقدار</em>) ورودی می‌گیرد و رشته‌ای از جفت‌های (<em>کلید</em>، <em>مقدار</em>) میانی را خروجی می‌دهد که روی یک سیستم فایل توزیع‌شده نوشته می‌شوند و همهٔ گره‌ها آن را به اشتراک دارند.
+سپس یک ترکیب‌کننده که معمولاً چارچوب MapReduce تعریف می‌کند، جفت‌های (<em>کلید</em>، <em>مقدار</em>) را بر اساس کلید تجمیع می‌کند تا جفت‌های (<em>کلید</em>، list(<em>مقدار</em>)) بسازد و آن‌ها را به تابع <code>reduce</code> که برنامه‌نویس تعریف کرده می‌دهد. تابع <code>reduce</code> آن‌گاه یک جفت (<em>کلید</em>، list(<em>مقدار</em>)) را به‌عنوان ورودی می‌گیرد و با یک عملیات که برنامه‌نویس تعریف می‌کند، همهٔ مقدارها را با هم ترکیب می‌کند تا (<em>کلید</em>، <em>مقدار</em>)ی نهایی بسازد؛ <em>مقدار</em> در این خروجی نتیجهٔ عملیات کاهش است.
+خروجی تابع <code>reduce</code> روی سیستم فایل توزیع‌شده نوشته می‌شود و معمولاً به کاربر هم نمایش داده می‌شود.</p>
+</div>
+<div class="paragraph">
+<p>برای نشان‌دادن اینکه چگونه با مدل MapReduce یک برنامه را موازی کنیم، برنامهٔ فراوانی کلمه‌ها (<span dir="ltr">Word Frequency</span>) را بررسی می‌کنیم. هدف این برنامه تعیین فراوانی هر کلمه در یک پیکرهٔ متنی بزرگ است.</p>
+</div>
+<div class="paragraph">
+<p>یک برنامه‌نویس C ممکن است تابع <code>map</code> زیر را برای برنامهٔ فراوانی کلمه‌ها پیاده کند:<sup>۳</sup></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">void</span><span class="tok-w"> </span><span class="tok-nf">map</span><span class="tok-p">(</span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">key</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">value</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-c1">// key is document name</span>
+<span class="tok-w">    </span><span class="tok-c1">// value is string containing some words (separated by spaces)</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">numWords</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-c1">// number of words found: populated by parseWords()</span>
+
+<span class="tok-w">    </span><span class="tok-c1">// returns an array of numWords words</span>
+<span class="tok-w">    </span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">words</span><span class="tok-p">[]</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">parseWords</span><span class="tok-p">(</span><span class="tok-n">value</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-o">&amp;</span><span class="tok-n">numWords</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">numWords</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-c1">// output (word, 1) key-value intermediate to file system</span>
+<span class="tok-w">        </span><span class="tok-n">emit</span><span class="tok-p">(</span><span class="tok-n">words</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">],</span><span class="tok-w"> </span><span class="tok-s">"1"</span><span class="tok-p">);</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>این تابع <code>map</code> یک رشته (<code>key</code>) را که نام فایل است و رشته‌ای جداگانه (<code>value</code>) را که بخشی از داده‌های فایل را دربر دارد، به‌عنوان ورودی می‌گیرد. سپس تابع کلمه‌ها را از <code>value</code> ورودی تفکیک می‌کند و هر کلمه (<code>words[i]</code>) را جداگانه با مقدار رشته‌ای <code>"1"</code> خروجی می‌دهد. تابع <code>emit</code> را چارچوب MapReduce فراهم می‌کند و جفت‌های (<em>کلید</em>، <em>مقدار</em>) میانی را روی سیستم فایل توزیع‌شده می‌نویسد.</p>
+</div>
+<div class="paragraph">
+<p>برای تکمیل برنامهٔ فراوانی کلمه‌ها، برنامه‌نویس ممکن است تابع <code>reduce</code> زیر را پیاده کند:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="pygments highlight"><code data-lang="c"><span></span><span class="tok-kt">void</span><span class="tok-w"> </span><span class="tok-nf">reduce</span><span class="tok-p">(</span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">key</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-k">struct</span><span class="tok-w"> </span><span class="tok-nc">Iterator</span><span class="tok-w"> </span><span class="tok-n">values</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">    </span><span class="tok-c1">// key is individual word</span>
+<span class="tok-w">    </span><span class="tok-c1">// value is of type Iterator (a struct that consists of</span>
+<span class="tok-w">    </span><span class="tok-c1">// a items array (type char **), and its associated length (type int))</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">numWords</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">values</span><span class="tok-p">.</span><span class="tok-n">length</span><span class="tok-p">();</span><span class="tok-w">  </span><span class="tok-c1">// get length</span>
+<span class="tok-w">    </span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">counts</span><span class="tok-p">[]</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">values</span><span class="tok-p">.</span><span class="tok-n">items</span><span class="tok-p">();</span><span class="tok-w"> </span><span class="tok-c1">// get counts</span>
+<span class="tok-w">    </span><span class="tok-kt">int</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span>
+<span class="tok-w">    </span><span class="tok-k">for</span><span class="tok-w"> </span><span class="tok-p">(</span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-mi">0</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-w"> </span><span class="tok-o">&lt;</span><span class="tok-w"> </span><span class="tok-n">numWords</span><span class="tok-p">;</span><span class="tok-w"> </span><span class="tok-n">i</span><span class="tok-o">++</span><span class="tok-p">)</span><span class="tok-w"> </span><span class="tok-p">{</span>
+<span class="tok-w">        </span><span class="tok-n">total</span><span class="tok-w"> </span><span class="tok-o">+=</span><span class="tok-w"> </span><span class="tok-n">atoi</span><span class="tok-p">(</span><span class="tok-n">counts</span><span class="tok-p">[</span><span class="tok-n">i</span><span class="tok-p">]);</span><span class="tok-w"> </span><span class="tok-c1">// sum up all counts</span>
+<span class="tok-w">    </span><span class="tok-p">}</span>
+<span class="tok-w">    </span><span class="tok-kt">char</span><span class="tok-w"> </span><span class="tok-o">*</span><span class="tok-n">stringTotal</span><span class="tok-w"> </span><span class="tok-o">=</span><span class="tok-w"> </span><span class="tok-n">itoa</span><span class="tok-p">(</span><span class="tok-n">total</span><span class="tok-p">);</span><span class="tok-w"> </span><span class="tok-c1">// convert total to a string</span>
+<span class="tok-w">    </span><span class="tok-n">emit</span><span class="tok-p">(</span><span class="tok-n">key</span><span class="tok-p">,</span><span class="tok-w"> </span><span class="tok-n">stringTotal</span><span class="tok-p">);</span><span class="tok-w"> </span><span class="tok-c1">// output (word, total) pair to file system</span>
+<span class="tok-p">}</span></code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>این تابع <code>reduce</code> یک رشته (<code>key</code>) را که یک کلمهٔ مشخص است و یک ساختار <code>Iterator</code> (که باز هم چارچوب MapReduce فراهم می‌کند) را به‌عنوان ورودی می‌گیرد؛ ساختاری که از یک آرایهٔ تجمیع‌شده از عنصرهای وابسته به کلید (<code>items</code>) و طول آن آرایه (<code>length</code>) تشکیل شده است. در برنامهٔ فراوانی کلمه‌ها، <code>items</code> فهرستی از شمارش‌هاست. سپس تابع شمار کلمه‌ها را از فیلد <code>length</code> ساختار <code>Iterator</code> و آرایهٔ شمارش‌ها را از فیلد <code>items</code> بیرون می‌کشد. بعد روی همهٔ شمارش‌ها حلقه می‌زند و مقدارها را در متغیر <code>total</code> تجمیع می‌کند. چون تابع <code>emit</code> پارامترهایی از نوع <code>char *</code> می‌خواهد، تابع پیش از فراخوانی <code>emit</code>، <code>total</code> را به رشته تبدیل می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>پس از پیاده‌سازی <code>map</code> و <code>reduce</code>، مسئولیت برنامه‌نویس پایان می‌یابد. چارچوب MapReduce بقیهٔ کار را خودکار می‌کند، از جمله افراز ورودی، ساختن و مدیریت فرایندهایی که تابع <code>map</code> را اجرا می‌کنند (وظیفه‌های نگاشت)، تجمیع و مرتب‌سازی جفت‌های (<em>کلید</em>، <em>مقدار</em>) میانی، ساختن و مدیریت فرایندهای جداگانه‌ای که تابع <code>reduce</code> را اجرا می‌کنند (وظیفه‌های کاهش) و تولید فایل خروجی نهایی.</p>
+</div>
+<div class="paragraph">
+<p>برای سادگی، در <a href="#MapReduceFig">شکل ۲۲۱</a> نشان می‌دهیم MapReduce چگونه سطرهای آغازین ترانهٔ محبوب «Code Monkey» از جاناتان کولتون (<span dir="ltr">Jonathan Coulton</span>) را موازی می‌کند: <em>متن این سطرها در خودِ شکل دیده می‌شود</em>. <span class="tr-note">یادداشت مترجم: به‌سبب حقوق نشر، متن ترانه در اینجا نقل نمی‌شود.</span></p>
+</div>
+<div class="imageblock" id="MapReduceFig">
+<div class="content">
+<img alt="موازی‌سازی سطرهای آغازین ترانهٔ Code Monkey با چارچوب MapReduce" src="images/mapreduceEx.png"/>
+</div>
+<div class="title">شکل ۲۲۱. موازی‌سازی سطرهای آغازین ترانهٔ «Code Monkey» با چارچوب MapReduce</div>
+</div>
+<div class="paragraph">
+<p><a href="#MapReduceFig">شکل ۲۲۱</a> نمایی کلی از این فرایند می‌دهد. پیش از اجرا، گرهٔ رئیس ابتدا ورودی را به <em>M</em> بخش افراز می‌کند که <em>M</em> برابر شمار وظیفه‌های نگاشت است. در <a href="#MapReduceFig">شکل ۲۲۱</a>، <em>M</em> = ۳ است و فایل ورودی (<code>coulton.txt</code>) به سه بخش تقسیم می‌شود.
+در مرحلهٔ نگاشت، گرهٔ رئیس وظیفه‌های نگاشت را میان یک یا چند گرهٔ کارگر پخش می‌کند و هر وظیفهٔ نگاشت مستقل و به‌صورت موازی اجرا می‌شود. برای نمونه، نخستین وظیفهٔ نگاشت قطعهٔ <em><span dir="ltr">code monkey get up</span></em> را به کلمه‌های جداگانه تفکیک می‌کند و این چهار جفت (<em>کلید</em>، <em>مقدار</em>) را خروجی می‌دهد: (<code>code</code>,<code>1</code>)، (<code>monkey</code>,<code>1</code>)، (<code>get</code>,<code>1</code>)، (<code>up</code>,<code>1</code>).
+سپس هر وظیفهٔ نگاشت مقدارهای میانی‌اش را روی یک سیستم فایل توزیع‌شده خروجی می‌دهد که مقدار معینی از فضای ذخیره‌سازی هر گره را اشغال می‌کند.</p>
+</div>
+<div class="paragraph">
+<p>پیش از آغاز مرحلهٔ کاهش، چارچوب جفت‌های (<em>کلید</em>، <em>مقدار</em>) میانی را تجمیع و به جفت‌های (<em>کلید</em>، list(<em>مقدار</em>)) ترکیب می‌کند. برای مثال در <a href="#MapReduceFig">شکل ۲۲۱</a>، جفت (<em>کلید</em>، <em>مقدار</em>)ِ (<code>get</code>,<code>1</code>) را دو وظیفهٔ نگاشتِ جداگانه خروجی می‌دهند.
+چارچوب MapReduce این جفت‌های (<em>کلید</em>، <em>مقدار</em>) جداگانه را در یک جفت (<em>کلید</em>، list(<em>مقدار</em>)) یعنی (<code>get</code>,<code>[1,1]</code>) تجمیع می‌کند.
+جفت‌های میانیِ تجمیع‌شده روی سیستم فایل توزیع‌شده در دیسک نوشته می‌شوند.</p>
+</div>
+<div class="paragraph">
+<p>سپس چارچوب به گرهٔ رئیس دستور می‌دهد <em>R</em> وظیفهٔ کاهش بسازد. در <a href="#MapReduceFig">شکل ۲۲۱</a>، <em>R</em> = ۸ است. بعد چارچوب وظیفه‌ها را میان گره‌های کارگرش پخش می‌کند. باز هم هر وظیفهٔ کاهش مستقل و به‌صورت موازی اجرا می‌شود. در مرحلهٔ کاهشِ این مثال، جفت (<em>کلید</em>، list(<em>مقدار</em>))ِ (<code>get</code>,<code>[1,1]</code>) به جفت (<em>کلید</em>، <em>مقدار</em>)ِ (<code>get</code>,<code>2</code>) کاهش می‌یابد.
+هر گرهٔ کارگر خروجی مجموعهٔ وظیفه‌های کاهش خود را به یک فایل نهایی الحاق می‌کند که پس از پایان کار در دسترس کاربر است.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_fault_tolerance">تحمل‌پذیری خطا</h5>
+<div class="paragraph">
+<p>مراکز داده معمولاً هزاران گره دارند. در نتیجه نرخ خرابی بالاست؛ در نظر بگیرید که اگر هر گره در یک مرکز داده ۲٪ احتمال خرابی سخت‌افزاری داشته باشد، احتمال اینکه دست‌کم یک گره در مرکز دادهٔ ۱٬۰۰۰ گره‌ای خراب شود بیش از ۹۹٫۹۹٪ است. بنابراین نرم‌افزاری که برای مراکز داده نوشته می‌شود باید <strong>تحمل‌پذیر در برابر خطا</strong> (<span dir="ltr">fault tolerant</span>) باشد؛ یعنی باید بتواند در برابر خرابی‌های سخت‌افزاری به کار ادامه دهد (یا دست‌کم با ملایمت از کار بیفتد).</p>
+</div>
+<div class="paragraph">
+<p>MapReduce با درنظرگرفتن تحمل‌پذیری خطا طراحی شد. در هر اجرای MapReduce یک گرهٔ رئیس و احتمالاً هزاران گرهٔ کارگر وجود دارد. پس احتمال خرابی یک گرهٔ کارگر بالاست. برای رفع این مشکل، گرهٔ رئیس به‌طور دوره‌ای گره‌های کارگر را پینگ می‌کند. اگر گرهٔ رئیس از یک گرهٔ کارگر پاسخی دریافت نکند، بار کاری واگذارشده به آن کارگر را به گره‌ای دیگر می‌سپارد و وظیفه را دوباره اجرا می‌کند<sup>۳</sup>.
+اگر گرهٔ رئیس خراب شود (که چون فقط یک گره است، احتمالش کم است)، کار MapReduce لغو می‌شود و باید روی گره‌ای دیگر دوباره اجرا شود. توجه کنید که گاهی ممکن است گرهٔ کارگر به پینگ‌های گرهٔ رئیس پاسخ ندهد، چون زیر بار وظیفه‌ها گیر کرده است. بنابراین MapReduce از همان راهبرد پینگ و بازتوزیع کار برای محدودکردن اثر گره‌های کارگر کند (یا کندرو) استفاده می‌کند.</p>
+</div>
+</div>
+<div class="sect4">
+<h5 id="_hadoop_and_apache_spark">Hadoop و Apache Spark</h5>
+<div class="paragraph">
+<p>پیدایش MapReduce دنیای رایانش را یکباره تسخیر کرد. با این حال، پیاده‌سازی Google از MapReduce متن‌بسته است. در نتیجه مهندسان Yahoo! نرم‌افزار <a href="https://hadoop.apache.org/">Hadoop</a> را توسعه دادند، پیاده‌سازی متن‌بازی از MapReduce که بعدها بنیاد Apache آن را پذیرفت.
+پروژهٔ Hadoop اکوسیستمی از ابزارها را برای Apache Hadoop دربر می‌گیرد، از جمله سیستم فایل توزیع‌شدهٔ Hadoop یا HDFS (جایگزینی متن‌باز برای Google File System) و HBase (الگوبرداری‌شده از BigTable شرکت Google).</p>
+</div>
+<div class="paragraph">
+<p>Hadoop چند محدودیت کلیدی دارد. نخست، زنجیرکردن چند کار MapReduce در یک روند کار بزرگ‌تر دشوار است. دوم، نوشتن مقدارهای میانی روی HDFS گلوگاه می‌شود، به‌ویژه برای کارهای کوچک (کوچک‌تر از یک گیگابایت). <a href="https://spark.apache.org/">Apache Spark</a>
+برای رفع این مشکلات، در کنار مشکلات دیگر، طراحی شد. به‌سبب بهینه‌سازی‌هایش و توانایی‌اش در پردازش بیشترِ داده‌های میانی در حافظه، Apache Spark روی بعضی برنامه‌ها تا ۱۰۰ برابر از Hadoop سریع‌تر است<sup>۴</sup>.</p>
+</div>
+</div>
+</div>
+<div class="sect3">
+<h4 id="challenges-toward-exascale">۱۵.۳.۳ نگاهی به آینده: فرصت‌ها و چالش‌ها</h4>
+<div class="paragraph">
+<p>با وجود نوآوری‌ها در جامعهٔ تحلیل داده‌های اینترنتی، حجم داده‌هایی که بشر تولید می‌کند همچنان رو به رشد است.
+بیشتر داده‌های جدید در آنچه <strong>محیط‌های لبه</strong> (<span dir="ltr">edge environments</span>) نامیده می‌شود تولید می‌شوند، یعنی نزدیک حسگرها و دیگر ابزارهای تولیدکنندهٔ داده که بنا به تعریف در سوی دیگر شبکه، دور از ارائه‌دهندگان ابری تجاری و سیستم‌های HPC قرار دارند. در گذشته، دانشمندان و فعالان این زمینه داده‌ها را گرد می‌آوردند و با یک خوشهٔ محلی تحلیل می‌کردند، یا برای تحلیل آن‌ها را به یک ابرکامپیوتر یا مرکز داده می‌بردند. این نگاه «متمرکز» به رایانش دیگر راهبردی عملی نیست، چون پیشرفت فناوری حسگرها سیل داده‌ها را شدیدتر کرده است.</p>
+</div>
+<div class="paragraph">
+<p>یکی از دلیل‌های این رشد انفجاری، گسترش دستگاه‌های کوچک متصل به اینترنت است که انواع حسگرها را در خود دارند. این دستگاه‌های <strong>اینترنت اشیا</strong> (<span dir="ltr">Internet of Things</span>، به‌اختصار IoT) به تولید مجموعه‌داده‌های بزرگ و متنوع در محیط‌های لبه انجامیده‌اند.
+انتقال مجموعه‌داده‌های بزرگ از لبه به ابر دشوار است، چون هرچه مجموعه‌داده بزرگ‌تر باشد، جابه‌جایی‌اش زمان و انرژی بیشتری می‌برد.
+برای کاستن از مشکلات لجستیکی آنچه «کلان‌داده» نامیده می‌شود، جامعهٔ پژوهشی شروع به ساخت روش‌هایی کرده است که در هر نقطهٔ انتقال میان لبه و ابر، داده‌ها را به‌شدت خلاصه می‌کنند<sup>۲</sup>. در جامعهٔ پژوهشی رایانش، علاقهٔ شدیدی به ساخت زیرساختی هست که بتواند داده‌ها را در محیط‌های لبه، در یک پلتفرم یکپارچه، پردازش، ذخیره و خلاصه کند؛ این زمینه <strong>رایانش لبه</strong> (<span dir="ltr">edge computing</span>) یا <strong>رایانش مه</strong> (<span dir="ltr">fog computing</span>) نامیده می‌شود.
+رایانش لبه مدل سنتی تحلیل کلان‌داده را وارونه می‌کند؛ به‌جای آنکه تحلیل در ابرکامپیوتر یا مرکز داده («مایل آخر») رخ دهد، تحلیل در خاستگاه تولید داده («مایل اول») انجام می‌شود<sup>۲</sup>.</p>
+</div>
+<div class="paragraph">
+<p>افزون بر لجستیک جابه‌جایی داده، دغدغهٔ فراگیر دیگر در تحلیل کلان‌داده مدیریت توان مصرفی است.
+منابع بزرگ و متمرکزی مانند ابرکامپیوترها و مراکز داده انرژی زیادی می‌خواهند؛ ابرکامپیوترهای امروزی برای تأمین برق و خنک‌سازی به چند مگاوات (میلیون وات) نیاز دارند. یک ضرب‌المثل قدیمی در جامعهٔ ابرکامپیوترها این است که
+«هر مگاوات یک مگادلار خرج دارد»؛ به بیان دیگر، تأمین نیاز توان یک مگاوات سالانه تقریباً ۱ میلیون دلار هزینه دارد<sup>۵</sup>.
+پردازش محلی داده در محیط‌های لبه به کاستن از مشکل لجستیکی جابه‌جایی مجموعه‌داده‌های بزرگ کمک می‌کند، اما زیرساخت محاسباتی در این محیط‌ها نیز باید کمترین انرژی ممکن را مصرف کند<sup>۲</sup>. در عین حال، افزایش بهره‌وری انرژی ابرکامپیوترهای بزرگ و مراکز داده اهمیت اساسی دارد<sup>۵</sup>.</p>
+</div>
+<div class="paragraph">
+<p>همچنین علاقه‌ای هست به یافتن راه‌هایی برای همگرا کردن اکوسیستم‌های HPC و رایانش ابری تا مجموعه‌ای مشترک از چارچوب‌ها، زیرساخت‌ها و ابزارها برای تحلیل داده‌های بزرگ‌مقیاس پدید آید. در سال‌های اخیر، بسیاری از دانشمندان برای تحلیل مجموعه‌داده‌های سنتی HPC از روش‌ها و ابزارهایی استفاده کرده‌اند که پژوهشگران جامعهٔ رایانش ابری توسعه داده‌اند، و برعکس.
+همگرایی این دو اکوسیستم نرم‌افزاری به تلقیح متقابل پژوهش‌ها می‌انجامد و به ساخت سیستمی یکپارچه منجر می‌شود که هر دو جامعه را قادر می‌سازد با هجوم پیش‌رو داده‌ها مقابله کنند و احتمالاً منابع را هم به اشتراک بگذارند.
+گروه کاری <a href="https://www.exascale.org/bdec/">رایانش اگزااسکیل کلان‌داده (BDEC)</a>
+استدلال می‌کند که به‌جای آنکه HPC و رایانش ابری را دو پارادایم بنیادین متفاوت ببینیم،
+شاید مفیدتر باشد رایانش ابری را مرحله‌ای «دیجیتالی‌توانمندشده» از محاسبات علمی بدانیم که در آن منابع داده بیش از پیش از راه اینترنت تولید می‌شوند<sup>۲</sup>. افزون بر این، برای یکپارچه‌سازی کامل جوامع نرم‌افزاری و پژوهشی HPC و رایانش ابری، همگرایی فرهنگ، آموزش و ابزارها لازم است. BDEC همچنین مدلی را پیشنهاد می‌کند که در آن
+ابرکامپیوترها و مراکز داده «گره‌های» یک شبکهٔ بسیار بزرگ از منابع محاسباتی‌اند
+که همگی هماهنگ با هم برای مقابله با سیل داده‌ای که از چند منبع می‌رسد کار می‌کنند<sup>۲</sup>. هر گره داده‌هایی را که به سوی آن جاری است به‌شدت خلاصه می‌کند
+و فقط وقتی لازم باشد آن را به یک گره منبع محاسباتی بزرگ‌تر می‌فرستد.</p>
+</div>
+<div class="paragraph">
+<p>در حالی که اکوسیستم‌های رایانش ابری و HPC به‌دنبال یکپارچگی‌اند و خود را برای هجوم فزایندهٔ داده‌ها آماده می‌کنند، آیندهٔ سیستم‌های رایانه‌ای سرشار از امکان‌های هیجان‌انگیز است. زمینه‌های نو مانند هوش مصنوعی و رایانش کوانتومی
+به پیدایش <strong>معماری‌های ویژهٔ دامنه</strong> (<span dir="ltr">domain-specific architectures</span>، به‌اختصار DSA) و <strong>مدارهای مجتمع کاربرد‌ویژه</strong> (ASIC) جدید می‌انجامند که
+می‌توانند روندهای کاری سفارشی را با بهره‌وری انرژی بالاتر از پیش اداره کنند (برای یک نمونه، TPU<sup>۶</sup> را ببینید). افزون بر این، امنیت چنین معماری‌هایی که مدت‌ها جامعه نادیده‌اش گرفته بود، با افزایش اهمیت داده‌هایی که تحلیل می‌کنند حیاتی خواهد شد. معماری‌های جدید
+زبان‌های تازه‌ای را هم برای برنامه‌نویسی‌شان لازم می‌کنند و شاید حتی سیستم‌عامل‌های جدیدی برای مدیریت واسط‌های گوناگونشان. برای آگاهی بیشتر از اینکه آیندهٔ معماری کامپیوتر چه شکلی می‌تواند داشته باشد، خوانندگان را تشویق می‌کنیم
+<a href="https://cacm.acm.org/magazines/2019/2/234352-a-new-golden-age-for-computer-architecture/fulltext">این مقاله</a>
+را مرور کنند، نوشتهٔ برندگان جایزهٔ تورینگ ACM در سال ۲۰۱۷ و غول‌های معماری کامپیوتر، جان هنسی (<span dir="ltr">John Hennessy</span>) و دیوید پترسون (<span dir="ltr">David Patterson</span>)<sup>۷</sup>.</p>
+</div>
+<h4 class="discrete" id="references">مراجع:</h4>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>Armbrust et. al. «A view of cloud computing». CACM 53(4). 2010.</p>
+</li>
+<li>
+<p>Asch et. al. «Big data and extreme-scale computing: Pathways to Convergence-Toward a shaping strategy for a future software and data ecosystem for scientific inquiry». The International Journal of High Performance Computing Applications 32(4), 435–479. 2018.</p>
+</li>
+<li>
+<p>Dean and Ghemawat. «MapReduce: Simplified Data Processing on Large Clusters». USENIX. 2004.</p>
+</li>
+<li>
+<p>DataBricks. «Apache Spark». <a class="bare" href="https://databricks.com/spark/about">https://databricks.com/spark/about</a></p>
+</li>
+<li>
+<p>M. Halper. «Supercomputing’s Super Energy Needs, and What to Do About Them». CACM News: <a class="bare" href="https://cacm.acm.org/news/192296-supercomputings-super-energy-needs-and-what-to-do-about-them/fulltext">https://cacm.acm.org/news/192296-supercomputings-super-energy-needs-and-what-to-do-about-them/fulltext</a></p>
+</li>
+<li>
+<p>Jouppi et. al. «In-datacenter performance analysis of a tensor processing unit». 2017 ACM/IEEE 44th Annual International Symposium on Computer Architecture (ISCA), pp. 1-12. 2017.</p>
+</li>
+<li>
+<p>J. Hennessy and D. Patterson. «A New Golden Age for Computer Architecture». CACM 62(2), 48-60. 2019.</p>
+</li>
+<li>
+<p>D. A. Reed and J. Dongarra. «Exascale computing and big data». CACM 58(7), 56–68. 2015.</p>
+</li>
+</ol>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_exercises_8">۱۵.۴ تمرین‌ها</h3>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="/exercises/dive-into-systems-exercises-18.html">تمرین‌های فصل ۱۵</a>
+(در دست تدوین)</p>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>

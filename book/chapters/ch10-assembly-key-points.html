@@ -1,0 +1,115 @@
+<div class="sect1">
+<h2 id="_assembly_summary">فصل ۱۰: نکته‌های کلیدی اسمبلی</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>این بخش از کتاب مبانی اسمبلی را پوشش داد. امروزه بیشتر مردم با یک زبان برنامه‌نویسی سطح بالا کد می‌نویسند، اما آشنایی با اسمبلی
+توان برنامه‌نویس را برای درک بهتر کار برنامه‌ها و کامپایلرهایش بالا می‌برد. دانستن اسمبلی برای هر کسی که برای سیستم‌های نهفته
+و دیگر محیط‌های دارای محدودیت منابع نرم‌افزار طراحی می‌کند، و نیز برای کسانی که در تحلیل آسیب‌پذیری کار می‌کنند، ضروری است. فصل‌های بخش اسمبلی این کتاب
+اسمبلی ۶۴ بیتی اینتل (x86-64)، اسمبلی ۳۲ بیتی اینتل (IA32) و اسمبلی ۶۴ بیتی ARM (ARMv8-A) را دربر گرفتند.</p>
+</div>
+<h4 class="discrete" id="_common_features">ویژگی‌های مشترک</h4>
+<div class="paragraph">
+<p>هر زبان اسمبلی‌ای را که یاد بگیرید، چند ویژگی مشترک میان <em>همهٔ</em> زبان‌های اسمبلی هست که شایستهٔ تأکید است.</p>
+</div>
+<div class="dlist">
+<dl>
+<dt class="hdlist1">ISA زبان اسمبلی را تعریف می‌کند </dt>
+<dd>
+<p>زبان اسمبلی‌ای که روی یک ماشین در دسترس است را <strong>معماری مجموعه‌دستورها</strong> (<span dir="ltr">instruction set architecture</span> یا ISA) همان ماشین تعریف می‌کند. برای شناسایی معماری زیربنایی یک ماشین لینوکسی، از دستور <code>uname -m</code> استفاده کنید.</p>
+</dd>
+<dt class="hdlist1">ثبات‌ها داده را نگه می‌دارند </dt>
+<dd>
+<p>هر ISA مجموعه‌ای از <strong>ثبات‌های</strong> (<span dir="ltr">registers</span>) پایه را تعریف می‌کند که CPU برای کار روی داده از آن‌ها استفاده می‌کند. بعضی ثبات‌ها <em>همه‌منظوره</em> هستند و هر نوع داده‌ای را نگه می‌دارند، در حالی که ثبات‌های دیگر <em>ویژه‌منظوره</em> هستند و معمولاً کامپایلر آن‌ها را برای کاربردهای مشخصی (مثلاً اشاره‌گر پشته و اشاره‌گر پایه) کنار می‌گذارد. ثبات‌های همه‌منظوره هم خواندنی‌اند و هم نوشتنی، اما بعضی ثبات‌های ویژه‌منظوره فقط‌خواندنی‌اند (مثلاً اشاره‌گر دستورالعمل).</p>
+</dd>
+<dt class="hdlist1">دستورالعمل‌ها مشخص می‌کنند CPU چه کارهایی می‌تواند بکند </dt>
+<dd>
+<p>ISA همچنین رشته‌ای از <strong>دستورالعمل‌ها</strong> (<span dir="ltr">instructions</span>) را تعریف می‌کند که عملیاتِ قابل‌اجرا توسط CPU را مشخص می‌کنند. هر دستورالعمل یک <strong>کد عملیات</strong> (<span dir="ltr">operation code</span> یا opcode) دارد که تعیین می‌کند دستورالعمل چه می‌کند، و یک یا چند <strong>عملوند</strong> (<span dir="ltr">operands</span>) که داده‌ای را که باید به‌کار رود مشخص می‌کنند. ISA دستورالعمل‌های ویژه‌ای را برای جابه‌جایی داده، عملیات حسابی، شرط‌ها، انشعاب‌ها و دسترسی به حافظه مستند می‌کند. این دستورالعمل‌های بنیادی اغلب با هم ترکیب می‌شوند تا ساختمان‌های داده پیچیده‌تری مانند آرایه‌ها، ساختارها (struct) و ماتریس‌ها را نمایش دهند.</p>
+</dd>
+<dt class="hdlist1">پشتهٔ برنامه متغیرهای محلیِ مربوط به یک تابع مشخص را نگه می‌دارد </dt>
+<dd>
+<p>کامپایلر برای ذخیرهٔ داده‌های موقت از پشته (یا حافظهٔ پشته) در فضای نشانی مجازی یک فرایند استفاده می‌کند. در همهٔ سیستم‌های امروزی، پشتهٔ برنامه به‌سوی نشانی‌های حافظهٔ <em>پایین‌تر</em> رشد می‌کند. کامپایلر با اشاره‌گر پشته و اشاره‌گر پایه یک <strong>قاب پشته</strong> (<span dir="ltr">stack frame</span>) را مشخص می‌کند که ناحیه‌ای از پشته را که به یک تابع یا رویهٔ معین تعلق دارد تعیین می‌کند. با هر فراخوانی تابع یک قاب پشتهٔ تازه به پشته افزوده می‌شود و ناحیهٔ پشتهٔ مربوط به تابع فراخوانی‌شده را تعیین می‌کند. قاب پشتهٔ مربوط به یک تابع هنگام بازگشت آن تابع از پشته برداشته می‌شود. معمولاً با پایان یافتن تابع، اشاره‌گر پشته و اشاره‌گر پایه به مقدارهای اولشان برمی‌گردند. این حسابداریِ پشته این تصور را پدید می‌آورد که متغیرهای محلی از پشته «پاک» می‌شوند، اما داده‌های قدیمی معمولاً به‌شکل مقادیر بی‌معنا در پشته می‌مانند و گاهی به رفتارهایی می‌انجامند که اشکال‌زدایی‌شان دشوار است. افراد بدخواه نیز می‌توانند با دانستن شیوهٔ حسابداری پشته در یک ISA، اکسپلویت‌های امنیتی خطرناکی مانند سرریز بافر بسازند.</p>
+</dd>
+<dt class="hdlist1">امنیت </dt>
+<dd>
+<p>همهٔ سیستم‌ها در برابر آسیب‌پذیری‌های امنیتی مانند سرریز بافر آسیب‌پذیرند، اما ARMv8-A که نسبتاً تازه است فرصت داشته از بعضی نقص‌های امنیتی که معماری‌های قدیمی‌تر اینتل را دچار مشکل کرده بود درس بگیرد. با این همه، نخستین خط دفاعی همیشه خودِ برنامه‌نویس است. حتی با وجود محافظت‌های اضافی، هیچ ISA‌ای در برابر نقص‌های امنیتی احتمالی مصون نیست. هنگام کدنویسی با C، برنامه‌نویسان باید تا جای ممکن از <strong>مشخص‌کننده‌های طول</strong> (<span dir="ltr">length specifiers</span>) استفاده کنند تا احتمال آسیب‌پذیری‌های امنیتیِ ناشی از تجاوز از مرزها کاهش یابد (<a href="#specifiersSummary">جدول ۱۰۶</a> را ببینید).</p>
+</dd>
+</dl>
+</div>
+<table class="tableblock frame-all grid-all stretch" id="specifiersSummary">
+<caption class="title">جدول ۱۰۶. تابع‌های C دارای مشخص‌کنندهٔ طول</caption>
+<colgroup>
+<col style="width: 50%;"/>
+<col style="width: 50%;"/>
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">به‌جای:</th>
+<th class="tableblock halign-left valign-top">از این استفاده کنید:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>gets(buf)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>fgets(buf, 12, stdin)</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>scanf("%s", buf)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>scanf("%12s", buf)</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>strcpy(buf2, buf)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>strncpy(buf2, buf, 12)</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>strcat(buf2, buf)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>strncat(buf2, buf, 12)</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>sprintf(buf, "%d", num)</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>snprintf(buf, 12, "%d", num)</code></p></td>
+</tr>
+</tbody>
+</table>
+<h4 class="discrete" id="_further_reading">مطالعهٔ بیشتر</h4>
+<div class="paragraph">
+<p>این کتاب فقط طعمی از محبوب‌ترین زبان‌های اسمبلیِ رایج را به شما چشانده است. برای درک عمیق‌تر اسمبلی، توصیه می‌کنیم
+مشخصات ISA را بررسی کنید:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="https://software.intel.com/en-us/articles/intel-sdm#architecture"><span dir="ltr">Intel 64 and IA32 Manuals</span></a></p>
+</li>
+<li>
+<p><a href="https://developer.arm.com/docs/den0024/a/preface"><span dir="ltr">ARM Cortex-A Programmer’s Guide</span></a></p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>منابع رایگان زیر نیز برای علاقه‌مندان به یادگیری اسمبلی ۳۲ بیتی می‌تواند مفید باشد:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><a href="http://csapp.cs.cmu.edu/3e/waside/waside-ia32.pdf"><span dir="ltr">IA32 Programming Web Aside</span></a> (رندال برایانت (Randal Bryant) و دیوید اوهالارون (David O’Hallaron))</p>
+</li>
+<li>
+<p><a href="https://azeria-labs.com/writing-arm-assembly-part-1/"><span dir="ltr">32-bit ARM Assembly</span></a> (Azeria Labs)</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>کتاب‌های زیر نیز بحث‌های عمیقی دربارهٔ اسمبلی دارند؛ این‌ها رایگان نیستند، اما منابع بسیار خوبی برای مطالعهٔ بیشتر به‌شمار می‌روند:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>سیستم‌های اینتل: <a href="http://csapp.cs.cmu.edu/"><em><span dir="ltr">Computer Systems: A Programmer’s Perspective</span></em></a> (رندال برایانت (Randal Bryant) و دیوید اوهالارون (David O’Hallaron))</p>
+</li>
+<li>
+<p>ARMv8: <a href="https://textbooks.elsevier.com/web/product_details.aspx?isbn=9780128017333"><em><span dir="ltr">Computer Organization and Design</span></em></a> (دیوید پترسون (David Patterson) و جان هنسی (John Hennessy))</p>
+</li>
+</ul>
+</div>
+</div>
+</div>

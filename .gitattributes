@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.html text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.png binary
+*.PNG binary
+*.gif binary
+*.jpg binary
+*.webp binary
+*.pdf binary
+book/** linguist-documentation
+docs/** linguist-documentation
+images/** linguist-documentation

@@ -1,0 +1,169 @@
+{
+ "format": 1,
+ "description": "فهرست فایل‌های متن کتاب به ترتیب اتصال و SHA-256 هرکدام",
+ "join_order": [
+  "book/_head.html",
+  "book/front/01-about-translation.html",
+  "book/front/02-translator-preface.html",
+  "book/front/03-authors.html",
+  "book/front/04-copyright.html",
+  "book/front/05-acknowledgements.html",
+  "book/front/06-preface.html",
+  "book/chapters/ch00-introduction.html",
+  "book/chapters/ch01-c-programming.html",
+  "book/chapters/ch02-deeper-dive-into-c.html",
+  "book/chapters/ch03-c-debugging-tools.html",
+  "book/chapters/ch04-binary-and-data-representation.html",
+  "book/chapters/ch05-computer-architecture.html",
+  "book/chapters/ch06-assembly-introduction.html",
+  "book/chapters/ch07-x86-64-assembly.html",
+  "book/chapters/ch08-ia32-assembly.html",
+  "book/chapters/ch09-arm-assembly.html",
+  "book/chapters/ch10-assembly-key-points.html",
+  "book/chapters/ch11-storage-memory-hierarchy.html",
+  "book/chapters/ch12-code-optimization.html",
+  "book/chapters/ch13-operating-system.html",
+  "book/chapters/ch14-shared-memory-multicore.html",
+  "book/chapters/ch15-parallel-systems-and-models.html",
+  "book/appendices/appendix1-c-for-java-programmers.html",
+  "book/appendices/appendix2-using-unix.html"
+ ],
+ "files": [
+  {
+   "path": "book/_head.html",
+   "bytes": 139,
+   "sha256": "6b0fba3f3283df018e7a598e846d394145957c1181225601d3b538f3666f2c4f"
+  },
+  {
+   "path": "book/front/01-about-translation.html",
+   "bytes": 2185,
+   "sha256": "84ce3f60c4e294bbd28d26db0a8e206b8dac699dee6f2c26a2a1dd1dd61ad957"
+  },
+  {
+   "path": "book/front/02-translator-preface.html",
+   "bytes": 3139,
+   "sha256": "6730932f04e8ca6ba254f1e2e1c679abd80bfbe2af4fd189101718d7fd757334"
+  },
+  {
+   "path": "book/front/03-authors.html",
+   "bytes": 890,
+   "sha256": "6b0c59d91607f66716bf69fa8b38d979a48974226b28da474fe7ae9b62a0183d"
+  },
+  {
+   "path": "book/front/04-copyright.html",
+   "bytes": 1997,
+   "sha256": "072c99a7b2316161ce7e638b388c4657f6caac94c7c6d1dedb5ebbbed0e77378"
+  },
+  {
+   "path": "book/front/05-acknowledgements.html",
+   "bytes": 16591,
+   "sha256": "a75c525cba665c44f092ddd434904aa8bcb335077bbecd9b67faacfb8fa9c50b"
+  },
+  {
+   "path": "book/front/06-preface.html",
+   "bytes": 21786,
+   "sha256": "be19b5958ca4edc75a3f20249f99790c398cdaf982c0f3813316bc85561a653c"
+  },
+  {
+   "path": "book/chapters/ch00-introduction.html",
+   "bytes": 35766,
+   "sha256": "05a2be7e5ea7755c71792bb44c7fad763e4742a67ae31c6c8b4a7edec46b2430"
+  },
+  {
+   "path": "book/chapters/ch01-c-programming.html",
+   "bytes": 272043,
+   "sha256": "23a6930066f92afd382ecb4f19242dc0e1de2f6f4be588f4e35964f36e9978b7"
+  },
+  {
+   "path": "book/chapters/ch02-deeper-dive-into-c.html",
+   "bytes": 544043,
+   "sha256": "ebf1cd513b507827c2f415c617fb9e13a088f0b00342985c1f3ae6c8cae63b50"
+  },
+  {
+   "path": "book/chapters/ch03-c-debugging-tools.html",
+   "bytes": 151535,
+   "sha256": "b6be3495ebdaf617817d023fb99fd3622f89c564025e410f139d6e3dcea7cb87"
+  },
+  {
+   "path": "book/chapters/ch04-binary-and-data-representation.html",
+   "bytes": 212719,
+   "sha256": "f0ec3093a355ed27a83a3f5e2fa5c08cf22c1190e54e0ffbf017bbf5421a1493"
+  },
+  {
+   "path": "book/chapters/ch05-computer-architecture.html",
+   "bytes": 253388,
+   "sha256": "03c78351a2a3f951bf3c69a3406008764d8d587f2e52083eab8b71146d33b7d5"
+  },
+  {
+   "path": "book/chapters/ch06-assembly-introduction.html",
+   "bytes": 18160,
+   "sha256": "32843f323217a5836b073fc073ebac0050fd9e9a26d187b2b6477b443286c217"
+  },
+  {
+   "path": "book/chapters/ch07-x86-64-assembly.html",
+   "bytes": 360510,
+   "sha256": "2dc33dadd799dc781188b6f423d38eb61bc838bdc189e1e1fb8e002de130e1c3"
+  },
+  {
+   "path": "book/chapters/ch08-ia32-assembly.html",
+   "bytes": 337085,
+   "sha256": "e17416d44271bfeffd3fe1aec88d0f41a50b50568240e7c816101b85dd9d457a"
+  },
+  {
+   "path": "book/chapters/ch09-arm-assembly.html",
+   "bytes": 338382,
+   "sha256": "ba2d1a36981b91ed37224fa2308979f8b52ee94fc86f78d395ea1d7cf7b7a0b0"
+  },
+  {
+   "path": "book/chapters/ch10-assembly-key-points.html",
+   "bytes": 11004,
+   "sha256": "9c8ac2c6bb9354bda23b42c8e863ea850e3c9cbbed5b69a2a49628a2f5165c19"
+  },
+  {
+   "path": "book/chapters/ch11-storage-memory-hierarchy.html",
+   "bytes": 220544,
+   "sha256": "ab65b75b1c6fe686f47bc5801d587638e83d5f5582d912ae8d583191fece575b"
+  },
+  {
+   "path": "book/chapters/ch12-code-optimization.html",
+   "bytes": 177367,
+   "sha256": "a9fe464534ded080a71e2f57d5789664afac0a34e14c739405c772f8553ee80a"
+  },
+  {
+   "path": "book/chapters/ch13-operating-system.html",
+   "bytes": 270896,
+   "sha256": "0bbf2cc170b97cc56d6098d23e15db32bfb26c47419382880108da768a41f6db"
+  },
+  {
+   "path": "book/chapters/ch14-shared-memory-multicore.html",
+   "bytes": 403455,
+   "sha256": "299c371e19b204a6ade68eb6be613530f56892c040b36fcfa1e4801c72f1cedf"
+  },
+  {
+   "path": "book/chapters/ch15-parallel-systems-and-models.html",
+   "bytes": 198043,
+   "sha256": "b8fde83512913ca7c147f1018744efaf5f006ae0ca0a03126b0b2c1986170827"
+  },
+  {
+   "path": "book/appendices/appendix1-c-for-java-programmers.html",
+   "bytes": 279831,
+   "sha256": "8991217e55493ff411cf724dc42e6c12212ccfbf608fd4ed5a798688eb3c16e6"
+  },
+  {
+   "path": "book/appendices/appendix2-using-unix.html",
+   "bytes": 287489,
+   "sha256": "a4a6536b494cd6daf0ef0dd0bf0c03f5b47262aad71920e453c8ededecd0d2b9"
+  }
+ ],
+ "v1_0_0_joined_sha256": "159e4511906292d2b334725b7ff7863ad4692e6702a35850fe4047e7925e1ff2",
+ "counts": {
+  "chapters": 24,
+  "sections_sect2": 132,
+  "images_files": 327,
+  "img_tags": 336,
+  "code_blocks": 1181,
+  "tables": 248,
+  "glossary_entries": 1334,
+  "text_chars": 1568960
+ }
+}
